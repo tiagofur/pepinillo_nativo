@@ -65,13 +65,16 @@ struct EmailVerificationView: View {
             } label: {
                 Group {
                     if store.isLoading {
+                        // #1041 S7: fixed-min-height spinner slot — no layout
+                        // jump, and the label still grows with Dynamic Type.
                         ProgressView()
+                            .frame(minHeight: 22)
                     } else {
                         Text(String(localized: "emailverification.verify.button", defaultValue: "Verify email"))
                             .fontWeight(.semibold)
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 22)
                 .padding()
                 .background(Color.accentColor)
                 .foregroundStyle(.white)
@@ -87,9 +90,12 @@ struct EmailVerificationView: View {
                 Group {
                     if store.isResending {
                         ProgressView()
+                            .frame(minHeight: 20)
                     } else {
                         Text(String(localized: "emailverification.resend.button", defaultValue: "Resend code"))
                             .font(.subheadline)
+                            // Restored after the minHeight fix dropped it
+                            // (round-2 review P2).
                             .foregroundStyle(.secondary)
                     }
                 }

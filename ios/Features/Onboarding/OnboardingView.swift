@@ -48,7 +48,8 @@ struct OnboardingView: View {
                     Spacer()
                     if currentPage < pages.count {
                         Button(String(localized: "Skip")) {
-                            withAnimation(.easeInOut(duration: 0.4)) { currentPage = pages.count }
+                            HapticManager.selection()
+                            currentPage = pages.count
                         }
                         .font(.subheadline.bold())
                         .foregroundStyle(.white)
@@ -75,7 +76,18 @@ struct OnboardingView: View {
                     .padding(.bottom, 60) // Extra padding for the page index indicators
             }
         }
-        .conditionalAnimation(.easeInOut(duration: 0.4), value: currentPage)
+        // #1041 S3: ONE curve for the whole page swap (TabView slide, background
+        // tint and skip/continue moves) — RM degrades to instant swap.
+        .conditionalAnimation(MotionTokens.snappy, value: currentPage)
+        // #1041 S1: rewind the pager when the view leaves. The reset runs in a
+        // transaction with animations disabled so the retained-and-fading
+        // OnboardingView never slides back to page 0 during the crossfade
+        // (round-1 review: the rewind was visible inside the fade).
+        .onDisappear {
+            var suppressed = Transaction()
+            suppressed.disablesAnimations = true
+            withTransaction(suppressed) { currentPage = 0 }
+        }
     }
 
     // MARK: - Background Scene
@@ -116,7 +128,8 @@ struct OnboardingView: View {
                 )
             }
         }
-        .animation(.easeInOut(duration: 0.45), value: currentPage)
+        // #1041 S3: same single curve as the page swap — tint follows the slide.
+        .conditionalAnimation(MotionTokens.snappy, value: currentPage)
     }
 
     // MARK: - Continue Button
@@ -124,9 +137,10 @@ struct OnboardingView: View {
     private var continueButton: some View {
         Button {
             if currentPage < pages.count {
-                withAnimation(.easeInOut(duration: 0.35)) { currentPage += 1 }
+                HapticManager.selection()
+                currentPage += 1
             } else {
-                currentPage = 0
+                HapticManager.impact(.light)
                 onComplete(selectedDefaultMode)
             }
         } label: {
@@ -239,10 +253,10 @@ struct OnboardingPage {
 
 struct OnboardingPageView: View {
     let page: OnboardingPage
-    @State private var emojiAppeared = false
-    @State private var titleAppeared = false
-    @State private var descAppeared = false
-    @State private var floatingOffset: CGFloat = 0
+    /// #1041 S2: ONE entrance for the whole page (emoji+title+subtitle+desc)
+    /// with the shared hero token — no stagger, no floating loop. Reduce
+    /// Motion shows the page directly.
+    @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -270,7 +284,6 @@ struct OnboardingPageView: View {
                     // Emoji — large, expressive
                     Text(page.emoji)
                         .font(.system(size: 88))
-                        .offset(y: floatingOffset)
                         .shadow(color: page.accentColor.opacity(0.4), radius: 16, y: 8)
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                 }
@@ -278,9 +291,8 @@ struct OnboardingPageView: View {
                 .frame(height: geo.size.height)
             }
             .frame(height: 240)
-            .scaleEffect(emojiAppeared ? 1 : 0.3)
-            .opacity(emojiAppeared ? 1 : 0)
-            .rotationEffect(.degrees(emojiAppeared ? 0 : -20))
+            .scaleEffect(appeared ? 1 : 0.6)
+            .opacity(appeared ? 1 : 0)
             .accessibilityHidden(true)
             .padding(.top, 80)
             .padding(.bottom, 32)
@@ -294,16 +306,12 @@ struct OnboardingPageView: View {
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .offset(x: titleAppeared ? 0 : -50)
-                        .opacity(titleAppeared ? 1 : 0)
                         .accessibilityAddTraits(.isHeader)
 
                     Text(page.subtitle)
                         .font(.title3.weight(.medium))
                         .foregroundStyle(page.accentColor)
                         .multilineTextAlignment(.center)
-                        .offset(x: titleAppeared ? 0 : 50)
-                        .opacity(titleAppeared ? 1 : 0)
                 }
 
                 Text(page.description)
@@ -311,45 +319,24 @@ struct OnboardingPageView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.primary.opacity(0.8))
                     .lineSpacing(4)
-                    .scaleEffect(descAppeared ? 1 : 0.9)
-                    .opacity(descAppeared ? 1 : 0)
+                    .opacity(appeared ? 1 : 0)
             }
             .padding(32)
             .pepinilloGlass(cornerRadius: GlassCornerRadius.hero)
             .readableContent(maxWidth: 672)
             .padding(.horizontal, 24)
-            .offset(y: descAppeared ? 0 : 30)
+            .offset(y: appeared ? 0 : 24)
 
             Spacer()
         }
         .onAppear {
-            if reduceMotion {
-                emojiAppeared = true
-                titleAppeared = true
-                descAppeared = true
-            } else {
-                // Staggered entrance
-                withAnimation(MotionTokens.heroEntrance.delay(0.1)) {
-                    emojiAppeared = true
-                }
-                withAnimation(MotionTokens.heroEntrance.delay(0.3)) {
-                    titleAppeared = true
-                }
-                withAnimation(MotionTokens.heroEntrance.delay(0.5)) {
-                    descAppeared = true
-                }
-
-                // Floating emoji effect — Reduce Motion safe
-                withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
-                    floatingOffset = -10
-                }
+            guard !reduceMotion else {
+                appeared = true
+                return
             }
-        }
-        .onDisappear {
-            emojiAppeared = false
-            titleAppeared = false
-            descAppeared = false
-            floatingOffset = 0
+            withAnimation(MotionTokens.heroEntrance) {
+                appeared = true
+            }
         }
     }
 }

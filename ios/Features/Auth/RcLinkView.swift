@@ -11,6 +11,8 @@ import ComposableArchitecture
 
 struct RcLinkView: View {
     @Bindable var store: StoreOf<RcLinkFeature>
+    /// #1041 S8: drives the success hero entrance.
+    @State private var appeared = false
 
     var body: some View {
         if store.isLinked {
@@ -99,6 +101,11 @@ struct RcLinkView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 72))
                 .foregroundStyle(.green)
+                // #1041 S8: the award moment — one bounce + hero entrance +
+                // success haptic. Keyed on the appeared flip: a value-keyed
+                // bounce keyed on isLinked never fires (isLinked is already
+                // true at insertion). Round-2 review.
+                .symbolEffect(.bounce, value: appeared)
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
@@ -130,6 +137,11 @@ struct RcLinkView: View {
             Spacer()
         }
         .padding()
+        .opacity(appeared ? 1 : 0)
         .accessibilityElement(children: .contain)
+        .onAppear {
+            HapticManager.notification(.success)
+            withAnimation(MotionTokens.heroEntrance) { appeared = true }
+        }
     }
 }

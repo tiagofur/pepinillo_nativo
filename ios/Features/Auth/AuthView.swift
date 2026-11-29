@@ -64,6 +64,9 @@ struct AuthView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .animation(MotionTokens.snappy, value: store.mode)
+        // #1041 S4: auth error messages join/leave with a fade (paired with
+        // the conditionalTransition on the Label below).
+        .conditionalAnimation(MotionTokens.snappy, value: store.errorMessage)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $store.scope(state: \.forgotPassword, action: \.forgotPassword)) { forgotPasswordStore in
             ForgotPasswordView(store: forgotPasswordStore)
@@ -189,6 +192,7 @@ struct AuthView: View {
     private func modeButton(title: String, mode: AuthFeature.AuthMode) -> some View {
         let isSelected = store.mode == mode
         return Button {
+            HapticManager.selection()
             store.send(.switchMode(mode))
         } label: {
             Text(title)
@@ -257,12 +261,14 @@ struct AuthView: View {
         .padding(.horizontal, 24)
 
         if let error = store.errorMessage {
+            // #1041 S4: the error joins/leaves with a fade instead of popping.
             Label(error, systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
                 .foregroundStyle(.red)
                 .padding(.horizontal, 24)
                 .padding(.top, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .conditionalTransition(.opacity)
                 .accessibilityLabel(error)
                 .accessibilityAddTraits(.isStaticText)
         }
@@ -277,10 +283,22 @@ struct AuthView: View {
                 store.send(.registerTapped)
             }
         } label: {
-            Text(store.mode == .login
-                ? String(localized: "auth.mode.signin", defaultValue: "Sign In")
-                : String(localized: "auth.mode.register", defaultValue: "Create Account")
-            )
+            Group {
+                if store.isLoading {
+                    // #1041 S4: fixed-height spinner slot — no layout jump.
+                    ProgressView()
+                        .tint(.white)
+                        .frame(height: 22)
+                } else {
+                    Text(store.mode == .login
+                        ? String(localized: "auth.mode.signin", defaultValue: "Sign In")
+                        : String(localized: "auth.mode.register", defaultValue: "Create Account")
+                    )
+                    // minHeight (not fixed height) so the label grows with
+                    // Dynamic Type (round-2 review P2).
+                    .frame(minHeight: 22)
+                }
+            }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)

@@ -43,18 +43,26 @@ struct ForgotPasswordView: View {
                     }
                 }
                 .padding(.horizontal, 24)
+                // #1041 S7: the two-step flow slides between forms instead of
+                // swapping; RM degrades to instant swap.
+                .conditionalTransition(.move(edge: .trailing).combined(with: .opacity))
+                .conditionalAnimation(MotionTokens.snappy, value: store.step)
 
                 // MARK: Error
-                if let error = store.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .padding(.top, 8)
-                        .padding(.horizontal, 24)
-                        .multilineTextAlignment(.center)
-                        .accessibilityLabel(error)
-                        .accessibilityAddTraits(.isStaticText)
+                Group {
+                    if let error = store.errorMessage {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .padding(.top, 8)
+                            .padding(.horizontal, 24)
+                            .multilineTextAlignment(.center)
+                            .accessibilityLabel(error)
+                            .accessibilityAddTraits(.isStaticText)
+                    }
                 }
+                .conditionalTransition(.opacity)
+                .conditionalAnimation(MotionTokens.snappy, value: store.errorMessage)
 
                 Spacer().frame(height: 24)
 

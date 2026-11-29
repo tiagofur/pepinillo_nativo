@@ -46,13 +46,20 @@ struct PaywallView: View {
                 }
             }
             .overlay {
-                if store.isLoading {
+                // #1040 S5/#1041 S5: the full-screen scrim is ONLY for the
+                // products fetch — purchases/restore show their progress in
+                // the button and keep the products on screen.
+                if store.isLoading && store.products.isEmpty {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.ultraThinMaterial)
+                        .conditionalTransition(.opacity)
                         .accessibilityLabel(String(localized: "Loading purchase options"))
                 }
             }
+            // #1041 S5: the scrim's conditionalTransition needs an animated
+            // transaction — this supplies it (round-1 review P1).
+            .conditionalAnimation(MotionTokens.smooth, value: store.isLoading)
             .alert(
                 purchaseAlertTitle,
                 isPresented: Binding(
@@ -77,9 +84,13 @@ struct PaywallView: View {
                 Text(String(localized: "You purchased as a guest. Create a free account now so your subscription follows you to every device."))
             }
             .onChange(of: store.purchaseResult) { _, result in
-                // Fire success haptic in the view layer — matches CelebrationView.onAppear pattern.
+                // Haptics in the view layer — matches CelebrationView.onAppear pattern.
                 if result?.isSuccess == true {
                     HapticManager.notification(.success)
+                } else if result != nil {
+                    // #1041 S6: a failed purchase/error alert tells through
+                    // haptics too, not just visually.
+                    HapticManager.notification(.error)
                 }
             }
             .task { store.send(.appeared) }
@@ -287,6 +298,9 @@ struct FeatureRow: View {
 struct PaywallProductCardsSection: View {
     @Bindable var store: StoreOf<PaywallFeature>
     let glassNamespace: Namespace.ID
+    /// #1041 S5: one shared entrance for the cards section.
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -302,6 +316,7 @@ struct PaywallProductCardsSection: View {
                 PaywallProductsErrorCard {
                     store.send(.appeared)
                 }
+                .conditionalTransition(.opacity)
             } else {
                 ForEach(store.products) { product in
                     PaywallProductCard(
@@ -311,9 +326,16 @@ struct PaywallProductCardsSection: View {
                     ) {
                         store.send(.productSelected(product.id))
                     }
+                    .conditionalTransition(.opacity)
                 }
             }
         }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(MotionTokens.heroEntrance) { appeared = true }
+        }
+        .opacity(appeared || reduceMotion ? 1 : 0)
+        .offset(y: appeared || reduceMotion ? 0 : 18)
     }
 }
 
@@ -432,7 +454,8 @@ struct PaywallProductCard: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
             .scaleEffect(isSelected ? 1.01 : 1.0)
-            .animation(.smooth(duration: 0.22), value: isSelected)
+            // #1041 S5: tokenized selection pulse; nil animation under RM.
+            .conditionalAnimation(MotionTokens.snappy, value: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
