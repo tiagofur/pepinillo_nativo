@@ -191,76 +191,77 @@ private struct MacQuickCaptureView: View {
     var body: some View {
         Group {
             HStack(spacing: 12) {
-            Image(systemName: "plus.circle.fill")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+                Image(systemName: "plus.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
 
-            TextField(
-                String(localized: "New task"),
-                text: $text,
-                prompt: Text(String(localized: "Add a task and press Return"))
-            )
-            .textFieldStyle(.plain)
-            .font(.title3)
-            .focused($isFieldFocused)
-            .onSubmit { onSubmit(text) }
-            .onExitCommand { onCancel() }
+                TextField(
+                    String(localized: "New task"),
+                    text: $text,
+                    prompt: Text(String(localized: "Add a task and press Return"))
+                )
+                .textFieldStyle(.plain)
+                .font(.title3)
+                .focused($isFieldFocused)
+                .onSubmit { onSubmit(text) }
+                .onExitCommand { onCancel() }
 
-            // #1050 S5: the send button fades/scales in with the first
-            // character — Group carries the animation that drives the
-            // transition (keyed on emptiness, fires only at the flip).
-            Group {
-                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    // Touch path (guide R4): the Return hint became a real button
-                    // — dictation or the on-screen keyboard can capture with a
-                    // tap, no physical keyboard needed.
-                    Button {
-                        onSubmit(text)
-                    } label: {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.tint)
-                            .macTouchTarget()
+                // #1050 S5: the send button fades/scales in with the first
+                // character — Group carries the animation that drives the
+                // transition (keyed on emptiness, fires only at the flip).
+                Group {
+                    if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        // Touch path (guide R4): the Return hint became a real button
+                        // — dictation or the on-screen keyboard can capture with a
+                        // tap, no physical keyboard needed.
+                        Button {
+                            onSubmit(text)
+                        } label: {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.tint)
+                                .macTouchTarget()
+                        }
+                        .buttonStyle(.plain)
+                        .help(String(localized: "Add Task"))
+                        .accessibilityLabel(String(localized: "Add Task"))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                     }
-                    .buttonStyle(.plain)
-                    .help(String(localized: "Add Task"))
-                    .accessibilityLabel(String(localized: "Add Task"))
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
-            }
-            .conditionalAnimation(MotionTokens.snappy, value: text.isEmpty)
+                .conditionalAnimation(MotionTokens.snappy, value: text.isEmpty)
 
-            Button {
-                onCancel()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.tertiary)
-                    .macTouchTarget()
+                Button {
+                    onCancel()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.tertiary)
+                        .macTouchTarget()
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Cancel"))
+                .accessibilityLabel(String(localized: "Cancel"))
             }
-            .buttonStyle(.plain)
-            .help(String(localized: "Cancel"))
-            .accessibilityLabel(String(localized: "Cancel"))
-        }
-        .padding(.horizontal, 18)
-        .frame(height: 64)
-        .frame(width: 520)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.quaternary)
-        }
-        // #1050 S5: the scale half of "fade+scale" — the panel alpha does the
-        // fade, this SwiftUI state does the scale (Reduce Motion = direct).
-        .scaleEffect(reduceMotion ? 1 : (appeared ? 1 : 0.94))
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(MotionTokens.smooth) { appeared = true }
-        }
-        .onAppear { isFieldFocused = true }
-        .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureFocusField)) { _ in
-            isFieldFocused = true
+            .padding(.horizontal, 18)
+            .frame(height: 64)
+            .frame(width: 520)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(.quaternary)
+            }
+            // #1050 S5: the scale half of "fade+scale" — the panel alpha does the
+            // fade, this SwiftUI state does the scale (Reduce Motion = direct).
+            .scaleEffect(reduceMotion ? 1 : (appeared ? 1 : 0.94))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(MotionTokens.smooth) { appeared = true }
+            }
+            .onAppear { isFieldFocused = true }
+            .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureFocusField)) { _ in
+                isFieldFocused = true
+            }
         }
     }
 }
