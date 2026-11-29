@@ -111,14 +111,12 @@ struct NotificationDelegateTests {
         }
         defer { NotificationCenter.default.removeObserver(observer) }
 
+        // bridge is @MainActor and the post path is synchronous: once the
+        // awaited call returns, any side effect has deterministically run.
         await delegate.bridge(
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             categoryIdentifier: "ACTIVE_SESSION"
         )
-
-        // The post path is synchronous: once bridge returns, any side effect
-        // has already run. The short settle covers nonisolated off-main races.
-        try? await Task.sleep(for: .milliseconds(150))
         #expect(!box.value, "non-recap plain taps must not post the dashboard ping")
     }
 }
