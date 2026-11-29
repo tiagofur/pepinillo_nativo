@@ -56,6 +56,10 @@ struct AppView: View {
                     iPhoneLayout
                 }
             }
+            // #1041 S1: entering the app crossfades out of onboarding instead
+            // of a hard swap at the exact moment of the first impression.
+            .conditionalTransition(.opacity)
+            .conditionalAnimation(MotionTokens.smooth, value: store.hasCompletedOnboarding)
         }
         .overlay(alignment: .top) {
             if store.isOffline {
