@@ -329,6 +329,8 @@ struct SettingsFeature {
                 state.flowtimeMinMinutes = snap.flowtimeMinMinutes
                 state.soundEnabled = snap.soundEnabled
                 state.hapticEnabled = snap.hapticEnabled
+                // Mirror the persisted toggle for HapticManager's synchronous gate (#1037).
+                AppGroupDefaults.hapticFeedbackEnabled = snap.hapticEnabled
                 state.keepScreenOn = snap.keepScreenOn
                 state.showJournalAfterSession = snap.showJournalAfterSession
                 state.defaultMode = snap.defaultMode
@@ -570,6 +572,8 @@ struct SettingsFeature {
                     prefs.flowtimeMinSessionMinutes = snapshot.flowtimeMinMinutes
                     prefs.soundEnabled = snapshot.soundEnabled
                     prefs.hapticEnabled = snapshot.hapticEnabled
+                    // Mirror for HapticManager's synchronous gate (#1037).
+                    AppGroupDefaults.hapticFeedbackEnabled = snapshot.hapticEnabled
                     prefs.keepScreenOn = snapshot.keepScreenOn
                     prefs.showJournalAfterSession = snapshot.showJournalAfterSession
                     prefs.defaultMode = snapshot.defaultMode.rawValue

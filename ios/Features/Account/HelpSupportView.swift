@@ -97,7 +97,7 @@ private struct FAQRow: View {
                 Text(item.answer)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .conditionalTransition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(.vertical, 4)

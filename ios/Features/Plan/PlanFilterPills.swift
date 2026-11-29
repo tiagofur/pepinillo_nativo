@@ -48,7 +48,6 @@ struct PlanFilterPills: View {
             HStack(spacing: 6) {
                 Image(systemName: filter.systemImage)
                     .font(.caption)
-                    .contentTransition(.symbolEffect(.replace))
                 Text(filter.title)
                     .font(.subheadline.weight(.semibold))
             }

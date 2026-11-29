@@ -54,9 +54,9 @@ struct FocusView: View {
         }
         .background(Color.clear)
         .scrollContentBackground(.hidden)
-        .conditionalAnimation(.easeInOut(duration: 0.3), value: store.isRunning)
-        .conditionalAnimation(.easeInOut(duration: 0.3), value: store.selectedMode)
-        .conditionalAnimation(.easeInOut(duration: 0.2), value: store.selectedSoundscape)
+        .conditionalAnimation(MotionTokens.smooth, value: store.isRunning)
+        .conditionalAnimation(MotionTokens.smooth, value: store.selectedMode)
+        .conditionalAnimation(MotionTokens.snappy, value: store.selectedSoundscape)
         #if os(iOS)
         .onChange(of: store.config.keepScreenOn) { _, _ in
             updateIdleTimerDisabled()
@@ -276,7 +276,7 @@ struct FocusView: View {
                 )
                 .padding(.top, 4)
                 .padding(.bottom, 32)
-                .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+                .conditionalTransition(.move(edge: .top).combined(with: .opacity))
             }
 
             if let suggestion = store.modeSuggestion {

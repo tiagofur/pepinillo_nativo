@@ -3,13 +3,13 @@
 //
 // Shared dashboard / analytics UI primitives used by:
 //   • DashboardView (responsive main dashboard)
-//   • DashboardStatCards (SummaryCard)
+//   • TaskAnalyticsView (SummaryCard)
 //   • DashboardChartsContent (ModeShareRow, PatternCard, StreakCard)
 
 import SwiftUI
 import ComposableArchitecture
 
-// MARK: - Summary Card (used by DashboardStatCards)
+// MARK: - Summary Card (used by TaskAnalyticsView)
 
 struct SummaryCard: View {
     let title: String

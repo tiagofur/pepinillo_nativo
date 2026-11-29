@@ -221,7 +221,7 @@ struct AuthView: View {
                 #if os(iOS)
                 .textContentType(.name)
                 #endif
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .conditionalTransition(.move(edge: .top).combined(with: .opacity))
             }
 
             AuthField(
@@ -291,7 +291,7 @@ struct AuthView: View {
             )
             .shadow(color: theme.pomodoroColor.opacity(0.35), radius: 12, y: 6)
         }
-        .buttonStyle(PepinilloButtonStyle())
+        .buttonStyle(.pressable)
         .disabled(store.isLoading)
         .padding(.horizontal, 24)
         .contentShape(Capsule())
@@ -319,7 +319,7 @@ struct AuthView: View {
 
                 appleSignInButton
             }
-            .transition(.asymmetric(
+            .conditionalTransition(.asymmetric(
                 insertion: .move(edge: .top).combined(with: .opacity),
                 removal: .opacity
             ))

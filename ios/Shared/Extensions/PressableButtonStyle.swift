@@ -11,7 +11,7 @@ struct PressableButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .opacity(configuration.isPressed ? 0.85 : 1.0)
             .animation(
-                reduceMotion ? nil : .easeInOut(duration: 0.15),
+                reduceMotion ? nil : MotionTokens.pressScale,
                 value: configuration.isPressed
             )
     }

@@ -107,6 +107,24 @@ struct AppGroupContainerTests {
     }
 
 
+    @Test("hapticFeedbackEnabled defaults to true when unset and round-trips (#1037)")
+    func hapticFeedbackEnabledDefaultsTrueAndRoundTrips() {
+        let saved = AppGroupDefaults.hapticFeedbackEnabled
+        defer { AppGroupDefaults.hapticFeedbackEnabled = saved }
+
+        // Without an explicit value the gate is ON — the setter is the only
+        // way to silence haptics. `bool(forKey:)` collapses unset and `false`
+        // into the same `false`, so this assertion pins the `object(forKey:)`
+        // lookup.
+        UserDefaults(suiteName: AppGroup.id)?.removeObject(forKey: "hapticFeedbackEnabled")
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == true)
+
+        AppGroupDefaults.hapticFeedbackEnabled = false
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == false)
+        AppGroupDefaults.hapticFeedbackEnabled = true
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == true)
+    }
+
     @Test("extensionModelStoreURL maps activeSyncMode to the correct SQLite file")
     func extensionStoreURLSelection() {
         #expect(extensionModelStoreURL(for: .local).lastPathComponent == AppGroup.storeFileName)

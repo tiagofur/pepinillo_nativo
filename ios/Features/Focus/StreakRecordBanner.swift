@@ -16,7 +16,6 @@ struct StreakRecordBanner: View {
     let onDismiss: () -> Void
 
     @Environment(\.appTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -54,6 +53,6 @@ struct StreakRecordBanner: View {
             )
             #endif
         }
-        .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+        .conditionalTransition(.move(edge: .top).combined(with: .opacity))
     }
 }
