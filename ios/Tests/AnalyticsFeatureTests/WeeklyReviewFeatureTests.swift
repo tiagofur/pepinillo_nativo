@@ -288,7 +288,10 @@ struct WeeklyReviewFeatureTests {
             WeeklyReviewFeature()
         }
 
-        await store.send(.dataLoaded(data))
+        await store.send(.dataLoaded(data)) {
+            // #1040 S2: the initial isLoading=true flips off with the first data.
+            $0.isLoading = false
+        }
         #expect(store.state.minutesDelta == 0)
         #expect(store.state.sessionsDelta == 0)
         #expect(store.state.minutesTrend == .neutral)

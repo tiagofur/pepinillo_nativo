@@ -36,3 +36,6 @@ Topología: **Delegated Direct** · Único escritor: implementador · Rama: `fea
 ## Log
 
 - 2026-11-29 — Arranque F4 tras merge de #1046 (main `2361858e`). Antes: fix del build local de Tiago (xcodegen + purga DerivedData tras los borrados de F1). Baseline: 2 fallos #1042 esperados idénticos.
+- 2026-11-29 — T1-T4 implementados en 3 commits (`af5f0b63`, `31336dae`, `7b057cd4`): esqueleto sólo primera carga + datos con smooth (S1/S4), flags `isLoading` iniciales en reviews + crossfades + regeneración conserva informe + anillo animado (S2/S3), filas de Settings en el `Form` + tema/appearance con crossfade global en `AppView` (S5), Account/Export/avatar + hápticos de export (S6/S7). Test pin `testDefaultState` actualizado (isLoading inicial true — intencional de S2).
+- 2026-11-29 — Decisión: `isLoading` de reviews inicia en `true` (primer frame = loading, nunca contenido en cero); hápticos de login/logout diferidos a F5 (viven en el flujo auth, fuera de estas superficies).
+- 2026-11-29 — Reinicio de sesión perdió el worktree (/tmp purgado) pero la rama `feat/1040-dashboard-settings-motion` sobrevivió con los 4 commits; worktree recreado y verificaciones relanzadas.

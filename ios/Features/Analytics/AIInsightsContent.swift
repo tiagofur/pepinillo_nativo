@@ -15,8 +15,6 @@ struct AIInsightsContent: View {
 
     @Environment(\.appTheme) private var theme
     @State private var reportStore: StoreOf<AIReportFeature>?
-    /// #1040 S3: the score ring draws itself in on mount and on regenerate.
-    @State private var scoreAppeared = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -58,6 +56,8 @@ struct AIInsightsContent: View {
 struct AIReportContentView: View {
     @Bindable var store: StoreOf<AIReportFeature>
     let period: ReportPeriod
+    /// #1040 S3: the score ring draws itself in on mount and on regenerate.
+    @State private var scoreAppeared = false
     let theme: AppTheme
 
     var body: some View {

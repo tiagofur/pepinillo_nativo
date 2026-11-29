@@ -35,8 +35,9 @@ struct TaskAnalyticsFeature {
             switch action {
 
             case .onAppear:
-                guard !state.isLoading else { return .none }
-                state.isLoading = true
+                // No guard: the state now STARTS loading (#1040 S2), so an
+                // isLoading guard would silence the very first fetch. Every
+                // appearance refreshes.
                 let taskID = state.taskID
                 return .run { send in
                     do {

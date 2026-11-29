@@ -35,60 +35,60 @@ struct DashboardView: View {
                 // #1040 S1: the skeleton is a first-load state only — period
                 // changes and session-event refreshes keep the old data on
                 // screen and the new numbers transition in with smooth.
-                if store.isLoading && !store.hasLoadedData {
-                    AnalyticsPlaceholder()
-                        .redacted(reason: .placeholder)
-                } else if let loadError = store.loadError {
-                    VStack(spacing: 16) {
+                Group {
+                    if store.isLoading && !store.hasLoadedData {
+                        AnalyticsPlaceholder()
+                            .redacted(reason: .placeholder)
+                    } else if let loadError = store.loadError {
+                        VStack(spacing: 16) {
+                            PepinilloEmptyState(
+                                title: String(localized: "Couldn't Load Data"),
+                                description: loadError,
+                                systemImage: "exclamationmark.triangle",
+                                tint: .orange
+                            )
+                            Button(String(localized: "Retry")) { store.send(.retryTapped) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .frame(maxWidth: .infinity)
+                    } else if store.chartData.isEmpty && store.sessionsCompleted == 0 {
                         PepinilloEmptyState(
-                            title: String(localized: "Couldn't Load Data"),
-                            description: loadError,
-                            systemImage: "exclamationmark.triangle",
-                            tint: .orange
+                                title: String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"),
+                                description: String(localized: "dashboard.empty.description",
+                                                     defaultValue: "Complete your first focus session and your garden's story begins here."),
+                            systemImage: "chart.bar",
+                            tint: .accentColor
                         )
-                        Button(String(localized: "Retry")) { store.send(.retryTapped) }
-                            .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        // 2. 7-day focus chart as the hero visual
+                        FocusSparkChart(
+                            chartData: weekChartData,
+                            dominantColor: dominantColor,
+                            theme: theme
+                        )
+
+                        // 3. Compact stats row — always 7-day totals to match the chart above.
+                        DashboardCompactStats(
+                            formattedTotalTime: weekFormattedTotalTime,
+                            sessionsCompleted: weekSessionsCompleted,
+                            theme: theme
+                        )
+
+                        // 4. Review entry points with live preview lines
+                        DashboardReflectionActions(
+                            onWeeklyReview:  { store.send(.weeklyReviewTapped) },
+                            onMonthlyReview: { store.send(.monthlyReviewTapped) },
+                            weeklyPreview: weeklyPreviewLine,
+                            monthlyPreview: monthlyPreviewLine
+                        )
+
+                        // 5. Full analytics section (period picker + charts)
+                        analyticsSectionHeader
+
+                        DashboardChartsContent(store: store)
                     }
-                    .frame(maxWidth: .infinity)
-                } else if store.chartData.isEmpty && store.sessionsCompleted == 0 {
-                    PepinilloEmptyState(
-                            title: String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"),
-                            description: String(localized: "dashboard.empty.description",
-                                                 defaultValue: "Complete your first focus session and your garden's story begins here."),
-                        systemImage: "chart.bar",
-                        tint: .accentColor
-                    )
-                    .frame(maxWidth: .infinity)
-                } else {
-                    // 2. 7-day focus chart as the hero visual
-                    FocusSparkChart(
-                        chartData: weekChartData,
-                        dominantColor: dominantColor,
-                        theme: theme
-                    )
-
-                    // 3. Compact stats row — always 7-day totals to match the chart above.
-                    DashboardCompactStats(
-                        formattedTotalTime: weekFormattedTotalTime,
-                        sessionsCompleted: weekSessionsCompleted,
-                        theme: theme
-                    )
-
-                    // 4. Review entry points with live preview lines
-                    DashboardReflectionActions(
-                        onWeeklyReview:  { store.send(.weeklyReviewTapped) },
-                        onMonthlyReview: { store.send(.monthlyReviewTapped) },
-                        weeklyPreview: weeklyPreviewLine,
-                        monthlyPreview: monthlyPreviewLine
-                    )
-
-                    // 5. Full analytics section (period picker + charts)
-                    analyticsSectionHeader
-
-                    DashboardChartsContent(store: store)
                 }
-                // #1040 S1: new period data glides in over the old numbers
-                // instead of replacing the screen through a skeleton.
                 .conditionalAnimation(MotionTokens.smooth, value: store.chartData)
                 .conditionalAnimation(MotionTokens.snappy, value: store.currentStreakDays)
             }
