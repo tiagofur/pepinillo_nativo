@@ -81,9 +81,24 @@ struct AIReportContentView: View {
                     .background(.ultraThinMaterial)
                     .accessibilityLabel(String(localized: "Regenerating report"))
             }
+
+            if let error = store.error, store.report != nil {
+                // Regeneration failed with a previous report present: surface
+                // the error without discarding the report (sheet parity).
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .accessibilityLabel(error)
+            }
         }
         .conditionalTransition(.opacity)
         .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
+        // Auto-load ONCE per appearance, at container level — mirroring the
+        // sheet. Firing it from `loadingBeforeGenerate` re-triggered
+        // generation on every retry-from-error (reviewer round 2).
+        .onAppear { store.send(.onAppear) }
     }
 
     private var loadingBeforeGenerate: some View {
@@ -95,29 +110,6 @@ struct AIReportContentView: View {
             Text(String(localized: "Analyzing your patterns..."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .onAppear { store.send(.onAppear) }
-    }
-
-    // MARK: - Generating
-
-    private var generatingView: some View {
-        VStack(spacing: 16) {
-            Spacer()
-                .frame(height: 80)
-
-            ProgressView()
-                .scaleEffect(1.5)
-
-            Text(String(localized: "Analyzing your patterns..."))
-                .font(.headline)
-                .foregroundStyle(.secondary)
-
-            Text(String(localized: "Apple Intelligence is reading your focus data"))
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-
             Spacer()
         }
     }
