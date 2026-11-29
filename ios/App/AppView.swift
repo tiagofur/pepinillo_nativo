@@ -339,7 +339,7 @@ struct AppView: View {
         // (critique #761: monochrome-on-iPhone read as an oversight, and the
         // green is the brand's home in the navigation).
         .tint(Color.accentColor)
-        .animation(.snappy(duration: 0.25), value: store.selectedTab)
+        .animation(MotionTokens.snappy, value: store.selectedTab)
         .focusedValue(\.appStore, store)
     }
 
@@ -360,7 +360,7 @@ struct AppView: View {
         }
         // Monochromatic tab bar (matches iOS 18+ adaptableTabView).
         .tint(.primary)
-        .animation(.snappy(duration: 0.25), value: store.selectedTab)
+        .animation(MotionTokens.snappy, value: store.selectedTab)
         .focusedValue(\.appStore, store)
     }
 

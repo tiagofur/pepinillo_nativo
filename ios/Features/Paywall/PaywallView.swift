@@ -497,7 +497,7 @@ struct PaywallPurchaseButton: View {
         }
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity)
-        .buttonStyle(PepinilloButtonStyle())
+        .buttonStyle(.pressable)
         .disabled(!isEnabled)
         .padding(.top, 4)
         .shadow(color: isEnabled ? Color.accentColor.opacity(0.20) : .clear, radius: 20, y: 10)

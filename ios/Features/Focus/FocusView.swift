@@ -54,9 +54,9 @@ struct FocusView: View {
         }
         .background(Color.clear)
         .scrollContentBackground(.hidden)
-        .conditionalAnimation(.easeInOut(duration: 0.3), value: store.isRunning)
-        .conditionalAnimation(.easeInOut(duration: 0.3), value: store.selectedMode)
-        .conditionalAnimation(.easeInOut(duration: 0.2), value: store.selectedSoundscape)
+        .conditionalAnimation(MotionTokens.smooth, value: store.isRunning)
+        .conditionalAnimation(MotionTokens.smooth, value: store.selectedMode)
+        .conditionalAnimation(MotionTokens.snappy, value: store.selectedSoundscape)
         #if os(iOS)
         .onChange(of: store.config.keepScreenOn) { _, _ in
             updateIdleTimerDisabled()

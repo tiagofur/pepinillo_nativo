@@ -305,7 +305,7 @@ struct AccountView: View {
                     .stroke(.secondary.opacity(currentColorScheme == .dark ? 0.25 : 0.15), lineWidth: 1)
             }
         }
-        .buttonStyle(PepinilloButtonStyle())
+        .buttonStyle(.pressable)
         .contentShape(Capsule())
     }
 
