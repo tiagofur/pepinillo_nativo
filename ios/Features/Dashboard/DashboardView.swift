@@ -32,7 +32,10 @@ struct DashboardView: View {
                     theme: theme
                 )
 
-                if store.isLoading {
+                // #1040 S1: the skeleton is a first-load state only — period
+                // changes and session-event refreshes keep the old data on
+                // screen and the new numbers transition in with smooth.
+                if store.isLoading && !store.hasLoadedData {
                     AnalyticsPlaceholder()
                         .redacted(reason: .placeholder)
                 } else if let loadError = store.loadError {
@@ -84,6 +87,10 @@ struct DashboardView: View {
 
                     DashboardChartsContent(store: store)
                 }
+                // #1040 S1: new period data glides in over the old numbers
+                // instead of replacing the screen through a skeleton.
+                .conditionalAnimation(MotionTokens.smooth, value: store.chartData)
+                .conditionalAnimation(MotionTokens.snappy, value: store.currentStreakDays)
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
@@ -275,6 +282,7 @@ private struct StreakHeroCard: View {
                         .font(NumericFont.heroStat())
                         .foregroundStyle(.primary)
                         .contentTransition(.numericText())
+                        .conditionalAnimation(MotionTokens.snappy, value: streakDays)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text(String(localized: "day streak"))
@@ -487,6 +495,7 @@ struct FocusSparkChart: View {
             }
             .chartYAxis(.hidden)
             .frame(height: 140)
+            .conditionalAnimation(MotionTokens.snappy, value: selectedDate)
             .accessibilityLabel(String(localized: "dashboard.chart.weeklyBars.label",
                                        defaultValue: "Bar chart showing focus minutes for each day of the last 7 days"))
         }
@@ -495,10 +504,9 @@ struct FocusSparkChart: View {
         .onAppear {
             appeared = true
         }
-        .conditionalAnimation(
-            .spring(response: 0.7, dampingFraction: 0.75).delay(0.05),
-            value: appeared
-        )
+        // #1040 S4: one entrance vocabulary — the shared hero token, not a
+        // bespoke spring per chart.
+        .conditionalAnimation(MotionTokens.heroEntrance, value: appeared)
     }
 
     private var averageAnnotation: String? {
