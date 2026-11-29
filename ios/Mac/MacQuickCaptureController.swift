@@ -187,27 +187,28 @@ private struct MacQuickCaptureView: View {
             .onSubmit { onSubmit(text) }
             .onExitCommand { onCancel() }
 
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                // Touch path (guide R4): the Return hint became a real button
-                // — dictation or the on-screen keyboard can capture with a
-                // tap, no physical keyboard needed.
-                Button {
-                    onSubmit(text)
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .macTouchTarget()
+            // #1050 S5: the send button fades/scales in with the first
+            // character — Group carries the animation that drives the
+            // transition (keyed on emptiness, fires only at the flip).
+            Group {
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Touch path (guide R4): the Return hint became a real button
+                    // — dictation or the on-screen keyboard can capture with a
+                    // tap, no physical keyboard needed.
+                    Button {
+                        onSubmit(text)
+                    } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.tint)
+                            .macTouchTarget()
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "Add Task"))
+                    .accessibilityLabel(String(localized: "Add Task"))
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "Add Task"))
-                .accessibilityLabel(String(localized: "Add Task"))
-                // #1050 S5: send button fades/scales in with the text.
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
-            // #1050 S5: the transaction that animates the send button's
-            // insertion/removal — keyed on emptiness so it only fires at
-            // the flip, not on every keystroke.
             .conditionalAnimation(MotionTokens.snappy, value: text.isEmpty)
 
             Button {

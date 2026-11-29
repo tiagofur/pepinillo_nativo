@@ -83,14 +83,14 @@ final class MacNotchPanelController {
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.18
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().setAlphaValue(1)
+                panel.animator().alphaValue = 1
             })
         } else {
             // #1050 S4: fade out, then order out.
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.15
                 context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-                panel.animator().setAlphaValue(0)
+                panel.animator().alphaValue = 0
             }, completionHandler: {
                 panel.orderOut(nil)
                 panel.alphaValue = 1
