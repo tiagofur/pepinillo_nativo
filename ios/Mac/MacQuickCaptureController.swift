@@ -59,8 +59,16 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
         self.panel = panel
 
         position(panel)
+        // #1050 S5: fade+scale in via the hosting view's alpha, then make key
+        // once visible (NSPanel ordering itself stays as-is — Spotlight-style).
+        panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: false)
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().setAlphaValue(1)
+        })
     }
 
     private func makePanel() -> QuickCapturePanel {
@@ -103,7 +111,15 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
     }
 
     private func hide(_ panel: NSPanel) {
-        panel.orderOut(nil)
+        // #1050 S5: fade out, then order out (symmetric with show).
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.15
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().setAlphaValue(0)
+        }, completionHandler: {
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+        })
     }
 
 
@@ -186,7 +202,13 @@ private struct MacQuickCaptureView: View {
                 .buttonStyle(.plain)
                 .help(String(localized: "Add Task"))
                 .accessibilityLabel(String(localized: "Add Task"))
+                // #1050 S5: send button fades/scales in with the text.
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
+            // #1050 S5: the transaction that animates the send button's
+            // insertion/removal — keyed on emptiness so it only fires at
+            // the flip, not on every keystroke.
+            .conditionalAnimation(MotionTokens.snappy, value: text.isEmpty)
 
             Button {
                 onCancel()

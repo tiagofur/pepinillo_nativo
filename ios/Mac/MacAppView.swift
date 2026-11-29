@@ -324,17 +324,22 @@ struct MacAppView: View {
 
     @ViewBuilder
     private var selectedContent: some View {
-        switch store.selectedTab {
-        case .focus:
-            focusContent
-        case .plan:
-            planContent
-        case .dashboard:
-            todayContent
-        case .account:
-            MacAccountView(store: store)
-                .systemContentBackground(grouped: true)
+        // #1050 S1: tab changes crossfade instead of hard-swapping.
+        Group {
+            switch store.selectedTab {
+            case .focus:
+                focusContent
+            case .plan:
+                planContent
+            case .dashboard:
+                todayContent
+            case .account:
+                MacAccountView(store: store)
+                    .systemContentBackground(grouped: true)
+            }
         }
+        .conditionalTransition(.opacity)
+        .conditionalAnimation(MotionTokens.smooth, value: store.selectedTab)
     }
 
     private var focusContent: some View {

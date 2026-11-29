@@ -77,9 +77,24 @@ final class MacNotchPanelController {
     private func setVisible(_ visible: Bool) {
         guard visible != panel.isVisible else { return }
         if visible {
+            // #1050 S4: fade the island in (ordering unchanged).
+            panel.alphaValue = 0
             panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().setAlphaValue(1)
+            })
         } else {
-            panel.orderOut(nil)
+            // #1050 S4: fade out, then order out.
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.15
+                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                panel.animator().setAlphaValue(0)
+            }, completionHandler: {
+                panel.orderOut(nil)
+                panel.alphaValue = 1
+            })
         }
     }
 
