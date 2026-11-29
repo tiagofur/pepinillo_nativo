@@ -56,19 +56,49 @@ struct AIInsightsContent: View {
 struct AIReportContentView: View {
     @Bindable var store: StoreOf<AIReportFeature>
     let period: ReportPeriod
+    /// #1040 S3: the score ring draws itself in on mount and on regenerate.
+    @State private var scoreAppeared = false
     let theme: AppTheme
 
     var body: some View {
-        if store.isGenerating {
-            generatingView
-        } else if let error = store.error {
-            errorView(error)
-        } else if let report = store.report {
-            reportContent(report)
-        } else {
-            // No report yet and not generating — trigger load
-            loadingBeforeGenerate
+        ZStack {
+            // #1040 S3: mirror the sheet's renderer — regeneration keeps the
+            // previous report on screen under a scrim instead of blanking it.
+            if let report = store.report {
+                reportContent(report)
+            } else if store.error == nil {
+                loadingBeforeGenerate
+            }
+
+            if let error = store.error, store.report == nil {
+                errorView(error)
+            }
+
+            if store.isGenerating, store.report != nil {
+                ProgressView()
+                    .scaleEffect(1.5)
+                    .frame(maxWidth: .infinity, minHeight: 220)
+                    .background(.ultraThinMaterial)
+                    .accessibilityLabel(String(localized: "Regenerating report"))
+            }
+
+            if let error = store.error, store.report != nil {
+                // Regeneration failed with a previous report present: surface
+                // the error without discarding the report (sheet parity).
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .accessibilityLabel(error)
+            }
         }
+        .conditionalTransition(.opacity)
+        .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
+        // Auto-load ONCE per appearance, at container level — mirroring the
+        // sheet. Firing it from `loadingBeforeGenerate` re-triggered
+        // generation on every retry-from-error (reviewer round 2).
+        .onAppear { store.send(.onAppear) }
     }
 
     private var loadingBeforeGenerate: some View {
@@ -80,29 +110,6 @@ struct AIReportContentView: View {
             Text(String(localized: "Analyzing your patterns..."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .onAppear { store.send(.onAppear) }
-    }
-
-    // MARK: - Generating
-
-    private var generatingView: some View {
-        VStack(spacing: 16) {
-            Spacer()
-                .frame(height: 80)
-
-            ProgressView()
-                .scaleEffect(1.5)
-
-            Text(String(localized: "Analyzing your patterns..."))
-                .font(.headline)
-                .foregroundStyle(.secondary)
-
-            Text(String(localized: "Apple Intelligence is reading your focus data"))
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-
             Spacer()
         }
     }
@@ -242,7 +249,7 @@ struct AIReportContentView: View {
                     .frame(width: 100, height: 100)
 
                 Circle()
-                    .trim(from: 0, to: CGFloat(score) / 100)
+                    .trim(from: 0, to: scoreAppeared ? CGFloat(score) / 100 : 0)
                     .stroke(color.gradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .frame(width: 100, height: 100)
                     .rotationEffect(.degrees(-90))
@@ -250,7 +257,12 @@ struct AIReportContentView: View {
                 Text("\(score)")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundStyle(color)
+                    .contentTransition(.numericText())
             }
+            .onAppear { scoreAppeared = true }
+            // #1040 S3: the ring draws in on mount and animates on regenerate.
+            .conditionalAnimation(MotionTokens.smooth, value: scoreAppeared)
+            .conditionalAnimation(MotionTokens.smooth, value: score)
 
             Text(label)
                 .font(.caption.weight(.medium))

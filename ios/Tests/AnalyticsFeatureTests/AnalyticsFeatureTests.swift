@@ -500,9 +500,8 @@ struct TaskAnalyticsFeatureFailureTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.onAppear) {
-            $0.isLoading = true
-        }
+        // #1040 S2: the state starts loading, so onAppear is a no-op on the flag.
+        await store.send(.onAppear)
         // S1 RED pre-fix: the effect dies unhandled, nothing is ever received.
         // The sheet falls back to its existing empty state (no error UI there).
         await store.receive(.analyticsFailed) {

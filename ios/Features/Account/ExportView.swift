@@ -42,8 +42,11 @@ struct ExportView: View {
                     Text(String(localized: "export.section.error_header",
                                 defaultValue: "Export Failed"))
                 }
+                .conditionalTransition(.opacity)
             }
         }
+        // #1040 S7: the failure row joins/leaves with snappy instead of popping.
+        .conditionalAnimation(MotionTokens.snappy, value: exportError)
         #if os(macOS)
         .listStyle(.inset)
         #else
@@ -162,6 +165,8 @@ struct ExportView: View {
                     }
                     Spacer()
                 }
+                // #1040 S7: label swap crossfades instead of popping.
+                .conditionalAnimation(MotionTokens.snappy, value: isExporting)
             }
             .disabled(isExporting || (!includeSessions && !includeTasks) || requiresProUpgrade)
             .foregroundStyle(
@@ -257,13 +262,17 @@ struct ExportView: View {
 
             shareItems = urls
             isShareSheetPresented = true
+            // #1040 S6: completion chords — success and failure both tell.
+            HapticManager.notification(.success)
 
         } catch let exportErr as ExportError {
             cleanupTempDirectory()
             exportError = exportErr.errorDescription
+            HapticManager.notification(.error)
         } catch {
             cleanupTempDirectory()
             exportError = ExportError.writeFailed(error).errorDescription
+            HapticManager.notification(.error)
         }
 
         isExporting = false

@@ -20,6 +20,10 @@ import AppKit
 struct ProfileAvatarImageView<Placeholder: View>: View {
     let imageReference: String?
     let placeholder: () -> Placeholder
+    // Watch compiles Shared/Design without Shared/Extensions, so the F1
+    // conditionalAnimation/conditionalTransition helpers are unavailable
+    // here — gate Reduce Motion inline instead (#1040 S6).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Decoded local/data image, populated off the main thread.
     @State private var loadedImage: PlatformImage?
@@ -47,6 +51,9 @@ struct ProfileAvatarImageView<Placeholder: View>: View {
                 placeholder()
             }
         }
+        // #1040 S6: avatar/photo swaps crossfade instead of popping.
+        .transition(.opacity)
+        .animation(reduceMotion ? nil : MotionTokens.snappy, value: imageReference)
         .task(id: imageReference) {
             // Only the local/data branches need manual loading; remote uses AsyncImage.
             guard shouldLoadInline, let ref = imageReference else {

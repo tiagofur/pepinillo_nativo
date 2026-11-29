@@ -15,7 +15,9 @@ struct TaskAnalyticsFeature {
         let taskID: UUID
         let taskTitle: String
         var analytics: TaskAnalyticsDTO?
-        var isLoading: Bool = false
+        // #1040 S2: start loading — the view shows progress on the first frame
+        // instead of flashing zeroed content before the fetch resolves.
+        var isLoading: Bool = true
     }
 
     enum Action: Equatable {
@@ -33,8 +35,9 @@ struct TaskAnalyticsFeature {
             switch action {
 
             case .onAppear:
-                guard !state.isLoading else { return .none }
-                state.isLoading = true
+                // No guard: the state now STARTS loading (#1040 S2), so an
+                // isLoading guard would silence the very first fetch. Every
+                // appearance refreshes.
                 let taskID = state.taskID
                 return .run { send in
                     do {

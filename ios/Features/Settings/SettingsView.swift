@@ -38,6 +38,12 @@ struct SettingsView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
             .background(Color.pepinilloSystemGroupedBackground)
+            // #1040 S5: conditional rows (reminder time, privacy note, iCloud
+            // retry) join/leave with snappy instead of jumping.
+            .conditionalAnimation(MotionTokens.snappy, value: store.dailyReminderEnabled)
+            .conditionalAnimation(MotionTokens.snappy, value: store.hasBackendAccount)
+            .conditionalAnimation(MotionTokens.snappy, value: store.syncStatus)
+            .conditionalAnimation(MotionTokens.snappy, value: store.lastAppleCloudActivationError)
             .navigationTitle(String(localized: "Settings"))
             .navigationDestination(item: $store.scope(state: \.about, action: \.about)) { aboutStore in
                 AboutView(store: aboutStore)
@@ -556,6 +562,8 @@ struct ThemePreviewCell: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(isSelected ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(Color.clear))
+            // #1040 S5: selection feedback animates (fill + border).
+            .conditionalAnimation(MotionTokens.snappy, value: isSelected)
             .overlay(alignment: .topTrailing) {
                 // Pro lock cue — mirrors the lock.fill convention used in SoundscapePicker
                 // and TaskDetail (gating on premium items). Hidden for Pro users.

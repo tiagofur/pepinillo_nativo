@@ -62,17 +62,22 @@ struct MonthlyReviewView: View {
 
     private var dataTab: some View {
         VStack(spacing: 20) {
-            if store.isLoading {
-                ProgressView()
-                    .padding(.top, 60)
-            } else {
-                comparisonCards
-                completionRateCard
-                bestWeekCard
-                topTasksSection
-                dominantModeCard
-                modeBreakdown
+            Group {
+                if store.isLoading {
+                    ProgressView()
+                        .padding(.top, 60)
+                        .conditionalTransition(.opacity)
+                } else {
+                    comparisonCards
+                    completionRateCard
+                    bestWeekCard
+                    topTasksSection
+                    dominantModeCard
+                    modeBreakdown
+                }
             }
+            // #1040 S2: load → content crossfades instead of swapping.
+            .conditionalAnimation(MotionTokens.smooth, value: store.isLoading)
         }
         .padding(16)
         .padding(.bottom, 32)

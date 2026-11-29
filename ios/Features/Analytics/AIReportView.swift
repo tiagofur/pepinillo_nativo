@@ -16,16 +16,41 @@ struct AIReportView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if store.isGenerating {
-                    generatingView
-                } else if let error = store.error {
-                    errorView(error)
-                } else if let report = store.report {
-                    reportContent(report)
-                } else {
-                    // Transient state: onAppear will dispatch generateTapped immediately
-                    generatingView
+                ZStack {
+                    if let report = store.report {
+                        // #1040 S3: regeneration keeps the previous report on
+                        // screen under a light scrim instead of blanking it.
+                        reportContent(report)
+                    } else if store.error == nil {
+                        // Transient state: onAppear will dispatch generateTapped immediately
+                        generatingView
+                    }
+
+                    if let error = store.error, store.report == nil {
+                        errorView(error)
+                    }
+
+                    if store.isGenerating, store.report != nil {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, minHeight: 320)
+                            .background(.ultraThinMaterial)
+                            .accessibilityLabel(String(localized: "Regenerating report"))
+                    }
+
+                    if let error = store.error, store.report != nil {
+                        // Regeneration failed with a previous report present:
+                        // surface the error without discarding the report.
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .accessibilityLabel(error)
+                    }
                 }
+                .conditionalTransition(.opacity)
+                // #1040 S3: generating ⇄ report crossfades instead of swapping.
+                .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
             }
             .navigationTitle(store.period.displayName + " " + String(localized: "AI Report"))
             .navigationBarTitleDisplayMode(.inline)

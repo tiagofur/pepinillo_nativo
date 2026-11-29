@@ -117,7 +117,8 @@ struct DashboardChartsContent: View {
         .padding(16)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .opacity(chartAppeared ? 1 : 0)
-        .conditionalAnimation(.easeIn(duration: 0.5), value: chartAppeared)
+        // #1040 S4: single entrance vocabulary — no per-card easing curve.
+        .conditionalAnimation(MotionTokens.smooth, value: chartAppeared)
     }
 
     // MARK: - Productivity Patterns

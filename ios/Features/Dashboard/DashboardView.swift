@@ -32,58 +32,65 @@ struct DashboardView: View {
                     theme: theme
                 )
 
-                if store.isLoading {
-                    AnalyticsPlaceholder()
-                        .redacted(reason: .placeholder)
-                } else if let loadError = store.loadError {
-                    VStack(spacing: 16) {
+                // #1040 S1: the skeleton is a first-load state only — period
+                // changes and session-event refreshes keep the old data on
+                // screen and the new numbers transition in with smooth.
+                Group {
+                    if store.isLoading && !store.hasLoadedData {
+                        AnalyticsPlaceholder()
+                            .redacted(reason: .placeholder)
+                    } else if let loadError = store.loadError {
+                        VStack(spacing: 16) {
+                            PepinilloEmptyState(
+                                title: String(localized: "Couldn't Load Data"),
+                                description: loadError,
+                                systemImage: "exclamationmark.triangle",
+                                tint: .orange
+                            )
+                            Button(String(localized: "Retry")) { store.send(.retryTapped) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .frame(maxWidth: .infinity)
+                    } else if store.chartData.isEmpty && store.sessionsCompleted == 0 {
                         PepinilloEmptyState(
-                            title: String(localized: "Couldn't Load Data"),
-                            description: loadError,
-                            systemImage: "exclamationmark.triangle",
-                            tint: .orange
+                                title: String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"),
+                                description: String(localized: "dashboard.empty.description",
+                                                     defaultValue: "Complete your first focus session and your garden's story begins here."),
+                            systemImage: "chart.bar",
+                            tint: .accentColor
                         )
-                        Button(String(localized: "Retry")) { store.send(.retryTapped) }
-                            .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        // 2. 7-day focus chart as the hero visual
+                        FocusSparkChart(
+                            chartData: weekChartData,
+                            dominantColor: dominantColor,
+                            theme: theme
+                        )
+
+                        // 3. Compact stats row — always 7-day totals to match the chart above.
+                        DashboardCompactStats(
+                            formattedTotalTime: weekFormattedTotalTime,
+                            sessionsCompleted: weekSessionsCompleted,
+                            theme: theme
+                        )
+
+                        // 4. Review entry points with live preview lines
+                        DashboardReflectionActions(
+                            onWeeklyReview:  { store.send(.weeklyReviewTapped) },
+                            onMonthlyReview: { store.send(.monthlyReviewTapped) },
+                            weeklyPreview: weeklyPreviewLine,
+                            monthlyPreview: monthlyPreviewLine
+                        )
+
+                        // 5. Full analytics section (period picker + charts)
+                        analyticsSectionHeader
+
+                        DashboardChartsContent(store: store)
                     }
-                    .frame(maxWidth: .infinity)
-                } else if store.chartData.isEmpty && store.sessionsCompleted == 0 {
-                    PepinilloEmptyState(
-                            title: String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"),
-                            description: String(localized: "dashboard.empty.description",
-                                                 defaultValue: "Complete your first focus session and your garden's story begins here."),
-                        systemImage: "chart.bar",
-                        tint: .accentColor
-                    )
-                    .frame(maxWidth: .infinity)
-                } else {
-                    // 2. 7-day focus chart as the hero visual
-                    FocusSparkChart(
-                        chartData: weekChartData,
-                        dominantColor: dominantColor,
-                        theme: theme
-                    )
-
-                    // 3. Compact stats row — always 7-day totals to match the chart above.
-                    DashboardCompactStats(
-                        formattedTotalTime: weekFormattedTotalTime,
-                        sessionsCompleted: weekSessionsCompleted,
-                        theme: theme
-                    )
-
-                    // 4. Review entry points with live preview lines
-                    DashboardReflectionActions(
-                        onWeeklyReview:  { store.send(.weeklyReviewTapped) },
-                        onMonthlyReview: { store.send(.monthlyReviewTapped) },
-                        weeklyPreview: weeklyPreviewLine,
-                        monthlyPreview: monthlyPreviewLine
-                    )
-
-                    // 5. Full analytics section (period picker + charts)
-                    analyticsSectionHeader
-
-                    DashboardChartsContent(store: store)
                 }
+                .conditionalAnimation(MotionTokens.smooth, value: store.chartData)
+                .conditionalAnimation(MotionTokens.snappy, value: store.currentStreakDays)
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
@@ -275,6 +282,7 @@ private struct StreakHeroCard: View {
                         .font(NumericFont.heroStat())
                         .foregroundStyle(.primary)
                         .contentTransition(.numericText())
+                        .conditionalAnimation(MotionTokens.snappy, value: streakDays)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text(String(localized: "day streak"))
@@ -487,6 +495,7 @@ struct FocusSparkChart: View {
             }
             .chartYAxis(.hidden)
             .frame(height: 140)
+            .conditionalAnimation(MotionTokens.snappy, value: selectedDate)
             .accessibilityLabel(String(localized: "dashboard.chart.weeklyBars.label",
                                        defaultValue: "Bar chart showing focus minutes for each day of the last 7 days"))
         }
@@ -495,10 +504,9 @@ struct FocusSparkChart: View {
         .onAppear {
             appeared = true
         }
-        .conditionalAnimation(
-            .spring(response: 0.7, dampingFraction: 0.75).delay(0.05),
-            value: appeared
-        )
+        // #1040 S4: one entrance vocabulary — the shared hero token, not a
+        // bespoke spring per chart.
+        .conditionalAnimation(MotionTokens.heroEntrance, value: appeared)
     }
 
     private var averageAnnotation: String? {
