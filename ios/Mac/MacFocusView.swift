@@ -214,6 +214,9 @@ struct MacFocusView: View {
                 }
             }
             .conditionalAnimation(MotionTokens.snappy, value: store.selectedMode)
+            // #1050 S2: the steppers' insert/remove on isRunning rides this
+            // transaction (round-1 review P1).
+            .conditionalAnimation(MotionTokens.snappy, value: store.isRunning)
             secondaryControls
                 .conditionalAnimation(MotionTokens.snappy, value: store.isRunning)
             if !isZen {

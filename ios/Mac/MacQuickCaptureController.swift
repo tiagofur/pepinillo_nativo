@@ -44,31 +44,46 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
         self.store = store
     }
 
+    /// #1050 S5: target state — the hide completion handler reconciles
+    /// against it, so a ⌃⌥T arriving mid-fade reopens instead of closing.
+    private var panelTargetVisible = false
+
     func togglePanel() {
-        if let panel, panel.isVisible {
-            hide(panel)
-        } else {
-            showPanel()
-        }
+        setVisible(!panelTargetVisible)
     }
 
     // MARK: - Panel
 
     private func showPanel() {
+        setVisible(true)
+    }
+
+    private func setVisible(_ visible: Bool) {
+        guard visible != panelTargetVisible else { return }
+        panelTargetVisible = visible
         let panel = self.panel ?? makePanel()
         self.panel = panel
 
-        position(panel)
-        // #1050 S5: fade+scale in via the hosting view's alpha, then make key
-        // once visible (NSPanel ordering itself stays as-is — Spotlight-style).
-        panel.alphaValue = 0
-        panel.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: false)
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-        })
+        if visible {
+            position(panel)
+            panel.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: false)
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1
+            })
+        } else {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.15
+                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                panel.animator().alphaValue = 0
+            }, completionHandler: {
+                // A show may have arrived mid-fade — reconcile to the target.
+                guard !self.panelTargetVisible else { return }
+                panel.orderOut(nil)
+            })
+        }
     }
 
     private func makePanel() -> QuickCapturePanel {
@@ -111,7 +126,9 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
     }
 
     private func hide(_ panel: NSPanel) {
-        // #1050 S5: fade out, then order out (symmetric with show).
+        // #1050 S5: fade out, then order out (symmetric with show). The
+        // target flag flips first so a mid-fade toggle reconciles correctly.
+        panelTargetVisible = false
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.15
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
@@ -120,6 +137,7 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
             panel.orderOut(nil)
             panel.alphaValue = 1
         })
+    }
     }
 
 
@@ -168,9 +186,13 @@ private struct MacQuickCaptureView: View {
 
     @State private var text = ""
     @FocusState private var isFieldFocused: Bool
+    // #1041/#1050 S5: fade (panel alpha) + scale (this state) on appear.
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 12) {
+        Group {
+            HStack(spacing: 12) {
             Image(systemName: "plus.circle.fill")
                 .font(.title2)
                 .foregroundStyle(.tint)
@@ -230,6 +252,13 @@ private struct MacQuickCaptureView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(.quaternary)
+        }
+        // #1050 S5: the scale half of "fade+scale" — the panel alpha does the
+        // fade, this SwiftUI state does the scale (Reduce Motion = direct).
+        .scaleEffect(reduceMotion ? 1 : (appeared ? 1 : 0.94))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(MotionTokens.smooth) { appeared = true }
         }
         .onAppear { isFieldFocused = true }
         .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureFocusField)) { _ in
