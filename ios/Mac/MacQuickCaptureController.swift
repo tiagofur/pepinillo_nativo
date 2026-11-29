@@ -275,6 +275,11 @@ private struct MacQuickCaptureView: View {
         .onAppear { isFieldFocused = true }
         .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureFocusField)) { _ in
             isFieldFocused = true
+            // #1050 S5: replay the entrance scale on every open — the
+            // notification fires from windowDidBecomeKey, and onAppear only
+            // fires on first mount (the hosting view stays mounted across
+            // orderOut).
+            withAnimation(MotionTokens.smooth) { appeared = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureResetAppearance)) { _ in
             // Hide resets the entrance so the next open replays it (no
