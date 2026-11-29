@@ -79,10 +79,15 @@ struct OnboardingView: View {
         // #1041 S3: ONE curve for the whole page swap (TabView slide, background
         // tint and skip/continue moves) — RM degrades to instant swap.
         .conditionalAnimation(MotionTokens.snappy, value: currentPage)
-        // #1041 S1: rewind the pager AFTER the view leaves the hierarchy —
-        // resetting before `onComplete` would rewind the page in the same
-        // transaction as the crossfade into the app.
-        .onDisappear { currentPage = 0 }
+        // #1041 S1: rewind the pager when the view leaves. The reset runs in a
+        // transaction with animations disabled so the retained-and-fading
+        // OnboardingView never slides back to page 0 during the crossfade
+        // (round-1 review: the rewind was visible inside the fade).
+        .onDisappear {
+            var suppressed = Transaction()
+            suppressed.disablesAnimations = true
+            withTransaction(suppressed) { currentPage = 0 }
+        }
     }
 
     // MARK: - Background Scene

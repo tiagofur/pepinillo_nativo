@@ -60,6 +60,7 @@ struct ForgotPasswordView: View {
                         .accessibilityLabel(error)
                         .accessibilityAddTraits(.isStaticText)
                 }
+                .conditionalAnimation(MotionTokens.snappy, value: store.errorMessage)
 
                 Spacer().frame(height: 24)
 

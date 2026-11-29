@@ -283,10 +283,20 @@ struct AuthView: View {
                 store.send(.registerTapped)
             }
         } label: {
-            Text(store.mode == .login
-                ? String(localized: "auth.mode.signin", defaultValue: "Sign In")
-                : String(localized: "auth.mode.register", defaultValue: "Create Account")
-            )
+            Group {
+                if store.isLoading {
+                    // #1041 S4: fixed-height spinner slot — no layout jump.
+                    ProgressView()
+                        .tint(.white)
+                        .frame(height: 22)
+                } else {
+                    Text(store.mode == .login
+                        ? String(localized: "auth.mode.signin", defaultValue: "Sign In")
+                        : String(localized: "auth.mode.register", defaultValue: "Create Account")
+                    )
+                    .frame(height: 22)
+                }
+            }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)

@@ -57,6 +57,9 @@ struct PaywallView: View {
                         .accessibilityLabel(String(localized: "Loading purchase options"))
                 }
             }
+            // #1041 S5: the scrim's conditionalTransition needs an animated
+            // transaction — this supplies it (round-1 review P1).
+            .conditionalAnimation(MotionTokens.smooth, value: store.isLoading)
             .alert(
                 purchaseAlertTitle,
                 isPresented: Binding(
@@ -295,6 +298,9 @@ struct FeatureRow: View {
 struct PaywallProductCardsSection: View {
     @Bindable var store: StoreOf<PaywallFeature>
     let glassNamespace: Namespace.ID
+    /// #1041 S5: one shared entrance for the cards section.
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -310,6 +316,7 @@ struct PaywallProductCardsSection: View {
                 PaywallProductsErrorCard {
                     store.send(.appeared)
                 }
+                .conditionalTransition(.opacity)
             } else {
                 ForEach(store.products) { product in
                     PaywallProductCard(
@@ -319,9 +326,16 @@ struct PaywallProductCardsSection: View {
                     ) {
                         store.send(.productSelected(product.id))
                     }
+                    .conditionalTransition(.opacity)
                 }
             }
         }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(MotionTokens.heroEntrance) { appeared = true }
+        }
+        .opacity(appeared || reduceMotion ? 1 : 0)
+        .offset(y: appeared || reduceMotion ? 0 : 18)
     }
 }
 

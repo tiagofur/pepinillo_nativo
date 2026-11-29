@@ -39,11 +39,14 @@ struct AuthField: View {
                 Button {
                     onTrailingIconTap?()
                 } label: {
-                    // #1041 S4: the eye/slash swap morphs instead of popping.
+                    // #1041 S4: the eye/slash swap morphs instead of popping —
+                    // keyed on trailingIcon (the value that actually changes);
+                    // the isFocused-keyed animation below does NOT cover it.
                     Image(systemName: trailingIcon)
                         .foregroundStyle(.secondary)
                         .font(.system(size: 16))
                         .contentTransition(.symbolEffect(.replace))
+                        .animation(reduceMotion ? nil : MotionTokens.snappy, value: trailingIcon)
                 }
                 .buttonStyle(.plain)
             }

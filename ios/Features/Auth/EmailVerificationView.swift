@@ -65,16 +65,16 @@ struct EmailVerificationView: View {
             } label: {
                 Group {
                     if store.isLoading {
-                        // #1041 S7: fixed-height spinner slot — no layout jump.
+                        // #1041 S7: fixed-min-height spinner slot — no layout
+                        // jump, and the label still grows with Dynamic Type.
                         ProgressView()
-                            .frame(height: 22)
+                            .frame(minHeight: 22)
                     } else {
                         Text(String(localized: "emailverification.verify.button", defaultValue: "Verify email"))
                             .fontWeight(.semibold)
-                            .frame(height: 22)
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 22)
                 .padding()
                 .background(Color.accentColor)
                 .foregroundStyle(.white)
@@ -90,11 +90,11 @@ struct EmailVerificationView: View {
                 Group {
                     if store.isResending {
                         ProgressView()
-                            .frame(height: 20)
+                            .frame(minHeight: 20)
                     } else {
                         Text(String(localized: "emailverification.resend.button", defaultValue: "Resend code"))
                             .font(.subheadline)
-                            .frame(height: 20)
+                    }
                             .foregroundStyle(.secondary)
                     }
                 }
