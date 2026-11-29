@@ -294,7 +294,9 @@ struct AuthView: View {
                         ? String(localized: "auth.mode.signin", defaultValue: "Sign In")
                         : String(localized: "auth.mode.register", defaultValue: "Create Account")
                     )
-                    .frame(height: 22)
+                    // minHeight (not fixed height) so the label grows with
+                    // Dynamic Type (round-2 review P2).
+                    .frame(minHeight: 22)
                 }
             }
             .font(.subheadline.weight(.bold))

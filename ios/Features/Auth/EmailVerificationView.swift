@@ -94,6 +94,9 @@ struct EmailVerificationView: View {
                     } else {
                         Text(String(localized: "emailverification.resend.button", defaultValue: "Resend code"))
                             .font(.subheadline)
+                            // Restored after the minHeight fix dropped it
+                            // (round-2 review P2).
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
