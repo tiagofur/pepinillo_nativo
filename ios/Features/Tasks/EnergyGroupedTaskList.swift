@@ -149,7 +149,7 @@ struct EnergyGroupedTaskList: View {
         #endif
         .scrollContentBackground(.hidden)
         .background(Color.clear)
-        .animation(.smooth(duration: 0.3), value: filteredTasks.map(\.id))
+        .conditionalAnimation(MotionTokens.smooth, value: filteredTasks.map(\.id))
         .refreshable { store.send(.refresh) }
         .sheet(item: $planPickDateTarget) { targetID in
             PlanDatePickerSheet(draft: $planPickDateDraft) { confirmed in
