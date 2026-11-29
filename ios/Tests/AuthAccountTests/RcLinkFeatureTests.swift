@@ -54,10 +54,10 @@ struct RcLinkFeatureTests {
             $0.successEmail = "t***@gmail.com"
             $0.successUserID = "11111111-1111-1111-1111-111111111111"
         }
-        await store.send(.continueTapped) {
-            $0.successEmail = nil
-            $0.successUserID = nil
-        }
+        // #1041 S8: continue no longer clears the success state before
+        // delegating — AppFeature destroys the whole scope on claimSucceeded,
+        // so the success view stays visible while the sheet animates down.
+        await store.send(.continueTapped)
         await store.receive(.delegate(.claimSucceeded(userID: "11111111-1111-1111-1111-111111111111")))
     }
 
@@ -194,10 +194,9 @@ struct RcLinkFeatureTests {
         }
         // Continue hands the sheet over: dismiss + existing identity path
         // (Purchases.logIn → subscriptionStateLoaded → soft-sync).
-        await store.send(.rcLink(.presented(.continueTapped))) {
-            $0.rcLink?.successEmail = nil
-            $0.rcLink?.successUserID = nil
-        }
+        // #1041 S8: the success state is NOT cleared before delegating —
+        // the scope itself is destroyed on claimSucceeded.
+        await store.send(.rcLink(.presented(.continueTapped)))
         await store.receive(.rcLink(.presented(.delegate(.claimSucceeded(userID: "22222222-2222-2222-2222-222222222222"))))) {
             $0.rcLink = nil
         }
