@@ -49,17 +49,19 @@ struct ForgotPasswordView: View {
                 .conditionalAnimation(MotionTokens.snappy, value: store.step)
 
                 // MARK: Error
-                if let error = store.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .padding(.top, 8)
-                        .padding(.horizontal, 24)
-                        .multilineTextAlignment(.center)
-                        .conditionalTransition(.opacity)
-                        .accessibilityLabel(error)
-                        .accessibilityAddTraits(.isStaticText)
+                Group {
+                    if let error = store.errorMessage {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .padding(.top, 8)
+                            .padding(.horizontal, 24)
+                            .multilineTextAlignment(.center)
+                            .accessibilityLabel(error)
+                            .accessibilityAddTraits(.isStaticText)
+                    }
                 }
+                .conditionalTransition(.opacity)
                 .conditionalAnimation(MotionTokens.snappy, value: store.errorMessage)
 
                 Spacer().frame(height: 24)
