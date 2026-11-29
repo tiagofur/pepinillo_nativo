@@ -36,7 +36,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @u
     /// AsyncStream of notification actions for TCA to observe.
     var actions: AsyncStream<NotificationAction> { stream }
 
-    private override init() {
+    /// Internal so tests can drive a fresh instance (`shared` keeps app state).
+    override init() {
         super.init()
     }
 
@@ -47,11 +48,42 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @u
     // MARK: - UNUserNotificationCenterDelegate
 
     /// Called when the user taps a notification action button.
+    ///
+    /// Threading contract (#1054): the async UNUserNotificationCenterDelegate
+    /// callbacks are NOT guaranteed to run on the main thread — they land on a
+    /// cooperative-pool thread, and tapping a notification from the lock
+    /// screen crashed (`NSInternalInconsistencyException 'Call must be made
+    /// on main thread'`) when the synchronous weekly-recap post fed
+    /// AppView.onReceive → store.send off-main during lock-screen state
+    /// restoration. Directly annotating this witness `@MainActor` is rejected
+    /// by strict concurrency (non-Sendable UNNotificationResponse cannot be
+    /// sent into an isolated conformance), so the hop happens here: copy the
+    /// Sendable primitives off the response, then bridge on the main actor.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        switch response.actionIdentifier {
+        let actionIdentifier = response.actionIdentifier
+        let categoryIdentifier = response.notification.request.content.categoryIdentifier
+        await MainActor.run {
+            bridge(
+                actionIdentifier: actionIdentifier,
+                categoryIdentifier: categoryIdentifier
+            )
+        }
+    }
+
+    /// Maps a notification response into app-side effects. Parameter-based and
+    /// synchronous so tests can drive it without constructing a
+    /// `UNNotificationResponse` (its initialiser is unavailable).
+    ///
+    /// MainActor (#1054): the weekly-recap `post` below delivers to
+    /// `AppView.onReceive` synchronously on whatever thread runs this method —
+    /// and that observer mutates TCA/SwiftUI state, so it must never run
+    /// off-main.
+    @MainActor
+    func bridge(actionIdentifier: String, categoryIdentifier: String) {
+        switch actionIdentifier {
         case "START_BREAK":
             continuation.yield(.startBreak)
         case "START_SESSION":
@@ -67,14 +99,17 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @u
         default:
             // A plain tap on the weekly recap lands on the Dashboard (#735);
             // plain taps on other notifications keep system behavior.
-            if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-               response.notification.request.content.categoryIdentifier == Self.weeklyRecapCategoryID {
+            if actionIdentifier == UNNotificationDefaultActionIdentifier,
+               categoryIdentifier == Self.weeklyRecapCategoryID {
                 NotificationCenter.default.post(name: Self.openDashboardFromRecap, object: nil)
             }
         }
     }
 
-    /// Show notifications even when the app is in the foreground.
+    /// Show notifications even when the app is in the foreground. Pure return
+    /// value — no main-thread-requiring side effects, so it stays nonisolated
+    /// (a `@MainActor` witness is rejected by strict concurrency for the same
+    /// non-Sendable-parameter reason as `didReceive`, #1054).
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
