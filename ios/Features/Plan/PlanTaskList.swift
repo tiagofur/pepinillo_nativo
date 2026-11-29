@@ -87,12 +87,12 @@ struct PlanTaskList: View {
             VStack(spacing: 8) {
                 if let deletedTask = store.recentlyDeletedTask {
                     undoBanner(taskTitle: deletedTask.title)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 if let undo = store.parsedDateUndo,
                    let planned = store.tasks[id: undo.taskID]?.plannedDate {
                     parsedDateBanner(title: undo.originalTitle, planned: planned)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 addTaskBar
             }
@@ -405,7 +405,7 @@ struct PlanTaskList: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(String(localized: "Add new task"))
-                        .transition(.scale.combined(with: .opacity))
+                        .conditionalTransition(.scale.combined(with: .opacity))
                     }
                 }
                 .padding(.horizontal, 16)

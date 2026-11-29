@@ -276,7 +276,7 @@ struct FocusView: View {
                 )
                 .padding(.top, 4)
                 .padding(.bottom, 32)
-                .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+                .conditionalTransition(.move(edge: .top).combined(with: .opacity))
             }
 
             if let suggestion = store.modeSuggestion {

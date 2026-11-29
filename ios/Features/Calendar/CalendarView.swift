@@ -20,7 +20,7 @@ struct CalendarView: View {
                 calendarGrid
                 if let detail = store.selectedDayDetail {
                     dayDetailCard(detail)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .conditionalTransition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
             .padding(.horizontal, 16)

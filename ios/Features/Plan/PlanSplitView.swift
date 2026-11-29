@@ -121,7 +121,7 @@ struct PlanSplitView: View {
                 let childStore = presentedStore.scope(state: \.self, action: \.presented)
                 TaskDetailView(store: childStore, isSheet: false)
                     .id(presentedStore.taskID)
-                    .transition(.asymmetric(
+                    .conditionalTransition(.asymmetric(
                         insertion: .opacity.combined(with: .move(edge: .trailing)),
                         removal: .opacity
                     ))

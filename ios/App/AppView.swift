@@ -61,7 +61,7 @@ struct AppView: View {
             if store.isOffline {
                 OfflineBanner()
                     .padding(.top, 4)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .conditionalTransition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .animation(MotionTokens.snappy, value: store.isOffline)
