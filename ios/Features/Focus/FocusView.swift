@@ -57,6 +57,14 @@ struct FocusView: View {
         .conditionalAnimation(MotionTokens.smooth, value: store.isRunning)
         .conditionalAnimation(MotionTokens.smooth, value: store.selectedMode)
         .conditionalAnimation(MotionTokens.snappy, value: store.selectedSoundscape)
+        // #1038: every state change the user feels now carries its transaction.
+        // Without these the declared transitions below never run (the reducer
+        // sends unanimated).
+        .conditionalAnimation(MotionTokens.snappy, value: store.isPaused)
+        .conditionalAnimation(MotionTokens.smooth, value: store.isWaitingForNextPhase)
+        .conditionalAnimation(MotionTokens.snappy, value: store.phaseLabel)
+        .conditionalAnimation(MotionTokens.snappy, value: store.modeSuggestion)
+        .conditionalAnimation(MotionTokens.snappy, value: store.streakRecordBanner)
         #if os(iOS)
         .onChange(of: store.config.keepScreenOn) { _, _ in
             updateIdleTimerDisabled()
@@ -428,6 +436,7 @@ struct FocusView: View {
     private var controlButtons: some View {
         HStack(spacing: 12) {
             if store.isRunning && store.isWaitingForNextPhase {
+                Group {
                 // Waiting-for-next-phase state: auto-start is OFF.
                 // Show a stop button and a prominent CTA to start the next phase.
                 Button {
@@ -467,7 +476,10 @@ struct FocusView: View {
                 .buttonStyle(.pressable)
                 .accessibilityLabel(nextPhaseButtonLabel)
                 .accessibilityHint(String(localized: "focus.waiting.cta.hint", defaultValue: "Double tap to start the next phase"))
+                }
+                .conditionalTransition(.opacity)
             } else if store.isRunning {
+                Group {
                 // Stop button — destructive action; red tint reads clearly in both
                 // appearances and is consistent with the confirmation dialog that follows.
                 Button {
@@ -557,7 +569,10 @@ struct FocusView: View {
                     .buttonBorderShape(.circle)
                     .accessibilityLabel(String(localized: "Skip to next phase"))
                 }
+                }
+                .conditionalTransition(.opacity)
             } else {
+                Group {
                 // − duration (configurable modes: TimeBlock, Pomodoro #848)
                 if durationStep != nil {
                     durationStepButton(systemName: "minus", delta: -5)
@@ -589,6 +604,8 @@ struct FocusView: View {
                     durationStepButton(systemName: "plus", delta: 5)
                         .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                 }
+                }
+                .conditionalTransition(.opacity)
             }
         }
     }
@@ -997,6 +1014,21 @@ struct TimerCircleView: View {
                 }
             }
         }
+        // Phase-flip bloom (#1038 S4): with auto-start on, the engine rolls into
+        // the next phase with no hold, so the completion chord must also fire on
+        // the phase flip (auto-advance, manual start-next, session start). The
+        // waiting-entry bloom above already covered the hold path.
+        .onChange(of: store.phase) { _, newPhase in
+            guard newPhase != .idle, store.isRunning, !store.isWaitingForNextPhase, !reduceMotion else { return }
+            withAnimation(MotionTokens.bouncy.speed(1.2)) {
+                ringScale = 1.08
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+                withAnimation(MotionTokens.snappy) {
+                    ringScale = 1.0
+                }
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(timerAccessibilityLabel)
         .accessibilityValue(timerAccessibilityValue)
@@ -1157,12 +1189,23 @@ private struct TimerCenterContent: View {
                 ))
                 .accessibilityHidden(true)
 
-            // Time display — dominant focal point
+            // Time display — dominant focal point. The numericText roll runs only
+            // when the minute (or the whole string, on hold/±5/phase changes)
+            // changes (#1038 S6); per-second swaps stay instant so the timer
+            // never flickers.
             Text(store.displayTime)
                 .font(NumericFont.timer(size: timerFontSize))
                 .contentTransition(.numericText())
+                .conditionalAnimation(MotionTokens.snappy, value: minuteKey)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
         }
+    }
+
+    /// Everything but the seconds pair: "25:00" → "25", "1:05:00" → "1:05".
+    /// Changing this value is what earns a numericText roll (#1038 S6).
+    private var minuteKey: String {
+        guard store.displayTime.count > 2 else { return store.displayTime }
+        return String(store.displayTime.dropLast(3))
     }
 }

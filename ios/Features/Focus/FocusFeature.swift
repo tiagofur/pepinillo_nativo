@@ -39,6 +39,10 @@ struct FocusFeature {
         var displayTime: String = "25:00"
         var phaseLabel: String = String(localized: "Ready")
         var modeIcon: String = "timer"
+        /// Transient-label hold (#1038 S5): remaining ticks (4 Hz) during which
+        /// `timerTicked` must not overwrite `phaseLabel`. Real events (pause,
+        /// hold, reset) clear it; 12 ticks ≈ 3 s of visibility.
+        var transientLabelTicks: Int = 0
 
         // Task linking
         var linkedTaskID: UUID?
@@ -200,6 +204,10 @@ struct FocusFeature {
 
     // Cancellation ID for the engine observation task
     private enum CancelID { case engineObservation, streakRecordBanner }
+
+    /// Transient cue visibility (#1038 S5): 12 ticks at the engine's 4 Hz cadence
+    /// ≈ 3 s on screen before the next tick may restore the phase label.
+    private static let transientLabelHoldTicks = 12
 
     // MARK: - Reducer Body
 
@@ -430,6 +438,8 @@ struct FocusFeature {
                 // Timed phase preserved — only the label shows "Paused" (a paused
                 // break keeps its break color on every surface). See engine pause().
                 state.phaseLabel = FocusPhase.paused.displayName
+                // A pause is a real event: the transient cue yields to it (#1038 S5).
+                state.transientLabelTicks = 0
                 if let remaining = frozenRemaining {
                     let duration = max(frozenElapsed + remaining, 1)
                     state.progress = min(max(frozenElapsed / duration, 0), 1)
@@ -497,6 +507,9 @@ struct FocusFeature {
                 guard !state.isWaitingForNextPhase else { return .none }
                 guard state.isRunning, state.isPaused else { return .none }
                 state.isPaused = false
+                // Resuming is a real event: drop any stale transient cue so the
+                // next tick restores the phase label immediately (#1038 S5).
+                state.transientLabelTicks = 0
                 AppGroupDefaults.activeSessionIsPaused = false
                 AppGroupDefaults.activeSessionPausedAt = nil
                 
@@ -692,7 +705,12 @@ struct FocusFeature {
                 state.phase = sessionState.phase
                 state.pomodoroNumber = sessionState.pomodoroNumber
 
-                if !state.isPaused {
+                // Transient cue hold (#1038 S5): while the window is open and the
+                // session runs, ticks consume it instead of overwriting the label,
+                // so "Halfway there!" and "Break suggested" stay readable ~3 s.
+                if state.transientLabelTicks > 0, !state.isPaused {
+                    state.transientLabelTicks -= 1
+                } else if !state.isPaused {
                     state.phaseLabel = sessionState.phase.displayName
                 }
 
@@ -1098,10 +1116,16 @@ struct FocusFeature {
             case .breakSuggested(let duration):
                 let minutes = Int(duration / 60)
                 state.phaseLabel = String(localized: "Break suggested: \(minutes) min")
+                // Hold the cue on screen (~3 s); otherwise the next tick erases it
+                // before it is readable (#1038 S5).
+                state.transientLabelTicks = Self.transientLabelHoldTicks
                 return .none
 
             case .midpointReached:
                 state.phaseLabel = String(localized: "Halfway there!")
+                // Same hold as breakSuggested — without it the next tick (4 Hz)
+                // replaces the cue within a frame (#1038 S5).
+                state.transientLabelTicks = Self.transientLabelHoldTicks
                 let soundEnabled = state.config.soundEnabled
                 let hapticEnabled = state.config.hapticEnabled
                 return .run { _ in
@@ -1121,6 +1145,8 @@ struct FocusFeature {
                 state.pendingNextPhase = nextPhase
                 // Show the pending phase label so the user knows what's coming next.
                 state.phaseLabel = nextPhase.displayName
+                // The hold is a real event: it owns the label until the phase starts (#1038 S5).
+                state.transientLabelTicks = 0
 
                 // Seed the hold UI from the pending phase target so the timer does not show 0:00.
                 let mode = state.activeMode ?? state.selectedMode
@@ -1510,6 +1536,7 @@ struct FocusFeature {
         state.modeSuggestion = nil
         state.isWaitingForNextPhase = false
         state.pendingNextPhase = nil
+        state.transientLabelTicks = 0
         state.lastPersistedPomodoroSessionID = nil
         state.lastPersistedPomodoroDuration = nil
         state.calendarEventID = nil
