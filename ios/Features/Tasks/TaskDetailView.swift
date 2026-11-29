@@ -113,9 +113,13 @@ struct TaskDetailView: View {
         VStack {
             HStack(spacing: 12) {
                 Button {
+                    // Capture the pre-toggle value FIRST: TCA applies the reducer
+                    // synchronously, so `store.isCompleted` after the send already
+                    // reads the new state (judge B, dual review #1039).
+                    let wasCompleted = store.isCompleted
                     store.send(.completionToggled)
                     // Success chord only on the completing stroke (#1039 S2).
-                    if !store.isCompleted {
+                    if !wasCompleted {
                         HapticManager.notification(.success)
                     }
                 } label: {

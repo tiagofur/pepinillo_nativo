@@ -357,6 +357,11 @@ struct PlanTaskList: View {
                     HapticManager.impact(.light)
                     store.send(.taskMoved(source, destination))
                 }
+                // #1039 S1 (judge B): while a celebrating row is visible the
+                // view's order (sortedPlanTasks hoists it last) diverges from
+                // the reducer's index mapping — drag-to-reorder pauses for the
+                // 0.55 s window instead of persisting wrong sortOrders.
+                .moveDisabled(!store.completedCelebrationIDs.isEmpty)
             }
             #if os(macOS)
             .listStyle(.inset)
