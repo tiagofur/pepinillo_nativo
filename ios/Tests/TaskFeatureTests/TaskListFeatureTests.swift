@@ -258,6 +258,103 @@ struct TaskListFeatureTests {
         }
     }
 
+    // MARK: - Completion celebration (S1, #1039)
+
+    @Test("completion holds the row in a celebration window then drops it (S1 #1039)")
+    func completionCelebrationWindowHoldsRowThenDrops() async {
+        var initialState = TaskListFeature.State()
+        let taskID = UUID(30)
+        initialState.tasks = [
+            makeTask(id: taskID, title: "Today", scheduledForToday: true, isCompleted: false, sortOrder: 0)
+        ]
+
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.date = .constant(Date(timeIntervalSince1970: 1_700_000_000))
+            $0.persistenceClient.fetchTask = { _ in basicTaskDTO(id: taskID, title: "Today") }
+            $0.persistenceClient.saveTask = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.taskCompleted(taskID))
+
+        await store.receive(\.setTaskCompleted) {
+            $0.tasks[id: taskID]?.isCompleted = true
+            $0.tasks[id: taskID]?.completedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            $0.recentlyCompletedTask = $0.tasks[id: taskID]
+            $0.completedCelebrationIDs = [taskID]
+        }
+
+        // While celebrating, the completed task is still in «Hoy» (the exit
+        // animation has not played yet).
+        #expect(
+            TaskListFeature.planFilteredTasks(
+                store.state.tasks,
+                filter: .today,
+                celebrating: store.state.completedCelebrationIDs
+            ).ids == [taskID]
+        )
+
+        await store.receive(.completionCelebrationElapsed(taskID)) {
+            $0.completedCelebrationIDs = []
+        }
+        #expect(TaskListFeature.planFilteredTasks(store.state.tasks, filter: .today).ids == [])
+    }
+
+    @Test("celebrating tasks stay in their plan list until the window elapses (S1 #1039)")
+    func planFilteredTasksRetainsCelebratingTasks() {
+        let todayID = UUID(40)
+        let tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState> = [
+            makeTask(id: todayID, title: "Today", scheduledForToday: true, isCompleted: true, sortOrder: 0)
+        ]
+
+        // Completed + still celebrating: the row survives «Hoy» for the exit animation.
+        #expect(
+            TaskListFeature.planFilteredTasks(tasks, filter: .today, celebrating: [todayID]).ids == [todayID]
+        )
+        // Window elapsed: the bucket drops it again.
+        #expect(TaskListFeature.planFilteredTasks(tasks, filter: .today, celebrating: []).ids == [])
+        // «Completed» shows it regardless of the celebration.
+        #expect(
+            TaskListFeature.planFilteredTasks(tasks, filter: .completed, celebrating: [todayID]).ids == [todayID]
+        )
+    }
+
+    @Test("undoing completion during the window keeps the row immediately (S1 #1039)")
+    func undoCompletionDuringCelebrationKeepsRow() async {
+        var initialState = TaskListFeature.State()
+        let taskID = UUID(50)
+        initialState.tasks = [
+            makeTask(id: taskID, title: "Today", scheduledForToday: true, isCompleted: false, sortOrder: 0)
+        ]
+
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.date = .constant(Date(timeIntervalSince1970: 1_700_000_000))
+            $0.persistenceClient.fetchTask = { _ in basicTaskDTO(id: taskID, title: "Today") }
+            $0.persistenceClient.saveTask = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.taskCompleted(taskID))
+        await store.receive(\.setTaskCompleted) {
+            $0.tasks[id: taskID]?.isCompleted = true
+            $0.tasks[id: taskID]?.completedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            $0.recentlyCompletedTask = $0.tasks[id: taskID]
+            $0.completedCelebrationIDs = [taskID]
+        }
+
+        await store.send(.undoCompleteTask) {
+            $0.recentlyCompletedTask = nil
+            $0.completedCelebrationIDs = []
+            $0.tasks[id: taskID]?.isCompleted = false
+            $0.tasks[id: taskID]?.completedAt = nil
+        }
+        #expect(TaskListFeature.planFilteredTasks(store.state.tasks, filter: .today).ids == [taskID])
+    }
+
     @Test func deleteTaskRemovesFromList() async {
         var initialState = TaskListFeature.State()
         let taskID = UUID()

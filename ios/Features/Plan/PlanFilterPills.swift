@@ -32,6 +32,10 @@ struct PlanFilterPills: View {
                 }
             }
             .padding(.horizontal, 16)
+            // #1039 S4: the matched capsule travels on this transaction; under
+            // Reduce Motion the swap is instant (a traveling capsule has no
+            // meaningful crossfade).
+            .conditionalAnimation(MotionTokens.snappy, value: selection)
         }
     }
 
@@ -40,9 +44,7 @@ struct PlanFilterPills: View {
         let isSelected = selection == filter
 
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                selection = filter
-            }
+            selection = filter
             HapticManager.selection()
         } label: {
             HStack(spacing: 6) {

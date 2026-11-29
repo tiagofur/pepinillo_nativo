@@ -101,7 +101,8 @@ struct EnergySuggestionPrompt: View {
         )
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .transition(.opacity)
+        // #1039 S3: slide in from the top; crossfade only under Reduce Motion.
+        .conditionalTransition(.move(edge: .top).combined(with: .opacity))
         .accessibilityElement(children: .contain)
     }
 
@@ -147,8 +148,9 @@ struct EnergySuggestionPrompt: View {
         )
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        // Reduce Motion (impeccable #5): fade only, no displacement.
-        .transition(.opacity)
+        // Reduce Motion (impeccable #5): fade only, no displacement —
+        // conditionalTransition degrades this to a plain crossfade (#1039 S3).
+        .conditionalTransition(.move(edge: .top).combined(with: .opacity))
     }
 
     private var suggestionReason: String {

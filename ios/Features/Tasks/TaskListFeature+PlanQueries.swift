@@ -107,12 +107,17 @@ extension TaskListFeature {
     static func planFilteredTasks(
         _ tasks: IdentifiedArrayOf<TaskItemState>,
         filter: PlanFilter,
+        celebrating: Set<UUID> = [],
         now: Date = .now
     ) -> IdentifiedArrayOf<TaskItemState> {
         // Recurring templates are series anchors — instances appear in Plan lists (#188).
         let visible = tasks.filter { !$0.isRecurringTemplate }
         // Unified «Hoy» rule (issue #991 S2): one resolver for the whole app.
         return visible.filter { task in
+            // Celebrating rows stay one beat longer so the completion animation
+            // plays before the bucket drops them (#1039 S1). «Completed» shows
+            // them regardless, so the override is a no-op there.
+            if celebrating.contains(task.id) { return true }
             let bucket = TaskPlanning.bucket(
                 plannedDate: task.plannedDate,
                 dueDate: task.dueDate,

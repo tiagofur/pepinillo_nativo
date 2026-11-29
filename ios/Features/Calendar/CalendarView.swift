@@ -9,6 +9,9 @@ import ComposableArchitecture
 struct CalendarView: View {
     @Bindable var store: StoreOf<CalendarFeature>
     @Environment(\.appTheme) private var theme
+    /// Direction of the last month swap — drives the grid's slide (#1039 S8).
+    @State private var monthSlideDirection: Edge = .trailing
+    @Namespace private var selectionNS
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
     private let calendar = Calendar.current
@@ -29,7 +32,9 @@ struct CalendarView: View {
         .navigationTitle(String(localized: "Calendar"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { store.send(.onAppear) }
-        .conditionalAnimation(.easeInOut(duration: 0.25), value: store.selectedDate)
+        .conditionalAnimation(MotionTokens.snappy, value: store.selectedDate)
+        // #1039 S8: month swaps slide in the chevron's direction.
+        .conditionalAnimation(MotionTokens.smooth, value: store.displayedMonth)
     }
 
     // MARK: - Month Header
@@ -38,6 +43,8 @@ struct CalendarView: View {
         HStack {
             Button {
                 if let prev = calendar.date(byAdding: .month, value: -1, to: store.displayedMonth) {
+                    monthSlideDirection = .leading
+                    HapticManager.selection()
                     store.send(.monthChanged(prev))
                 }
             } label: {
@@ -55,6 +62,8 @@ struct CalendarView: View {
 
             Button {
                 if let next = calendar.date(byAdding: .month, value: 1, to: store.displayedMonth) {
+                    monthSlideDirection = .trailing
+                    HapticManager.selection()
                     store.send(.monthChanged(next))
                 }
             } label: {
@@ -80,7 +89,8 @@ struct CalendarView: View {
                 }
             }
 
-            // Day cells
+            // Day cells — the grid identity flips per month so the directional
+            // slide transition can play (#1039 S8).
             LazyVGrid(columns: columns, spacing: 6) {
                 // Leading empty cells
                 ForEach(0..<leadingEmptyCells, id: \.self) { _ in
@@ -95,6 +105,12 @@ struct CalendarView: View {
         }
         .padding(16)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+        .id(store.displayedMonth)
+        .transition(.asymmetric(
+            insertion: .move(edge: monthSlideDirection).combined(with: .opacity),
+            removal: .move(edge: monthSlideDirection == .trailing ? .leading : .trailing)
+                .combined(with: .opacity)
+        ))
     }
 
     private func dayCell(for date: Date) -> some View {
@@ -107,6 +123,7 @@ struct CalendarView: View {
         let isFuture = date > Date.now
 
         return Button {
+            HapticManager.selection()
             store.send(.daySelected(date))
         } label: {
             VStack(spacing: 4) {
@@ -120,7 +137,10 @@ struct CalendarView: View {
                     .frame(width: 34, height: 34)
                     .background {
                         if isSelected {
-                            Circle().fill(Color.accentColor)
+                            // #1039 S8: the selection circle travels between days.
+                            Circle()
+                                .fill(Color.accentColor)
+                                .matchedGeometryEffect(id: "selectedDayCircle", in: selectionNS)
                         } else if isToday {
                             Circle().stroke(Color.accentColor, lineWidth: 1.5)
                         }
