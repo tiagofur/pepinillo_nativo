@@ -65,10 +65,13 @@ struct EmailVerificationView: View {
             } label: {
                 Group {
                     if store.isLoading {
+                        // #1041 S7: fixed-height spinner slot — no layout jump.
                         ProgressView()
+                            .frame(height: 22)
                     } else {
                         Text(String(localized: "emailverification.verify.button", defaultValue: "Verify email"))
                             .fontWeight(.semibold)
+                            .frame(height: 22)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -87,9 +90,11 @@ struct EmailVerificationView: View {
                 Group {
                     if store.isResending {
                         ProgressView()
+                            .frame(height: 20)
                     } else {
                         Text(String(localized: "emailverification.resend.button", defaultValue: "Resend code"))
                             .font(.subheadline)
+                            .frame(height: 20)
                             .foregroundStyle(.secondary)
                     }
                 }

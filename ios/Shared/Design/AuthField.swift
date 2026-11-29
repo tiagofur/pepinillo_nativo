@@ -12,6 +12,7 @@ struct AuthField: View {
     var onTrailingIconTap: (() -> Void)? = nil
 
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 14) {
@@ -38,9 +39,11 @@ struct AuthField: View {
                 Button {
                     onTrailingIconTap?()
                 } label: {
+                    // #1041 S4: the eye/slash swap morphs instead of popping.
                     Image(systemName: trailingIcon)
                         .foregroundStyle(.secondary)
                         .font(.system(size: 16))
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
             }
@@ -61,5 +64,8 @@ struct AuthField: View {
                 }
             }
         )
+        // #1041 S4: focus border animates (nil animation under Reduce Motion —
+        // Shared/Design compiles without Shared/Extensions on the watch target).
+        .animation(reduceMotion ? nil : MotionTokens.snappy, value: isFocused)
     }
 }

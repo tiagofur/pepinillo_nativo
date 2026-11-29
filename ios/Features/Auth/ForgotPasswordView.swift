@@ -43,6 +43,10 @@ struct ForgotPasswordView: View {
                     }
                 }
                 .padding(.horizontal, 24)
+                // #1041 S7: the two-step flow slides between forms instead of
+                // swapping; RM degrades to instant swap.
+                .conditionalTransition(.move(edge: .trailing).combined(with: .opacity))
+                .conditionalAnimation(MotionTokens.snappy, value: store.step)
 
                 // MARK: Error
                 if let error = store.errorMessage {
@@ -52,6 +56,7 @@ struct ForgotPasswordView: View {
                         .padding(.top, 8)
                         .padding(.horizontal, 24)
                         .multilineTextAlignment(.center)
+                        .conditionalTransition(.opacity)
                         .accessibilityLabel(error)
                         .accessibilityAddTraits(.isStaticText)
                 }
