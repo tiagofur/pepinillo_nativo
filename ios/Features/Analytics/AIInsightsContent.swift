@@ -61,16 +61,29 @@ struct AIReportContentView: View {
     let theme: AppTheme
 
     var body: some View {
-        if store.isGenerating {
-            generatingView
-        } else if let error = store.error {
-            errorView(error)
-        } else if let report = store.report {
-            reportContent(report)
-        } else {
-            // No report yet and not generating — trigger load
-            loadingBeforeGenerate
+        ZStack {
+            // #1040 S3: mirror the sheet's renderer — regeneration keeps the
+            // previous report on screen under a scrim instead of blanking it.
+            if let report = store.report {
+                reportContent(report)
+            } else if store.error == nil {
+                loadingBeforeGenerate
+            }
+
+            if let error = store.error, store.report == nil {
+                errorView(error)
+            }
+
+            if store.isGenerating, store.report != nil {
+                ProgressView()
+                    .scaleEffect(1.5)
+                    .frame(maxWidth: .infinity, minHeight: 220)
+                    .background(.ultraThinMaterial)
+                    .accessibilityLabel(String(localized: "Regenerating report"))
+            }
         }
+        .conditionalTransition(.opacity)
+        .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
     }
 
     private var loadingBeforeGenerate: some View {

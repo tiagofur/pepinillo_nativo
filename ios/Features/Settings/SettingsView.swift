@@ -43,6 +43,7 @@ struct SettingsView: View {
             .conditionalAnimation(MotionTokens.snappy, value: store.dailyReminderEnabled)
             .conditionalAnimation(MotionTokens.snappy, value: store.hasBackendAccount)
             .conditionalAnimation(MotionTokens.snappy, value: store.syncStatus)
+            .conditionalAnimation(MotionTokens.snappy, value: store.lastAppleCloudActivationError)
             .navigationTitle(String(localized: "Settings"))
             .navigationDestination(item: $store.scope(state: \.about, action: \.about)) { aboutStore in
                 AboutView(store: aboutStore)

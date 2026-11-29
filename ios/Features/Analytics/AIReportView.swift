@@ -32,7 +32,7 @@ struct AIReportView: View {
 
                     if store.isGenerating, store.report != nil {
                         ProgressView()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 320)
                             .background(.ultraThinMaterial)
                             .accessibilityLabel(String(localized: "Regenerating report"))
                     }

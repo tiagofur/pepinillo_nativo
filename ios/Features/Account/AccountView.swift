@@ -93,6 +93,8 @@ struct AccountView: View {
             }
             .conditionalTransition(.opacity)
             .conditionalAnimation(MotionTokens.snappy, value: store.isSignedIn)
+            // #1040 S6: plan/badge flips animate too (reviewer P2).
+            .conditionalAnimation(MotionTokens.snappy, value: store.subscriptionState.isPro)
         }
         .pepinilloGlass()
         .padding(.horizontal, 20)

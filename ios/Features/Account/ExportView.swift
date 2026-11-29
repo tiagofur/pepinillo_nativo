@@ -42,8 +42,11 @@ struct ExportView: View {
                     Text(String(localized: "export.section.error_header",
                                 defaultValue: "Export Failed"))
                 }
+                .conditionalTransition(.opacity)
             }
         }
+        // #1040 S7: the failure row joins/leaves with snappy instead of popping.
+        .conditionalAnimation(MotionTokens.snappy, value: exportError)
         #if os(macOS)
         .listStyle(.inset)
         #else
