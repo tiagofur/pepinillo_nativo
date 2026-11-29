@@ -67,6 +67,10 @@ struct AppView: View {
         .animation(MotionTokens.snappy, value: store.isOffline)
         .environment(\.appTheme, activeTheme)
         .preferredColorScheme(preferredColorScheme)
+        // #1040 S5: theme/accent and light/dark swaps crossfade app-wide
+        // instead of snapping every surface at once.
+        .conditionalAnimation(MotionTokens.smooth, value: store.settings.themeName)
+        .conditionalAnimation(MotionTokens.smooth, value: store.settings.appearanceMode)
         .onAppear {
             // Never boot the live launch cascade (network/profile effects)
             // inside a unit-test host: the app process runs with test

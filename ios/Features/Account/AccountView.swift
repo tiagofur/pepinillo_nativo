@@ -77,17 +77,22 @@ struct AccountView: View {
     @ViewBuilder
     private var userSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if store.isSignedIn {
-                Button {
-                    store.send(.showProfile)
-                } label: {
-                    signedInLabel
-                        .padding(18)
+            // #1040 S6: login ⇄ guest header crossfades instead of popping.
+            Group {
+                if store.isSignedIn {
+                    Button {
+                        store.send(.showProfile)
+                    } label: {
+                        signedInLabel
+                            .padding(18)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    guestHeader
                 }
-                .buttonStyle(.plain)
-            } else {
-                guestHeader
             }
+            .conditionalTransition(.opacity)
+            .conditionalAnimation(MotionTokens.snappy, value: store.isSignedIn)
         }
         .pepinilloGlass()
         .padding(.horizontal, 20)
