@@ -138,8 +138,6 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
             panel.alphaValue = 1
         })
     }
-    }
-
 
     private func submit(title raw: String) {
         let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
