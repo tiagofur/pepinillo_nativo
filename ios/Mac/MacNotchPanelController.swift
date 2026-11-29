@@ -76,6 +76,7 @@ final class MacNotchPanelController {
 
     private func setVisible(_ visible: Bool) {
         guard visible != panel.isVisible else { return }
+        let panel = self.panel
         if visible {
             // #1050 S4: fade the island in (ordering unchanged).
             panel.alphaValue = 0
