@@ -30,7 +30,11 @@ struct PlanTaskList: View {
     // MARK: - Filtered tasks
 
     private var filteredTasks: IdentifiedArrayOf<TaskListFeature.TaskItemState> {
-        let filtered = TaskListFeature.planFilteredTasks(store.tasks, filter: filter)
+        let filtered = TaskListFeature.planFilteredTasks(
+            store.tasks,
+            filter: filter,
+            celebrating: store.completedCelebrationIDs
+        )
         // Issue #990 (S4/P0): the energy suggestion filter applies to the flat
         // list and the Mac table too — grouped mode consumes it via
         // EnergyGroupedTaskList's visibleLevels.
@@ -89,6 +93,10 @@ struct PlanTaskList: View {
                     undoBanner(taskTitle: deletedTask.title)
                         .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                if let completedTask = store.recentlyCompletedTask {
+                    completionUndoBanner(taskTitle: completedTask.title)
+                        .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 if let undo = store.parsedDateUndo,
                    let planned = store.tasks[id: undo.taskID]?.plannedDate {
                     parsedDateBanner(title: undo.originalTitle, planned: planned)
@@ -98,7 +106,9 @@ struct PlanTaskList: View {
             }
             .animation(
                 MotionTokens.snappy,
-                value: store.recentlyDeletedTask != nil || store.parsedDateUndo != nil
+                value: store.recentlyDeletedTask != nil
+                    || store.recentlyCompletedTask != nil
+                    || store.parsedDateUndo != nil
             )
         }
         .onAppear {
@@ -218,60 +228,76 @@ struct PlanTaskList: View {
         // Previously `filteredTasks` was a computed property read ~7 times,
         // each re-running the full filter over every task.
         let tasks = filteredTasks
-        if store.isLoading {
-            ProgressView()
-                .frame(maxHeight: .infinity)
-        } else if filter == .today {
-            // Issue #990: the suggestion sits above Today's list, grouped or
-            // flat (S2). The empty state renders whenever there are no tasks
-            // — with the filter active, "Show all" stays reachable above
-            // (round 1, judge A/B: never a blank list on first launch).
-            VStack(spacing: 8) {
-                FocusGapsCard(
-                    store: store,
-                    selectedGap: $gapsSheetGap,
-                    usesGlassBackground: true
-                )
-                energySuggestionPrompt
-                if tasks.isEmpty {
-                    PepinilloEmptyState(
-                        title: emptyTitle,
-                        description: emptyDescription,
-                        systemImage: filter.systemImage,
-                        tint: filter.color
-                    )
-                    .padding(.horizontal, 16)
+        Group {
+            if store.isLoading {
+                ProgressView()
                     .frame(maxHeight: .infinity)
-                } else {
-                    groupedOrFlatList(tasks: tasks)
+                    .conditionalTransition(.opacity)
+            } else if filter == .today {
+                // Issue #990: the suggestion sits above Today's list, grouped or
+                // flat (S2). The empty state renders whenever there are no tasks
+                // — with the filter active, "Show all" stays reachable above
+                // (round 1, judge A/B: never a blank list on first launch).
+                VStack(spacing: 8) {
+                    FocusGapsCard(
+                        store: store,
+                        selectedGap: $gapsSheetGap,
+                        usesGlassBackground: true
+                    )
+                    energySuggestionPrompt
+                    if tasks.isEmpty {
+                        PepinilloEmptyState(
+                            title: emptyTitle,
+                            description: emptyDescription,
+                            systemImage: filter.systemImage,
+                            tint: filter.color
+                        )
+                        .padding(.horizontal, 16)
+                        .frame(maxHeight: .infinity)
+                        .conditionalTransition(.opacity)
+                    } else {
+                        groupedOrFlatList(tasks: tasks)
+                            .conditionalTransition(.opacity)
+                    }
                 }
+                // #1039 S3: the prompt/gaps header breathes with the content
+                // instead of pushing the list around in dead frames.
+                .conditionalAnimation(MotionTokens.snappy, value: store.energySuggestionDismissed)
+                .conditionalAnimation(MotionTokens.snappy, value: store.energyFilter)
+            } else if tasks.isEmpty {
+                PepinilloEmptyState(
+                    title: emptyTitle,
+                    description: emptyDescription,
+                    systemImage: filter.systemImage,
+                    tint: filter.color
+                )
+                .padding(.horizontal, 16)
+                .frame(maxHeight: .infinity)
+                .conditionalTransition(.opacity)
+            } else {
+                groupedOrFlatList(tasks: tasks)
+                    .conditionalTransition(.opacity)
             }
-        } else if tasks.isEmpty {
-            PepinilloEmptyState(
-                title: emptyTitle,
-                description: emptyDescription,
-                systemImage: filter.systemImage,
-                tint: filter.color
-            )
-            .padding(.horizontal, 16)
-            .frame(maxHeight: .infinity)
-        } else {
-            groupedOrFlatList(tasks: tasks)
         }
+        // #1039 S6: empty ⇄ list ⇄ loading crossfade instead of hard swaps.
+        .conditionalAnimation(MotionTokens.snappy, value: store.isLoading)
+        .conditionalAnimation(MotionTokens.snappy, value: tasks.isEmpty)
     }
 
     // MARK: - Grouped / Flat List
 
     @ViewBuilder
     private func groupedOrFlatList(tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>) -> some View {
-        if store.isGroupedByEnergy {
-            // Energy-grouped mode: sections by level, reorder disabled across sections
-            EnergyGroupedTaskList(
-                store: store,
-                filteredTasks: tasks,
-                currentDate: Date.now
-            )
-        } else {
+        Group {
+            if store.isGroupedByEnergy {
+                // Energy-grouped mode: sections by level, reorder disabled across sections
+                EnergyGroupedTaskList(
+                    store: store,
+                    filteredTasks: tasks,
+                    currentDate: Date.now
+                )
+                .conditionalTransition(.opacity)
+            } else {
             // Flat list mode (existing behaviour, reordering intact)
             let taskIDs = tasks.map(\.id)
             List {
@@ -327,6 +353,8 @@ struct PlanTaskList: View {
                     }
                 }
                 .onMove { source, destination in
+                    // #1039 S9: drop feedback — the gate lives in HapticManager (F1).
+                    HapticManager.impact(.light)
                     store.send(.taskMoved(source, destination))
                 }
             }
@@ -338,9 +366,13 @@ struct PlanTaskList: View {
             .scrollContentBackground(.hidden)
             .background(Color.clear)
             .primaryScrollEdgeEffect()
-            .conditionalAnimation(.smooth(duration: 0.3), value: taskIDs)
+            .conditionalAnimation(MotionTokens.smooth, value: taskIDs)
             .refreshable { store.send(.refresh) }
+            .conditionalTransition(.opacity)
+            }
         }
+        // #1039 S5: grouped ⇄ flat crossfades instead of an instant swap.
+        .conditionalAnimation(MotionTokens.snappy, value: store.isGroupedByEnergy)
     }
 
     // MARK: - Empty State Helpers
@@ -462,6 +494,33 @@ struct PlanTaskList: View {
             Button {
                 HapticManager.impact(.light)
                 store.send(.undoDeleteTask)
+            } label: {
+                Text(String(localized: "Undo"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .pepinilloGlass(cornerRadius: GlassCornerRadius.tile)
+        .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
+        .padding(.horizontal, 16)
+    }
+
+    /// Completion undo (#1039 S1): mirrors the delete banner so un-completing
+    /// is reachable for the full 5 s undo window, not just the celebration.
+    private func completionUndoBanner(taskTitle: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.subheadline)
+                .foregroundStyle(.green)
+            Text(String(format: String(localized: "\"%@\" completed"), taskTitle))
+                .font(.subheadline)
+                .lineLimit(1)
+            Spacer()
+            Button {
+                HapticManager.impact(.light)
+                store.send(.undoCompleteTask)
             } label: {
                 Text(String(localized: "Undo"))
                     .font(.subheadline.weight(.semibold))

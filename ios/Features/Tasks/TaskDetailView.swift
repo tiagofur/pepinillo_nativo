@@ -114,11 +114,16 @@ struct TaskDetailView: View {
             HStack(spacing: 12) {
                 Button {
                     store.send(.completionToggled)
-                    HapticManager.notification(.success)
+                    // Success chord only on the completing stroke (#1039 S2).
+                    if !store.isCompleted {
+                        HapticManager.notification(.success)
+                    }
                 } label: {
                     Image(systemName: store.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.title2)
                         .foregroundStyle(store.isCompleted ? .green : .secondary)
+                        // #1039 S7: the check swap gets a transaction of its own.
+                        .conditionalAnimation(MotionTokens.snappy, value: store.isCompleted)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(store.isCompleted
@@ -149,12 +154,13 @@ struct TaskDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             let completed = store.subtasks.filter(\.isCompleted).count
             let total = store.subtasks.count
-            
+
             Text(total > 0 ? String(localized: "Subtasks (\(completed)/\(total))") : String(localized: "Subtasks"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4)
 
+            // #1039 S7: rows join/leave and their check+tint toggles animate.
             VStack(spacing: 12) {
                 if let loadError = store.loadError {
                     VStack(spacing: 8) {
@@ -238,6 +244,7 @@ struct TaskDetailView: View {
             }
             .padding(16)
             .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+            .conditionalAnimation(MotionTokens.snappy, value: store.subtasks)
         }
     }
 
@@ -246,6 +253,8 @@ struct TaskDetailView: View {
     private var schedulingSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             // «Planificar para…» (issue #991 S4) replaces the binary toggle.
+            // #1039 S7: planning changes (planned date, graphical picker) move
+            // with snappy instead of snapping.
             HStack {
                 Label(String(localized: "Schedule for…"), systemImage: "calendar.badge.clock")
                     .font(.body.weight(.semibold))
@@ -324,6 +333,9 @@ struct TaskDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+        // #1039 S7: the graphical picker and the due-date row join/leave with snappy.
+        .conditionalAnimation(MotionTokens.snappy, value: store.dueDate)
+        .conditionalAnimation(MotionTokens.snappy, value: store.plannedDate)
     }
 
     private var metadataSection: some View {
@@ -384,7 +396,10 @@ struct TaskDetailView: View {
                         // Decrement — ≥44pt target
                         Button {
                             let current = store.estimatedPomodoros
-                            if current > 1 { store.send(.estimatedPomodorosChanged(current - 1)) }
+                            if current > 1 {
+                                HapticManager.impact(.light)
+                                store.send(.estimatedPomodorosChanged(current - 1))
+                            }
                         } label: {
                             Image(systemName: "minus")
                                 .font(.body.weight(.semibold))
@@ -399,12 +414,16 @@ struct TaskDetailView: View {
                         Text("\(store.estimatedPomodoros)")
                             .font(NumericFont.inline())
                             .foregroundStyle(.primary)
+                            .contentTransition(.numericText())
                             .frame(minWidth: 24, alignment: .center)
 
                         // Increment — ≥44pt target
                         Button {
                             let current = store.estimatedPomodoros
-                            if current < 8 { store.send(.estimatedPomodorosChanged(current + 1)) }
+                            if current < 8 {
+                                HapticManager.impact(.light)
+                                store.send(.estimatedPomodorosChanged(current + 1))
+                            }
                         } label: {
                             Image(systemName: "plus")
                                 .font(.body.weight(.semibold))
@@ -422,12 +441,16 @@ struct TaskDetailView: View {
                     LabeledContent(String(localized: "Completed")) {
                         Text(String(localized: "🍅 \(store.completedPomodoros)/\(store.estimatedPomodoros)"))
                             .foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
                     }
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+            // #1039 S7/S9: stepper + completed counts roll instead of snapping.
+            .conditionalAnimation(MotionTokens.snappy, value: store.estimatedPomodoros)
+            .conditionalAnimation(MotionTokens.snappy, value: store.completedPomodoros)
         }
     }
 
@@ -482,6 +505,8 @@ struct TaskDetailView: View {
             }
             .padding(16)
             .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+            // #1039 S7: recurrence set/removed crossfades instead of snapping.
+            .conditionalAnimation(MotionTokens.snappy, value: store.recurrenceRule)
         }
     }
 

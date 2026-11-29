@@ -46,6 +46,11 @@ struct TaskListFeature {
         var recentlyDeletedTask: TaskItemState?
         /// Most recent task completed from this window. Powers the macOS undo banner.
         var recentlyCompletedTask: TaskItemState?
+        /// Tasks playing their completion celebration (#1039 S1): rows stay in
+        /// the filtered Plan list ~0.55 s so the check bounce and strikethrough
+        /// run before the bucket drops them. Cleared by
+        /// `completionCelebrationElapsed`, an undo, or re-un-completing.
+        var completedCelebrationIDs: Set<UUID> = []
         /// Most recent quick-add that recognized a natural-language date
         /// (#994 S4). Powers the «Quitar fecha» undo banner: clearing the
         /// date also puts the recognized text back into the title.
@@ -242,6 +247,9 @@ struct TaskListFeature {
         case setTaskCompleted(UUID, Bool)
         case undoCompleteTask
         case completionUndoTimerExpired(UUID)
+        /// The completion celebration window for `id` elapsed (#1039 S1):
+        /// the row leaves the filtered Plan list (exit animated by the list).
+        case completionCelebrationElapsed(UUID)
         case taskDeleted(UUID)
         case undoDeleteTask
         case undoTimerExpired(UUID)
@@ -309,6 +317,7 @@ struct TaskListFeature {
     private enum _UndoTimerID: Hashable {
         case undoTimer(UUID)
         case completionUndoTimer(UUID)
+        case completionCelebration(UUID)
         case parsedDateUndo(UUID)
     }
     private enum _SpotlightIndexID: Hashable { case indexTasks }
@@ -683,7 +692,12 @@ struct TaskListFeature {
                     if state.recentlyCompletedTask?.id == id {
                         state.recentlyCompletedTask = nil
                     }
-                    return persist
+                    // An un-complete during the celebration drops the row now (#1039 S1).
+                    state.completedCelebrationIDs.remove(id)
+                    return .merge(
+                        persist,
+                        .cancel(id: _UndoTimerID.completionCelebration(id))
+                    )
                 }
 
                 guard let completedTask = state.tasks[id: id] else {
@@ -691,17 +705,28 @@ struct TaskListFeature {
                     return persist
                 }
                 state.recentlyCompletedTask = completedTask
+                // Celebration window (#1039 S1): keep the row mounted so the
+                // check bounce + strikethrough play, then let the list animate
+                // the exit.
+                state.completedCelebrationIDs.insert(id)
+                let celebrationExit = Effect<Action>.run { send in
+                    try await Task.sleep(for: .nanoseconds(550_000_000))
+                    await send(.completionCelebrationElapsed(id))
+                }
+                .cancellable(id: _UndoTimerID.completionCelebration(id), cancelInFlight: false)
                 let dismissUndo = Effect<Action>.run { send in
                     try await Task.sleep(for: .seconds(5))
                     await send(.completionUndoTimerExpired(id))
                 }
                 .cancellable(id: _UndoTimerID.completionUndoTimer(id), cancelInFlight: false)
 
-                return .merge(persist, dismissUndo)
+                return .merge(persist, dismissUndo, celebrationExit)
 
             case .undoCompleteTask:
                 guard let task = state.recentlyCompletedTask else { return .none }
                 state.recentlyCompletedTask = nil
+                // Undo during the celebration keeps the row in place (#1039 S1).
+                state.completedCelebrationIDs.remove(task.id)
                 state.tasks[id: task.id]?.isCompleted = false
                 state.tasks[id: task.id]?.completedAt = nil
                 if state.detail?.taskID == task.id {
@@ -711,6 +736,7 @@ struct TaskListFeature {
 
                 return .merge(
                     .cancel(id: _UndoTimerID.completionUndoTimer(task.id)),
+                    .cancel(id: _UndoTimerID.completionCelebration(task.id)),
                     .run { send in
                         do {
                             if let item = try await persistence.fetchTask(task.id) {
@@ -731,6 +757,12 @@ struct TaskListFeature {
                 if state.recentlyCompletedTask?.id == id {
                     state.recentlyCompletedTask = nil
                 }
+                return .none
+
+            case .completionCelebrationElapsed(let id):
+                // Window over — the filtered list drops the row and the list's
+                // smooth animation plays the exit (#1039 S1).
+                state.completedCelebrationIDs.remove(id)
                 return .none
 
             case .taskDeleted(let id):
@@ -840,6 +872,7 @@ struct TaskListFeature {
                 var filtered = Self.planFilteredTasks(
                     state.tasks,
                     filter: state.selectedPlanFilter,
+                    celebrating: state.completedCelebrationIDs,
                     now: now
                 )
                 guard !filtered.isEmpty else { return .none }

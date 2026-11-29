@@ -43,6 +43,10 @@ struct TaskRow: View, Equatable {
                         focusButton
                     }
                 }
+                // Completion celebration (#1039 S1): strikethrough, tint and the
+                // check's replace+bounce animate when `isCompleted` flips; the
+                // list's smooth animation then plays the exit.
+                .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
@@ -154,7 +158,10 @@ struct TaskRow: View, Equatable {
     private var completionButton: some View {
         Button(action: {
             onComplete()
-            HapticManager.notification(.success)
+            // Success chord only on the completing stroke, not on un-completing (#1039 S2).
+            if !task.isCompleted {
+                HapticManager.notification(.success)
+            }
         }) {
             Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
