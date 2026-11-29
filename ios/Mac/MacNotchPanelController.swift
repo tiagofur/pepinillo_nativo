@@ -141,7 +141,8 @@ private struct MacNotchIslandView: View {
         .onChange(of: p.isWaitingForNextPhase) { _, waiting in
             if !waiting { expanded = false }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: expanded)
+        // #1049 S3: tokenized settle (was an off-token 0.4/0.8 spring).
+        .animation(MotionTokens.snappy, value: expanded)
     }
 
     // MARK: Collapsed — the notification itself

@@ -64,6 +64,10 @@ enum CelebrationMilestone: Equatable {
 
 struct CelebrationView: View {
     let milestone: CelebrationMilestone
+    /// #1049 S5: on Mac the iOS haptic is a no-op, so the milestone plays the
+    /// completion sound there (parity with phase-complete). Caller passes the
+    /// user's sound preference; iOS keeps the default (haptic only).
+    var playSound: Bool = false
     let onDismiss: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -157,6 +161,14 @@ struct CelebrationView: View {
             .onAppear {
                 showContent = true
                 HapticManager.notification(.success)
+                // #1049 S5: on Mac the iOS haptic is a no-op — play the
+                // completion sound so the milestone is audible there too
+                // (parity with phase-complete, HapticManager.phaseComplete).
+                #if !os(watchOS)
+                if playSound {
+                    CompletionSound.current.play()
+                }
+                #endif
                 if !reduceMotion {
                     spawnParticles(screenWidth: geometry.size.width)
                 }
