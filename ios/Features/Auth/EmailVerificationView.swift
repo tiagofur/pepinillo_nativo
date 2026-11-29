@@ -95,8 +95,6 @@ struct EmailVerificationView: View {
                         Text(String(localized: "emailverification.resend.button", defaultValue: "Resend code"))
                             .font(.subheadline)
                     }
-                            .foregroundStyle(.secondary)
-                    }
                 }
             }
             .disabled(store.isResending || store.isLoading)
