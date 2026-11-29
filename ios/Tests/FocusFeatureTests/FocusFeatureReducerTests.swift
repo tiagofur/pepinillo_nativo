@@ -266,6 +266,95 @@ struct FocusFeatureReducerTests {
         }
     }
 
+    // MARK: - Transient phase-label hold (S5, #1038)
+
+    /// Small-delta tick: no significant change, so the reducer's throttled
+    /// widget/Live-Activity effects stay quiet and the test asserts label state only.
+    private func ticking(elapsed: TimeInterval) -> FocusSessionState {
+        let target: TimeInterval = 25 * 60
+        return FocusSessionState(
+            id: UUID(),
+            mode: .pomodoro,
+            phase: .work(number: 1, total: 4),
+            startedAt: .now,
+            elapsedSeconds: elapsed,
+            targetDuration: target,
+            remainingSeconds: target - elapsed,
+            progress: 0,
+            pomodoroNumber: 1,
+            totalPomodoros: 4
+        )
+    }
+
+    @Test("midpoint label holds across ticks and expires after the window (S5 #1038)")
+    func midpointLabelHoldsAndExpires() async {
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.phase = .work(number: 1, total: 4)
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        }
+        store.exhaustivity = .off
+
+        let halfway = String(localized: "Halfway there!")
+        await store.send(.midpointReached) {
+            $0.phaseLabel = halfway
+            $0.transientLabelTicks = 12
+        }
+
+        // Ticks inside the window consume it without touching the label.
+        await store.send(.timerTicked(ticking(elapsed: 47))) {
+            $0.transientLabelTicks = 11
+        }
+        #expect(store.state.phaseLabel == halfway)
+
+        // Burn the rest of the window (11 more ticks keep it; the next one overwrites).
+        for ticksLeft in stride(from: 10, through: 0, by: -1) {
+            await store.send(.timerTicked(ticking(elapsed: 47.25))) {
+                $0.transientLabelTicks = ticksLeft
+            }
+        }
+        await store.send(.timerTicked(ticking(elapsed: 47.5))) {
+            $0.phaseLabel = FocusPhase.work(number: 1, total: 4).displayName
+        }
+        #expect(store.state.phaseLabel == FocusPhase.work(number: 1, total: 4).displayName)
+    }
+
+    @Test("pause clears the transient label hold (S5 #1038)")
+    func pauseClearsTransientHold() async {
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.phase = .work(number: 1, total: 4)
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.focusClient.pause = { }
+            $0.focusClient.currentState = { nil }
+            $0.liveActivityClient.update = { _, _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.midpointReached) {
+            $0.phaseLabel = String(localized: "Halfway there!")
+            $0.transientLabelTicks = 12
+        }
+
+        await store.send(.pauseTapped) {
+            $0.isPaused = true
+            $0.phaseLabel = FocusPhase.paused.displayName
+            $0.transientLabelTicks = 0
+        }
+
+        // A tick while paused neither revives the hold nor overwrites the label.
+        await store.send(.timerTicked(ticking(elapsed: 47)))
+        #expect(store.state.phaseLabel == FocusPhase.paused.displayName)
+        #expect(store.state.transientLabelTicks == 0)
+    }
+
     // MARK: - Stop
 
     @Test func stopResetsToIdle() async {
