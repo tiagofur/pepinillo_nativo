@@ -83,6 +83,9 @@ final class MacNotchPanelController {
         panelTargetVisible = visible
         let panel = self.panel
         if visible {
+            // #1050 S4: zero alpha BEFORE fronting so the first-ever show
+            // fades too (NSWindow defaults to alpha 1 — round-2 review P2).
+            panel.alphaValue = 0
             panel.orderFrontRegardless()
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.18
