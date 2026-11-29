@@ -164,11 +164,36 @@ struct MacFocusView: View {
         VStack(spacing: 16) {
             Spacer(minLength: 8)
 
+            // #1050 S3: the shared reducer produces these banners on Mac too —
+            // render them with animated entry (parity with iOS FocusView).
+            if let suggestion = store.modeSuggestion {
+                ModeIntelligenceBanner(
+                    suggestion: suggestion,
+                    onAccept: { store.send(.modeSuggestionAccepted) },
+                    onDismiss: { store.send(.modeSuggestionDismissed) }
+                )
+                .padding(.horizontal, 16)
+                .conditionalTransition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if let recordDays = store.streakRecordBanner {
+                StreakRecordBanner(days: recordDays) {
+                    store.send(.streakRecordBannerDismiss)
+                }
+                .padding(.horizontal, 16)
+                .conditionalTransition(.move(edge: .top).combined(with: .opacity))
+            }
+
             TimerCircleView(store: store, timerFontSize: timerFont)
                 .frame(width: ringSize, height: ringSize)
                 .modifier(MacFocusRingTouch(store: store, ringSize: ringSize))
 
+            // #1050 S2: the phase label and the hold hint ride an animated
+            // transaction (parity with FocusView.swift:63-66 on iOS).
             phaseSection
+                .conditionalAnimation(MotionTokens.snappy, value: store.phaseLabel)
+                .conditionalAnimation(MotionTokens.snappy, value: store.isWaitingForNextPhase)
+
             if !isZen {
                 HStack(spacing: 10) {
                     linkedTaskChip
@@ -189,6 +214,9 @@ struct MacFocusView: View {
                 }
             }
             .conditionalAnimation(MotionTokens.snappy, value: store.selectedMode)
+            // #1050 S2: the steppers' insert/remove on isRunning rides this
+            // transaction (round-1 review P1).
+            .conditionalAnimation(MotionTokens.snappy, value: store.isRunning)
             secondaryControls
                 .conditionalAnimation(MotionTokens.snappy, value: store.isRunning)
             if !isZen {
@@ -199,6 +227,11 @@ struct MacFocusView: View {
             Spacer(minLength: 8)
         }
         .animation(reduceMotion ? nil : MotionTokens.snappy, value: isZen)
+        // #1050 S3: banner insert/removal rides an animated transaction —
+        // these keys cover the whole column so the conditionalTransitions
+        // on the banners execute (sibling gates don't cover siblings).
+        .conditionalAnimation(MotionTokens.snappy, value: store.modeSuggestion)
+        .conditionalAnimation(MotionTokens.snappy, value: store.streakRecordBanner)
         // Padding BEFORE the height frame: `minHeight` must cover the
         // paddings, or the stage always measures viewport + 32px and the
         // ScrollView keeps a permanent scrollable delta (issue #851).
@@ -269,6 +302,7 @@ struct MacFocusView: View {
                 Text("Next: \(pending.displayName)")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .conditionalTransition(.opacity)
             }
         }
         .multilineTextAlignment(.center)

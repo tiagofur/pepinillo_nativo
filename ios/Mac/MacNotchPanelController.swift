@@ -74,12 +74,34 @@ final class MacNotchPanelController {
             }
     }
 
+    /// #1050 S4: target state — the fade completion handler reconciles against
+    /// it, so a request arriving mid-fade is never swallowed (round-1 review P2).
+    private var panelTargetVisible = false
+
     private func setVisible(_ visible: Bool) {
-        guard visible != panel.isVisible else { return }
+        guard visible != panelTargetVisible else { return }
+        panelTargetVisible = visible
+        let panel = self.panel
         if visible {
+            // #1050 S4: zero alpha BEFORE fronting so the first-ever show
+            // fades too (NSWindow defaults to alpha 1 — round-2 review P2).
+            panel.alphaValue = 0
             panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1
+            })
         } else {
-            panel.orderOut(nil)
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.15
+                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                panel.animator().alphaValue = 0
+            }, completionHandler: {
+                // A show may have arrived mid-fade — reconcile to the target.
+                guard !self.panelTargetVisible else { return }
+                panel.orderOut(nil)
+            })
         }
     }
 

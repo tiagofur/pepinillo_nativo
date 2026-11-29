@@ -13,6 +13,9 @@ extension Notification.Name {
     /// Posted when the capture panel becomes key; the field takes focus then,
     /// because SwiftUI focus requests made before the panel is key are lost.
     static let macQuickCaptureFocusField = Notification.Name("pepinillo.mac.quickCapture.focusField")
+    /// Posted when the capture panel hides (#1050 S5): the hosting view resets
+    /// its entrance state so the next open replays the scale.
+    static let macQuickCaptureResetAppearance = Notification.Name("pepinillo.mac.quickCapture.resetAppearance")
 }
 
 @MainActor
@@ -44,23 +47,51 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
         self.store = store
     }
 
+    /// #1050 S5: target state — the hide completion handler reconciles
+    /// against it, so a ⌃⌥T arriving mid-fade reopens instead of closing.
+    private var panelTargetVisible = false
+
     func togglePanel() {
-        if let panel, panel.isVisible {
-            hide(panel)
-        } else {
-            showPanel()
-        }
+        setVisible(!panelTargetVisible)
     }
 
     // MARK: - Panel
 
     private func showPanel() {
+        setVisible(true)
+    }
+
+    private func setVisible(_ visible: Bool) {
+        guard visible != panelTargetVisible else { return }
+        panelTargetVisible = visible
         let panel = self.panel ?? makePanel()
         self.panel = panel
 
-        position(panel)
-        panel.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: false)
+        if visible {
+            // #1050 S5: zero alpha BEFORE fronting so every open fades in
+            // (round-2 review P1: NSWindow defaults to alpha 1, so a reopen
+            // would otherwise pop).
+            panel.alphaValue = 0
+            position(panel)
+            panel.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: false)
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1
+            })
+        } else {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.15
+                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                panel.animator().alphaValue = 0
+            }, completionHandler: {
+                // A show may have arrived mid-fade — reconcile to the target.
+                guard !self.panelTargetVisible else { return }
+                panel.orderOut(nil)
+                panel.alphaValue = 1
+            })
+        }
     }
 
     private func makePanel() -> QuickCapturePanel {
@@ -103,9 +134,24 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
     }
 
     private func hide(_ panel: NSPanel) {
-        panel.orderOut(nil)
+        // #1050 S5: fade out, then order out (symmetric with show). The
+        // target flag flips first so a mid-fade toggle reconciles correctly.
+        panelTargetVisible = false
+        // Reset the content's entrance state so the next open replays the
+        // scale (round-2 review P1: the hosting view stays mounted across
+        // orderOut, so without this the scale would play only once).
+        NotificationCenter.default.post(name: .macQuickCaptureResetAppearance, object: nil)
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.15
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        }, completionHandler: {
+            // A show may have arrived mid-fade — reconcile to the target.
+            guard !self.panelTargetVisible else { return }
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+        })
     }
-
 
     private func submit(title raw: String) {
         let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -152,9 +198,13 @@ private struct MacQuickCaptureView: View {
 
     @State private var text = ""
     @FocusState private var isFieldFocused: Bool
+    // #1041/#1050 S5: fade (panel alpha) + scale (this state) on appear.
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 12) {
+        Group {
+            HStack(spacing: 12) {
             Image(systemName: "plus.circle.fill")
                 .font(.title2)
                 .foregroundStyle(.tint)
@@ -171,22 +221,29 @@ private struct MacQuickCaptureView: View {
             .onSubmit { onSubmit(text) }
             .onExitCommand { onCancel() }
 
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                // Touch path (guide R4): the Return hint became a real button
-                // — dictation or the on-screen keyboard can capture with a
-                // tap, no physical keyboard needed.
-                Button {
-                    onSubmit(text)
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .macTouchTarget()
+            // #1050 S5: the send button fades/scales in with the first
+            // character — Group carries the animation that drives the
+            // transition (keyed on emptiness, fires only at the flip).
+            Group {
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Touch path (guide R4): the Return hint became a real button
+                    // — dictation or the on-screen keyboard can capture with a
+                    // tap, no physical keyboard needed.
+                    Button {
+                        onSubmit(text)
+                    } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.tint)
+                            .macTouchTarget()
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "Add Task"))
+                    .accessibilityLabel(String(localized: "Add Task"))
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "Add Task"))
-                .accessibilityLabel(String(localized: "Add Task"))
             }
+            .conditionalAnimation(MotionTokens.snappy, value: text.isEmpty)
 
             Button {
                 onCancel()
@@ -208,9 +265,27 @@ private struct MacQuickCaptureView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(.quaternary)
         }
+        // #1050 S5: the scale half of "fade+scale" — the panel alpha does the
+        // fade, this SwiftUI state does the scale (Reduce Motion = direct).
+        .scaleEffect(reduceMotion ? 1 : (appeared ? 1 : 0.94))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(MotionTokens.smooth) { appeared = true }
+        }
         .onAppear { isFieldFocused = true }
         .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureFocusField)) { _ in
             isFieldFocused = true
+            // #1050 S5: replay the entrance scale on every open — the
+            // notification fires from windowDidBecomeKey, and onAppear only
+            // fires on first mount (the hosting view stays mounted across
+            // orderOut).
+            withAnimation(MotionTokens.smooth) { appeared = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .macQuickCaptureResetAppearance)) { _ in
+            // Hide resets the entrance so the next open replays it (no
+            // animation — the panel is fading out simultaneously).
+            appeared = false
         }
     }
+}
 }
