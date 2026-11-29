@@ -14,10 +14,16 @@ enum HapticManager {
     private static let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
     private static let notificationGenerator = UINotificationFeedbackGenerator()
     private static let selectionGenerator = UISelectionFeedbackGenerator()
+
+    /// Global gate (#1037): the Settings toggle silences every haptic, not
+    /// just phase completion. Read per call — tap-frequency lookups are cheap,
+    /// and a stale cached flag would vibrate after the user opted out.
+    private static var isEnabled: Bool { AppGroupDefaults.hapticFeedbackEnabled }
     #endif
 
     static func impact(_ style: HapticStyle = .medium) {
         #if os(iOS)
+        guard isEnabled else { return }
         switch style {
         case .light:
             lightGenerator.impactOccurred()
@@ -31,6 +37,7 @@ enum HapticManager {
 
     static func notification(_ type: NotificationType) {
         #if os(iOS)
+        guard isEnabled else { return }
         switch type {
         case .success:
             notificationGenerator.notificationOccurred(.success)
@@ -44,6 +51,7 @@ enum HapticManager {
 
     static func selection() {
         #if os(iOS)
+        guard isEnabled else { return }
         selectionGenerator.selectionChanged()
         #endif
     }
@@ -57,7 +65,7 @@ enum HapticManager {
         }
         #endif
         #if os(iOS)
-        if hapticEnabled {
+        if hapticEnabled, isEnabled {
             notificationGenerator.notificationOccurred(.success)
         }
         #endif
@@ -71,7 +79,7 @@ enum HapticManager {
         }
         #endif
         #if os(iOS)
-        if hapticEnabled {
+        if hapticEnabled, isEnabled {
             mediumGenerator.impactOccurred()
         }
         #endif

@@ -243,6 +243,16 @@ enum AppGroupDefaults {
         set { defaults?.set(newValue, forKey: "reviewRequestedMilestone") }
     }
 
+    /// Whether haptic feedback is enabled (#1037) — synchronous mirror of the
+    /// persisted `UserPreferences.hapticEnabled`, read by `HapticManager` from
+    /// tap handlers and reducers. Unset means ON: only an explicit `false`
+    /// silences haptics, so the getter must not use `bool(forKey:)` (which
+    /// collapses "unset" and "false").
+    static var hapticFeedbackEnabled: Bool {
+        get { defaults?.object(forKey: "hapticFeedbackEnabled") as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: "hapticFeedbackEnabled") }
+    }
+
     /// Whether the user tier allows backend VPS sync (Everywhere/AI+).
     static var canBackendSync: Bool {
         get { defaults?.bool(forKey: "canBackendSync") ?? false }
