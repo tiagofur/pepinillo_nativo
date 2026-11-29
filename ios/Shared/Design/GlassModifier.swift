@@ -98,10 +98,6 @@ struct PepinilloLiquidBackground: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Logical phase [0, 1] that drives mesh point offsets.
-    /// Updated by TimelineView at 2s intervals so the gradient drifts slowly and
-    /// the system can idle between frames (no 60fps animation loop).
-    @State private var phase: Double = 0
     /// Raw reference time from the first timeline beat; used to compute smooth phase.
     @State private var referenceDate: Date? = nil
 
@@ -122,11 +118,15 @@ struct PepinilloLiquidBackground: View {
                     // suspends automatically when the view disappears — no runaway
                     // 60fps display link.
                     TimelineView(.periodic(from: .now, by: 2)) { context in
-                        atmosphericLayer(phase: currentPhase(at: context.date))
+                        // Bind the interpolation to THIS beat's phase: animating
+                        // against the never-written @State made the drift snap
+                        // every 2 s instead of gliding (#1037).
+                        let beatPhase = currentPhase(at: context.date)
+                        atmosphericLayer(phase: beatPhase)
                             .opacity(atmosphereOpacity)
                             // Interpolate smoothly between 2s beats so the drift looks
                             // continuous rather than stepped.
-                            .animation(.smooth(duration: 2), value: phase)
+                            .animation(.smooth(duration: 2), value: beatPhase)
                     }
                     .onAppear { referenceDate = .now }
                 }
