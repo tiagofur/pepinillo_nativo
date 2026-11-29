@@ -141,7 +141,8 @@ private struct MacNotchIslandView: View {
         .onChange(of: p.isWaitingForNextPhase) { _, waiting in
             if !waiting { expanded = false }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: expanded)
+        // #1049 S3: tokenized settle (was an off-token 0.4/0.8 spring).
+        .animation(MotionTokens.snappy, value: expanded)
     }
 
     // MARK: Collapsed — the notification itself
@@ -229,7 +230,8 @@ private struct MacNotchIslandView: View {
             Spacer(minLength: 0)
 
             Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { expanded = false }
+                // #1049 S3: tokenized collapse (was an off-token 0.35/0.85 spring).
+                withAnimation(MotionTokens.snappy) { expanded = false }
             } label: {
                 Image(systemName: "chevron.up")
                     .font(.system(size: 10, weight: .bold))

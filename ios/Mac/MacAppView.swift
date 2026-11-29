@@ -71,10 +71,13 @@ struct MacAppView: View {
             .sheet(isPresented: paywallPresentation) {
                 paywallSheet
             }
+            // #1049 S1: single celebration overlay — the duplicate over the
+            // NavigationSplitView stacked two CelebrationViews (double confetti,
+            // double button) on every milestone.
             .overlay {
                 celebrationOverlay
             }
-            .conditionalAnimation(.easeInOut(duration: 0.3), value: store.pendingCelebration)
+            .conditionalAnimation(MotionTokens.smooth, value: store.pendingCelebration)
             .onChange(of: store.selectedTab) { _, tab in
                 persistSelection(tab)
             }
@@ -101,18 +104,10 @@ struct MacAppView: View {
         }
         .frame(minWidth: 960, minHeight: 640)
         .tint(Color.accentColor)
-        // Celebration overlay — same milestone moments as the iPhone/iPad
-        // app (first session, streak days, session count, personal best).
-        .overlay {
-            if let milestone = store.pendingCelebration {
-                CelebrationView(milestone: milestone) {
-                    store.send(.celebrationDismissed)
-                }
-                .transition(.opacity)
-                .zIndex(100)
-            }
-        }
-        .conditionalAnimation(.easeInOut(duration: 0.3), value: store.pendingCelebration)
+        // #1049 S4: theme/accent swaps crossfade app-wide (parity with the
+        // iOS shell, #1040 S5).
+        .conditionalAnimation(MotionTokens.smooth, value: store.settings.themeName)
+        .conditionalAnimation(MotionTokens.smooth, value: store.settings.appearanceMode)
     }
 
     private var sidebar: some View {
@@ -393,14 +388,12 @@ struct MacAppView: View {
     @ViewBuilder
     private var celebrationOverlay: some View {
         if let milestone = store.pendingCelebration {
-            CelebrationView(milestone: milestone, onDismiss: dismissCelebration)
+            CelebrationView(milestone: milestone, playSound: store.settings.soundEnabled) {
+                store.send(.celebrationDismissed)
+            }
                 .transition(.opacity)
                 .zIndex(100)
         }
-    }
-
-    private func dismissCelebration() {
-        store.send(.celebrationDismissed)
     }
 
     private var paywallPresentation: Binding<Bool> {
@@ -497,8 +490,10 @@ private struct SidebarRowBackground: View {
             }
         }
         // Reminders-style capsule settle: a snappy crossfade when the
-        // selection moves between rows (Reduce Motion aware).
+        // selection moves between rows (Reduce Motion aware) — and the
+        // drop-target ring fades with the same transaction (#1049 S6).
         .conditionalAnimation(MotionTokens.snappy, value: isSelected)
+        .conditionalAnimation(MotionTokens.snappy, value: isDropTargeted)
     }
 
     private var fillColor: Color {

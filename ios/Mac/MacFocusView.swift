@@ -188,9 +188,9 @@ struct MacFocusView: View {
                     durationStepButton(systemName: "plus", delta: 5)
                 }
             }
-            .animation(MotionTokens.snappy, value: store.selectedMode)
+            .conditionalAnimation(MotionTokens.snappy, value: store.selectedMode)
             secondaryControls
-                .animation(MotionTokens.snappy, value: store.isRunning)
+                .conditionalAnimation(MotionTokens.snappy, value: store.isRunning)
             if !isZen {
                 todayStats
                     .transition(.opacity)
