@@ -100,8 +100,11 @@ struct RcLinkFeature {
 
             case .continueTapped:
                 guard let userID = state.successUserID else { return .none }
-                state.successEmail = nil
-                state.successUserID = nil
+                // #1041 S8: do NOT clear the success state before delegating —
+                // the view would bounce back to the claim form while the sheet
+                // is animating down. AppFeature destroys this whole scope
+                // (`state.rcLink = nil`) on claimSucceeded, which releases
+                // everything anyway.
                 // Identity linking runs in AppFeature (same path as auth
                 // flows): Purchases.logIn fires SUBSCRIBER_ALIAS in RC and
                 // soft-sync refreshes capabilities with the granted tier.
