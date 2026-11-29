@@ -15,21 +15,25 @@ struct TaskAnalyticsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    if store.isLoading {
-                        TaskAnalyticsPlaceholder()
-                            .redacted(reason: .placeholder)
-                            .padding(.horizontal, 16)
-                    } else if let analytics = store.analytics {
-                        contentView(analytics)
-                            .padding(.horizontal, 16)
-                    } else {
-                        ContentUnavailableView(
-                            String(localized: "No Data Yet"),
-                            systemImage: "chart.bar",
-                            description: Text(String(localized: "Complete a focus session on this task to see analytics."))
-                        )
-                        .padding(.top, 40)
+                    Group {
+                        if store.isLoading {
+                            TaskAnalyticsPlaceholder()
+                                .redacted(reason: .placeholder)
+                        } else if let analytics = store.analytics {
+                            contentView(analytics)
+                        } else {
+                            ContentUnavailableView(
+                                String(localized: "No Data Yet"),
+                                systemImage: "chart.bar",
+                                description: Text(String(localized: "Complete a focus session on this task to see analytics."))
+                            )
+                            .padding(.top, 40)
+                        }
                     }
+                    .conditionalTransition(.opacity)
+                    // #1040 S2: skeleton ⇄ content crossfades; no first-frame flash.
+                    .conditionalAnimation(MotionTokens.smooth, value: store.isLoading)
+                    .padding(.horizontal, 16)
                 }
                 .padding(.bottom, 32)
             }

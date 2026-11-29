@@ -15,6 +15,8 @@ struct AIInsightsContent: View {
 
     @Environment(\.appTheme) private var theme
     @State private var reportStore: StoreOf<AIReportFeature>?
+    /// #1040 S3: the score ring draws itself in on mount and on regenerate.
+    @State private var scoreAppeared = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -242,7 +244,7 @@ struct AIReportContentView: View {
                     .frame(width: 100, height: 100)
 
                 Circle()
-                    .trim(from: 0, to: CGFloat(score) / 100)
+                    .trim(from: 0, to: scoreAppeared ? CGFloat(score) / 100 : 0)
                     .stroke(color.gradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .frame(width: 100, height: 100)
                     .rotationEffect(.degrees(-90))
@@ -250,7 +252,12 @@ struct AIReportContentView: View {
                 Text("\(score)")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundStyle(color)
+                    .contentTransition(.numericText())
             }
+            .onAppear { scoreAppeared = true }
+            // #1040 S3: the ring draws in on mount and animates on regenerate.
+            .conditionalAnimation(MotionTokens.smooth, value: scoreAppeared)
+            .conditionalAnimation(MotionTokens.smooth, value: score)
 
             Text(label)
                 .font(.caption.weight(.medium))

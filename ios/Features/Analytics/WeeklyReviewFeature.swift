@@ -13,7 +13,9 @@ struct WeeklyReviewFeature {
 
     @ObservableState
     struct State: Equatable {
-        var isLoading: Bool = false
+        // #1040 S2: start loading — the view shows progress on the first frame
+        // instead of flashing zeroed content before the fetch resolves.
+        var isLoading: Bool = true
 
         // Current week
         var currentWeekMinutes: Int = 0

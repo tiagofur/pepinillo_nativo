@@ -15,7 +15,9 @@ struct TaskAnalyticsFeature {
         let taskID: UUID
         let taskTitle: String
         var analytics: TaskAnalyticsDTO?
-        var isLoading: Bool = false
+        // #1040 S2: start loading — the view shows progress on the first frame
+        // instead of flashing zeroed content before the fetch resolves.
+        var isLoading: Bool = true
     }
 
     enum Action: Equatable {

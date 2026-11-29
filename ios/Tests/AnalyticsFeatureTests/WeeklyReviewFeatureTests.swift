@@ -35,7 +35,9 @@ struct WeeklyReviewFeatureTests {
     @Test("Default state has zero values and neutral trends")
     func testDefaultState() {
         let state = WeeklyReviewFeature.State()
-        #expect(state.isLoading == false)
+        // #1040 S2: the flag starts true so the first frame shows loading,
+        // never zeroed content.
+        #expect(state.isLoading == true)
         #expect(state.currentWeekMinutes == 0)
         #expect(state.currentWeekSessions == 0)
         #expect(state.previousWeekMinutes == 0)
