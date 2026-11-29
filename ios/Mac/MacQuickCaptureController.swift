@@ -67,7 +67,7 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.18
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().setAlphaValue(1)
+            panel.animator().alphaValue = 1
         })
     }
 
@@ -115,7 +115,7 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.15
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            panel.animator().setAlphaValue(0)
+            panel.animator().alphaValue = 0
         }, completionHandler: {
             panel.orderOut(nil)
             panel.alphaValue = 1
