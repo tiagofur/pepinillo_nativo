@@ -68,5 +68,6 @@ cd android && ./gradlew :app:assembleDebug :wear:assembleDebug
 ./gradlew :app:connectedDebugAndroidTest   # MigrationTest (instrumentado)
 ```
 
-CI: `.github/workflows/android-test.yml` corre subconjunto focalizado;
-`SyncEngineTest` excluido hasta #281/#282 (timeout GHA).
+CI: `.github/workflows/android-test.yml` corre la suite unitaria completa de
+`:app` y `:wear` y `assembleDebug` de ambos módulos (#1063); en local,
+`make test-android assemble-android`.

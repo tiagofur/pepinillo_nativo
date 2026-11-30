@@ -19,10 +19,30 @@ on:
       - '.github/workflows/android-test.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Full gate (#1063): every unit test class of both modules plus a debug build
+# of each. The previous filtered subset ran ~17 of the 69 app classes and
+# built nothing.
 jobs:
-  test:
+  android:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Unit tests (app)
+            slug: unit-app
+            tasks: :app:testDebugUnitTest
+          - name: Unit tests (wear)
+            slug: unit-wear
+            tasks: :wear:testDebugUnitTest
+          - name: Assemble debug
+            slug: assemble
+            tasks: :app:assembleDebug :wear:assembleDebug
 
     defaults:
       run:
@@ -40,16 +60,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Targeted suite (mirrors iOS CI): fast PR feedback. SyncEngineTest is
-      # excluded until #281/#282 land — full suite exceeds timeout on GHA.
-      - name: Run unit tests
-        run: |
-          ./gradlew :app:testDebugUnitTest --no-daemon \
-            --tests 'dev.creapolis.pepinillo.data.repository.*' \
-            --tests 'dev.creapolis.pepinillo.data.sync.FocusModeSyncMapperTest' \
-            --tests 'dev.creapolis.pepinillo.data.sync.FocusPhaseSyncMapperTest' \
-            --tests 'dev.creapolis.pepinillo.data.sync.TaskCanonicalFieldsSyncTest' \
-            --tests 'dev.creapolis.pepinillo.feature.dashboard.DashboardScreenTest' \
-            --tests 'dev.creapolis.pepinillo.core.auth.*' \
-            --tests 'dev.creapolis.pepinillo.core.billing.*' \
-            --tests 'dev.creapolis.pepinillo.domain.timer.*'
+      - name: Run ${{ matrix.tasks }}
+        run: ./gradlew ${{ matrix.tasks }} --no-daemon
+
+      - name: Upload test reports
+        if: failure() && contains(matrix.tasks, 'testDebugUnitTest')
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ matrix.slug }}
+          path: |
+            app/build/reports/tests/testDebugUnitTest
+            wear/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
