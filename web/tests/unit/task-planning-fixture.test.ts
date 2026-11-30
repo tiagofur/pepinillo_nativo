@@ -91,37 +91,64 @@ describe('unified planning rule against the shared case table (S3)', () => {
 });
 
 import { mergeTasks } from '$lib/data/sync/merge';
+import { taskToRemote } from '$lib/data/sync/mappers';
+import type { Task } from '$lib/domain/entities/types';
 
-describe('mergeTasks keeps the local plan until PR-D (#991 r2)', () => {
-	it('a remote row without plannedDate does not wipe the local plan', () => {
-		const local = {
-			id: 't1', title: 'Planned', status: 'active', priority: 'none', energy: 'shallow',
-			estimatedPomodoros: 1, list: 'inbox', order: 0, createdAt: '2026-11-26T00:00:00',
-			updatedAt: '2026-11-26T00:00:00', plannedDate: '2026-11-27'
-		};
-		const remote = {
-			id: 't1', title: 'Planned', status: 'active', priority: 'none', energy: 'shallow',
-			estimatedPomodoros: 1, list: 'inbox', order: 0, createdAt: '2026-11-26T00:00:00',
-			// remote is a tie / newer (web pushed its own updatedAt → tie → remote wins)
-			updatedAt: '2026-11-26T00:00:00', plannedDate: null
-		};
-		const merged = mergeTasks([local], [remote]);
-		expect(merged).toHaveLength(1);
-		expect(merged[0].plannedDate).toBe('2026-11-27');
+/**
+ * Issue #1023 (S1/S4): «Quitar fecha» travels between devices. Web leg of the
+ * shared case table (contracts/fixtures/planned-date-clear-cases-1023.json):
+ * the merge applies the server plan as is — null clears it — and an upload
+ * always carries the plannedDate key, right after the user removed the plan.
+ */
+interface ClearCase {
+	name: string;
+	kind: 'download' | 'upload';
+	local: string | null;
+	wire: string | null | 'absent';
+	expected: string | null;
+}
+
+function makePlannedTask(overrides: Partial<Task>): Task {
+	return {
+		id: 't1',
+		title: 'Planned',
+		status: 'active',
+		priority: 'medium',
+		energy: 'shallow',
+		estimatedPomodoros: 1,
+		list: 'inbox',
+		order: 0,
+		createdAt: '2026-11-26T00:00:00.000Z',
+		updatedAt: '2026-11-26T00:00:00.000Z',
+		...overrides
+	};
+}
+
+describe('mergeTasks follows the shared planned-date table (#1023)', () => {
+	const fixturePath = resolve(
+		fileURLToPath(import.meta.url),
+		'../../../../contracts/fixtures/planned-date-clear-cases-1023.json'
+	);
+	const cases = (JSON.parse(readFileSync(fixturePath, 'utf8')) as { cases: ClearCase[] }).cases;
+	const downloads = cases.filter((c) => c.kind === 'download');
+
+	it('the table carries download cases', () => {
+		expect(downloads.length).toBeGreaterThan(0);
 	});
 
-	it('a remote row that carries a plan (PR-D) wins', () => {
-		const local = {
-			id: 't2', title: 'X', status: 'active', priority: 'none', energy: 'shallow',
-			estimatedPomodoros: 1, list: 'inbox', order: 0, createdAt: '2026-11-26T00:00:00',
-			updatedAt: '2026-11-26T00:00:00', plannedDate: '2026-11-27'
-		};
-		const remote = {
-			id: 't2', title: 'X', status: 'active', priority: 'none', energy: 'shallow',
-			estimatedPomodoros: 1, list: 'inbox', order: 0, createdAt: '2026-11-26T00:00:00',
-			updatedAt: '2026-11-26T01:00:00', plannedDate: '2026-11-28'
-		};
-		const merged = mergeTasks([local], [remote]);
-		expect(merged[0].plannedDate).toBe('2026-11-28');
+	for (const c of downloads) {
+		it(`download: ${c.name}`, () => {
+			const local = makePlannedTask({ plannedDate: c.local });
+			// remote is newer, so the merge applies it (server is the authority)
+			const remote = makePlannedTask({ updatedAt: '2026-11-26T01:00:00.000Z', plannedDate: c.wire });
+			const merged = mergeTasks([local], [remote]);
+			expect(merged).toHaveLength(1);
+			expect(merged[0].plannedDate).toBe(c.expected);
+		});
+	}
+
+	it('an upload carries the plannedDate key even when the plan was removed', () => {
+		const wire = JSON.parse(JSON.stringify(taskToRemote(makePlannedTask({ plannedDate: null }))));
+		expect(wire).toMatchObject({ plannedDate: null });
 	});
 });
