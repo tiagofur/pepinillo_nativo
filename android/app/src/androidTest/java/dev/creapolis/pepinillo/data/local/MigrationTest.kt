@@ -24,25 +24,10 @@ import org.junit.runner.RunWith
  * Sub-fase 2A). Going forward every version bump will have its JSON exported and
  * can be covered here.
  *
- * ## TOOLCHAIN DEFERRAL — tests are structurally correct but cannot run yet
- *
- * This test class compiles and is structurally correct, but **cannot execute**
- * under the current Room 2.8.4 + Kotlin 2.1.0 toolchain. Room 2.8.4 transitively
- * pulls `kotlin-metadata-jvm:2.2.0` (via `room-compiler-processing`), which forces
- * `kotlin-stdlib` to 2.2.0 on a Kotlin 2.1.0 project. When `MigrationTestHelper`
- * tries to load any of the exported JSONs under `app/schemas/`, Room's compiled
- * `FieldBundle$$serializer` throws `AbstractMethodError`
- * (`typeParametersSerializers()` has no implementation on the 2.1.0-resolved
- * serialization runtime). The `resolutionStrategy.force` serialization pin in
- * `app/build.gradle.kts` mitigates the KSP export path but not the load path used
- * here.
- *
- * **Tracking issue: https://github.com/tiagofur/pepinillo_nativo/issues/53**
- * (A-C3 from sub-fase 2A judgment day). When the Kotlin toolchain is bumped to
- * 2.2.0, these tests will run as-is — no code changes required here.
- *
- * To run (once the toolchain is bumped): `./gradlew :app:connectedDebugAndroidTest`
- * (requires a device/emulator) or right-click → Run from Android Studio.
+ * Runs on a device or emulator (the Kotlin 2.2 toolchain bump, #53, unblocked
+ * `MigrationTestHelper`). CI has no emulator, so run
+ * `./gradlew :app:connectedDebugAndroidTest` locally whenever a migration or an
+ * entity changes and paste the per-test results in the PR (#1025).
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -294,6 +279,254 @@ class MigrationTest {
         cleanCursor.close()
 
         migrated.close()
+    }
+
+    // ── MIGRATION_11_12: add updated_at to focus_sessions (#1025) ──
+
+    @Test
+    fun migrate11To12_matchesExportedSchema() {
+        helper.createDatabase(dbName, 11).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            12,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_11_12,
+        ).close()
+    }
+
+    /**
+     * Existing sessions inherit `updated_at = created_at`, so dirty-journal guards
+     * have a baseline timestamp instead of the column default (0).
+     */
+    @Test
+    fun migration11To12_backfillsSessionUpdatedAtFromCreatedAt() {
+        val db = helper.createDatabase(dbName, 11)
+        db.execSQL(
+            "INSERT INTO focus_sessions (id, mode, start_time, end_time, duration_millis, created_at) " +
+                "VALUES ('session-1', 'POMODORO', 1_700_000_000_000, 1_700_001_500_000, 1_500_000, 1_700_001_500_000)",
+        )
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            12,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_11_12,
+        )
+        migrated.query("SELECT updated_at FROM focus_sessions WHERE id = 'session-1'").use { cursor ->
+            assertTrue("session should survive the migration", cursor.moveToFirst())
+            assertEquals("updated_at should inherit created_at", 1_700_001_500_000L, cursor.getLong(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun migration11To12_declaresCorrectEndpoints() {
+        assertEquals(11, PepinilloDatabase.MIGRATION_11_12.startVersion)
+        assertEquals(12, PepinilloDatabase.MIGRATION_11_12.endVersion)
+    }
+
+    // ── MIGRATION_12_13: add server_id to subtasks (#1025) ──
+
+    @Test
+    fun migrate12To13_matchesExportedSchema() {
+        helper.createDatabase(dbName, 12).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            13,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_12_13,
+        ).close()
+    }
+
+    @Test
+    fun migration12To13_addsSubtaskServerIdAndKeepsRows() {
+        val db = helper.createDatabase(dbName, 12)
+        db.execSQL(
+            "INSERT INTO subtasks (id, task_id, title) VALUES ('subtask-1', 'task-1', 'Write the draft')",
+        )
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            13,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_12_13,
+        )
+        migrated.query("SELECT title, server_id FROM subtasks WHERE id = 'subtask-1'").use { cursor ->
+            assertTrue("subtask should survive the migration", cursor.moveToFirst())
+            assertEquals("subtask title should be preserved", "Write the draft", cursor.getString(0))
+            assertTrue("server_id should start NULL", cursor.isNull(1))
+        }
+        migrated.close()
+    }
+
+    // ── MIGRATION_13_14: add last_completed_at and normalize legacy due_date (#1025) ──
+
+    @Test
+    fun migrate13To14_matchesExportedSchema() {
+        helper.createDatabase(dbName, 13).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            14,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_13_14,
+        ).close()
+    }
+
+    /**
+     * The migration reads the process default time zone, so the test pins it:
+     * a `due_date` written as UTC midnight lands on local midnight of the same
+     * calendar day, while any other value and NULL are left untouched.
+     */
+    @Test
+    fun migration13To14_normalizesUtcMidnightDueDatesToLocalMidnight() {
+        val originalZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Mexico_City"))
+        try {
+            val utcMidnight = 1_767_225_600_000L // 2026-01-01T00:00:00Z
+            val laterThatDay = utcMidnight + 5 * 60 * 60 * 1000
+            val db = helper.createDatabase(dbName, 13)
+            db.execSQL(taskRow("utc-day", 1_700_000_000_000L, utcMidnight))
+            db.execSQL(taskRow("same-day", 1_700_000_000_000L, laterThatDay))
+            db.execSQL(taskRow("no-date", 1_700_000_000_000L, null))
+            db.close()
+
+            val migrated = helper.runMigrationsAndValidate(
+                dbName,
+                14,
+                /* validateDroppedTables = */ true,
+                PepinilloDatabase.MIGRATION_13_14,
+            )
+            val expectedLocalMidnight = utcMidnight + 6 * 60 * 60 * 1000 // Mexico City is UTC-6 in January
+            assertEquals(expectedLocalMidnight, dueDateOf(migrated, "utc-day"))
+            assertEquals(laterThatDay, dueDateOf(migrated, "same-day"))
+            assertTrue("no due date should stay NULL", dueDateOf(migrated, "no-date") == null)
+            migrated.query("SELECT COUNT(*) FROM tasks WHERE last_completed_at IS NOT NULL").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("last_completed_at starts empty", 0, cursor.getInt(0))
+            }
+            migrated.close()
+        } finally {
+            java.util.TimeZone.setDefault(originalZone)
+        }
+    }
+
+    @Test
+    fun migration13To14_declaresCorrectEndpoints() {
+        assertEquals(13, PepinilloDatabase.MIGRATION_13_14.startVersion)
+        assertEquals(14, PepinilloDatabase.MIGRATION_13_14.endVersion)
+    }
+
+    // ── MIGRATION_14_15: add planned_date and backfill "today" (#1025, #991) ──
+
+    @Test
+    fun migrate14To15_matchesExportedSchema() {
+        helper.createDatabase(dbName, 14).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            15,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_14_15,
+        ).close()
+    }
+
+    /**
+     * The only migration of the four that rewrites user data: a task that was in
+     * today's list under the legacy boolean starts with `planned_date = today`
+     * (local start of day); everything else stays NULL.
+     */
+    @Test
+    fun migration14To15_backfillsPlannedDateForScheduledTasksOnly() {
+        val db = helper.createDatabase(dbName, 14)
+        db.execSQL(taskRow("in-today", 1_700_000_000_000L, null, scheduledForToday = 1))
+        db.execSQL(taskRow("not-today", 1_700_000_000_000L, null, scheduledForToday = 0))
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            15,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_14_15,
+        )
+        assertEquals(startOfToday(), plannedDateOf(migrated, "in-today"))
+        assertTrue("a task outside today should keep no planned date", plannedDateOf(migrated, "not-today") == null)
+        migrated.close()
+    }
+
+    @Test
+    fun migration14To15_declaresCorrectEndpoints() {
+        assertEquals(14, PepinilloDatabase.MIGRATION_14_15.startVersion)
+        assertEquals(15, PepinilloDatabase.MIGRATION_14_15.endVersion)
+    }
+
+    // ── Full chain 11 → 15: what an upgrade from the published app runs (#1025) ──
+
+    @Test
+    fun migrate11To15_fullChain_keepsUserDataConsistent() {
+        val db = helper.createDatabase(dbName, 11)
+        db.execSQL(taskRow("task-1", 1_700_000_000_000L, null, scheduledForToday = 1))
+        db.execSQL("INSERT INTO subtasks (id, task_id, title) VALUES ('subtask-1', 'task-1', 'Write the draft')")
+        db.execSQL(
+            "INSERT INTO focus_sessions (id, mode, start_time, end_time, duration_millis, created_at) " +
+                "VALUES ('session-1', 'POMODORO', 1_700_000_000_000, 1_700_001_500_000, 1_500_000, 1_700_001_500_000)",
+        )
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            15,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_11_12,
+            PepinilloDatabase.MIGRATION_12_13,
+            PepinilloDatabase.MIGRATION_13_14,
+            PepinilloDatabase.MIGRATION_14_15,
+        )
+        assertEquals(startOfToday(), plannedDateOf(migrated, "task-1"))
+        migrated.query("SELECT server_id FROM subtasks WHERE id = 'subtask-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertTrue(cursor.isNull(0))
+        }
+        migrated.query("SELECT updated_at FROM focus_sessions WHERE id = 'session-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1_700_001_500_000L, cursor.getLong(0))
+        }
+        migrated.close()
+    }
+
+    /** Minimal `tasks` row valid from v11 on; every NOT NULL column without a default is set. */
+    private fun taskRow(
+        id: String,
+        createdAt: Long,
+        dueDate: Long?,
+        scheduledForToday: Int = 0,
+    ): String {
+        val due = dueDate?.toString() ?: "NULL"
+        return "INSERT INTO tasks (id, title, is_completed, priority, energy_level, estimated_pomodoros, " +
+            "completed_pomodoros, sort_order, created_at, updated_at, due_date, scheduled_for_today) " +
+            "VALUES ('$id', 'Task $id', 0, 'medium', 'regular', 1, 0, 0, $createdAt, $createdAt, $due, $scheduledForToday)"
+    }
+
+    private fun plannedDateOf(db: androidx.sqlite.db.SupportSQLiteDatabase, id: String): Long? =
+        longOrNullOrMissing(db, "SELECT planned_date FROM tasks WHERE id = '$id'")
+
+    private fun dueDateOf(db: androidx.sqlite.db.SupportSQLiteDatabase, id: String): Long? =
+        longOrNullOrMissing(db, "SELECT due_date FROM tasks WHERE id = '$id'")
+
+    private fun longOrNullOrMissing(db: androidx.sqlite.db.SupportSQLiteDatabase, sql: String): Long? {
+        db.query(sql).use { cursor ->
+            assertTrue("row should exist: $sql", cursor.moveToFirst())
+            return if (cursor.isNull(0)) null else cursor.getLong(0)
+        }
+    }
+
+    private fun startOfToday(): Long {
+        val cal = java.util.Calendar.getInstance()
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
     }
 }
 
