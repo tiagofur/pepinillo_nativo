@@ -99,6 +99,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.domain.timer.FocusPhase
 import dev.creapolis.pepinillo.feature.focus.components.CircularTimerRing
+import dev.creapolis.pepinillo.feature.focus.components.FocusTimerStage
 import dev.creapolis.pepinillo.feature.focus.components.ModeChip
 import dev.creapolis.pepinillo.feature.focus.components.TimerMorph
 import dev.creapolis.pepinillo.feature.focus.components.SessionJournalSheet
@@ -369,134 +370,28 @@ fun FocusScreen(
                 stringResource(a11yState.mode.labelRes),
             )
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(timerSize.dp)
-                    .scale(ringScale)
-                    .clearAndSetSemantics {
-                        contentDescription = timerContentDescription
-                        liveRegion = LiveRegionMode.Polite
-                    },
-            ) {
-                // Ambient Radial Glow
-                Box(
-                    modifier = Modifier
-                        .size(timerSize.dp)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    animatedAccentColor.copy(alpha = if (isAppInDarkTheme()) 0.04f else 0.07f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-
-                CircularTimerRing(
-                    progress = animatedProgress,
-                    ringColor = animatedAccentColor,
-                    // Track tinted with the mode color at 0.18 — identical to the iOS track
-                    // (Tiago's call: softer, lower-contrast; cross-platform parity).
-                    trackColor = animatedAccentColor.copy(alpha = 0.18f),
-                    strokeWidth = if (sessionActive) 13.dp else 11.dp,
-                    modifier = Modifier.size(timerSize.dp),
-                    isRunning = uiState.isRunning,
-                    showDashedOverlay = !uiState.isRunning && uiState.selectedMode.defaultTotalSeconds == null,
-                    morphProgress = morphProgress,
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = uiState.selectedMode.icon,
-                        contentDescription = null,
-                        tint = animatedAccentColor,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .scale(breatheScale),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    AnimatedCounter(
-                        // #505: read the 4Hz displayTime so the digits stay in lockstep with the ring.
-                        text = ringState.displayTime,
-                        // Hero timer numeral tokens (see Type.kt) — 62sp while a session is
-                        // active, 56sp idle (super-review P2d: no more inline font sizes).
-                        style = if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    AnimatedVisibility(visible = uiState.selectedMode == FocusMode.Pomodoro && sessionActive) {
-                        CycleProgressPips(
-                            completed = uiState.completedSessions,
-                            total = uiState.sessionsBeforeLongBreak.coerceAtLeast(1),
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = phaseLabel.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp,
-                // Secondary parity with iOS (#789-followup): the phase label is a
-                // quiet caption — the ring is the only element in mode color.
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 14.dp),
+            FocusTimerStage(
+                timerSize = timerSize.dp,
+                ringScale = ringScale,
+                timerContentDescription = timerContentDescription,
+                animatedAccentColor = animatedAccentColor,
+                animatedProgress = animatedProgress,
+                strokeWidth = if (sessionActive) 13.dp else 11.dp,
+                isRunning = uiState.isRunning,
+                showDashedOverlay = !uiState.isRunning && uiState.selectedMode.defaultTotalSeconds == null,
+                morphProgress = morphProgress,
+                breatheScale = breatheScale,
+                modeIcon = uiState.selectedMode.icon,
+                displayTime = ringState.displayTime,
+                sessionActive = sessionActive,
+                showPips = uiState.selectedMode == FocusMode.Pomodoro && sessionActive,
+                completedSessions = uiState.completedSessions,
+                sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
+                phaseLabel = phaseLabel,
+                breakSuggested = uiState.breakSuggested,
+                isWaitingForNext = uiState.isWaitingForNext,
+                modifier = Modifier.padding(top = 0.dp),
             )
-
-            CompactFocusChip(
-                text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Link,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                onClick = { viewModel.onTaskLinkClick() },
-                modifier = Modifier.padding(top = 8.dp),
-            )
-
-            AnimatedVisibility(
-                visible = uiState.breakSuggested,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                Text(
-                    text = stringResource(R.string.break_suggestion_text),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                )
-            }
-
-            // Distinguish "Waiting for next phase" from "Paused": surface a confirmation
-            // banner so the user knows the previous phase finished and a tap starts the next one.
-            AnimatedVisibility(
-                visible = uiState.isWaitingForNext && !uiState.breakSuggested,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                Text(
-                    text = stringResource(R.string.msg_focus_complete_text),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                )
-            }
 
             Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))
 
@@ -871,45 +766,5 @@ private fun CompactFocusChip(
 private fun FocusScreenPreview() {
     PepinilloTheme {
         FocusScreen()
-    }
-}
-
-/**
- * Row of pips showing progress through the Pomodoro cycle toward the long break.
- * Filled pips = completed work sessions; the current/active pip is emphasized;
- * remaining pips are dimmed. Replaces the bare "completedSessions + 1" number.
- */
-@Composable
-private fun CycleProgressPips(
-    completed: Int,
-    total: Int,
-    modifier: Modifier = Modifier,
-) {
-    val activeColor = MaterialTheme.colorScheme.primary
-    val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-    val activeIndex = completed.coerceIn(0, total - 1)
-    val context = LocalContext.current
-    Row(
-        modifier = modifier.semantics {
-            contentDescription = context.getString(R.string.cd_cycle_progress, completed, total)
-        },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (i in 0 until total) {
-            val isDone = i < completed
-            val isActive = i == activeIndex && completed < total
-            val color = when {
-                isDone -> activeColor
-                isActive -> activeColor.copy(alpha = 0.6f)
-                else -> dimColor
-            }
-            Box(
-                modifier = Modifier
-                    .size(width = 14.dp, height = 5.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
-                    .background(color),
-            )
-        }
     }
 }
