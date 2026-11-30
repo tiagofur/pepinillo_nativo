@@ -1,0 +1,66 @@
+{
+  "issue": 1023,
+  "description": "Shared case table for «Quitar fecha» between devices (issue #1023 S4). Each case gives the plan before (`local` on a downloading client, `stored` on the server row), what the wire carried for the plannedDate key (`wire`) and the plan that must result (`expected`). Days are ISO calendar dates without time; every platform encodes them with its own convention (noon-local on web, local start-of-day on Apple and Android). null means no plan. `wire` is the exact shape of the key on the wire: \"absent\" = key not sent (a client that predates #991), null = explicit null, a date = that day. `kind` selects the rule under test: `download` cases are the client merge (the server wins, null clears), `upload` cases are the server write (an absent key can never erase a stored plan).",
+  "cases": [
+    {
+      "name": "assign: no local plan, server plans Friday",
+      "kind": "download",
+      "local": null,
+      "wire": "2026-11-20",
+      "expected": "2026-11-20"
+    },
+    {
+      "name": "keep: planned Friday, server still has Friday",
+      "kind": "download",
+      "local": "2026-11-20",
+      "wire": "2026-11-20",
+      "expected": "2026-11-20"
+    },
+    {
+      "name": "move: planned Friday, server moved it to next Friday",
+      "kind": "download",
+      "local": "2026-11-20",
+      "wire": "2026-11-27",
+      "expected": "2026-11-27"
+    },
+    {
+      "name": "clear: planned Friday, server sends null",
+      "kind": "download",
+      "local": "2026-11-20",
+      "wire": null,
+      "expected": null
+    },
+    {
+      "name": "legacy upload without the key keeps the stored plan",
+      "kind": "upload",
+      "stored": "2026-11-20",
+      "wire": "absent",
+      "expected": "2026-11-20"
+    },
+    {
+      "name": "legacy upload of a task that never had a plan stays unplanned",
+      "kind": "upload",
+      "stored": null,
+      "wire": "absent",
+      "expected": null
+    },
+    {
+      "name": "explicit null clears the stored plan",
+      "kind": "upload",
+      "stored": "2026-11-20",
+      "wire": null,
+      "expected": null
+    },
+    {
+      "name": "a sent date replaces the stored plan",
+      "kind": "upload",
+      "stored": "2026-11-20",
+      "wire": "2026-11-27",
+      "expected": "2026-11-27"
+    }
+  ],
+  "clientEncoder": {
+    "description": "A client that knows plannedDate sends the key on every task write, including right after the user removed the plan (explicit null). Omitting the key is reserved for clients that predate #991.",
+    "mustSendKeyWhenNull": true
+  }
+}
