@@ -300,7 +300,6 @@ struct MacSettingsView: View {
         // note) join/leave with snappy instead of jumping the form.
         .conditionalAnimation(MotionTokens.snappy, value: store.settings.dailyReminderEnabled)
         .conditionalAnimation(MotionTokens.snappy, value: store.settings.syncStatus)
-        .conditionalAnimation(MotionTokens.snappy, value: store.settings.lastAppleCloudActivationError)
         .padding()
     }
 

@@ -223,15 +223,21 @@ struct MacTodayView: View {
                 }
             }
 
-            if weeklyPoints.isEmpty {
-                Text("No sessions this week")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                weeklyChart
-                weeklySummary
+            // #1051 S6: empty ⇄ data crossfades instead of popping — the gate
+            // on the always-mounted Group supplies the transaction for the
+            // branches' default opacity transition.
+            Group {
+                if weeklyPoints.isEmpty {
+                    Text("No sessions this week")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    weeklyChart
+                    weeklySummary
+                }
             }
+            .conditionalAnimation(MotionTokens.snappy, value: weeklyPoints.isEmpty)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -451,7 +457,6 @@ struct MacTodayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Next Focus", systemImage: "play.circle")
                 .font(.headline)
-                .conditionalTransition(.opacity)
 
             if let nextTask {
                 HStack(spacing: 10) {
