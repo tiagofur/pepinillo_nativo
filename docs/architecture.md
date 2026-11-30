@@ -12,8 +12,8 @@
 ┌─────────────── Clientes nativos (offline-first) ───────────────┐
 │  iOS/iPadOS + watchOS (Swift6·TCA·SwiftData SchemaV6)          │
 │  macOS PepinilloMac (SwiftUI + AppKit)                          │
-│  Android + Wear OS (Kotlin·Compose·Hilt·Room v14·Glance)        │
-│  Base local: SwiftData (App Group) / Room v14                   │
+│  Android + Wear OS (Kotlin·Compose·Hilt·Room v15·Glance)        │
+│  Base local: SwiftData (App Group) / Room v15                   │
 └────────────┬───────────────────────────────┬───────────────────┘
              │ opcional Everywhere/AI+       │ CloudKit (Pepinillo+)
              ▼                               ▼
@@ -127,7 +127,7 @@ y `:wear` (Wear OS, `minSdk 26`), ambos `applicationId dev.creapolis.pepinillo`.
   y Dashboard; PiP en `onUserLeaveHint` con timer corriendo.
 - **Capas**: `core/` (auth EncryptedSharedPreferences, billing RevenueCat con
   `SubscriptionMapper` y gracia 3 días, `FeatureGate` con `FREE_TASK_LIMIT=3`),
-  `data/` (Room v14: `TaskEntity`, `FocusSessionEntity`, `DailyStatsEntity`,
+  `data/` (Room v15: `TaskEntity`, `FocusSessionEntity`, `DailyStatsEntity`,
   `SubtaskEntity`, `ProductivityReportEntity`, `UserEntity`,
   `PreferenceSyncEntity`; DataStore; `SyncEngine` serializado con `SyncLock`,
   `InitialSyncManager` download-then-swap, `SyncWebSocketClient` con

@@ -31,7 +31,7 @@ Compose y la arquitectura Android moderna.
    - Alinea los modelos de red con `contracts/openapi.yaml`.
    - Nunca hardcodees parsers JSON sin tipo.
 4. **Persistencia**:
-   - Room version 14 con migraciones numeradas y schemas exportados
+   - Room version 15 con migraciones numeradas y schemas exportados
      (`android/app/schemas/`); nunca mutar una migración ya mergeada.
 5. **Presupuesto de archivo**:
    - `.kt` bajo ~500 líneas (`docs/agent-first-methodology.md`).
@@ -49,5 +49,3 @@ cd android && ./gradlew :app:assembleDebug :wear:assembleDebug   # build de amba
 
 Asegúrate de que los flows de estado y la lógica de negocio de ViewModels
 tienen unit tests cubriendo estados de éxito y fallo (`mockk` + `turbine`).
-`SyncEngineTest` está excluido en CI hasta #281/#282 — corrígelo localmente si
-tu cambio lo toca.

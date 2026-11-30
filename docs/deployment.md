@@ -44,7 +44,7 @@ en prod compose. Variables críticas del runtime en `backend/.env.production`
 
 ### Android / Wear OS
 - Versionado en `android/app/build.gradle.kts` y `android/wear/build.gradle.kts`
-  (`versionCode` phone 29 / wear 10029, `versionName` 3.1.0).
+  (`versionCode` phone 31 / wear 10031, `versionName` 3.1.0).
 - Release firmado con `android/key.properties` + `pepinillo.jks` (nunca
   commiteados). Assets de listing en `screenshots/` y `screenshots/dist/`.
 - Checklist: bump versionCode, suite unit completa, bundle Release, listing
