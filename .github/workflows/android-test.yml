@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -63,12 +63,16 @@ jobs:
       - name: Run ${{ matrix.tasks }}
         run: ./gradlew ${{ matrix.tasks }} --no-daemon
 
+      # upload-artifact resolves `path:` against the repository root, not
+      # against defaults.run.working-directory. !success() also covers a job
+      # cancelled by the timeout, which is when a report matters most.
       - name: Upload test reports
-        if: failure() && contains(matrix.tasks, 'testDebugUnitTest')
+        if: ${{ !success() && contains(matrix.tasks, 'testDebugUnitTest') }}
         uses: actions/upload-artifact@v4
         with:
           name: test-reports-${{ matrix.slug }}
           path: |
-            app/build/reports/tests/testDebugUnitTest
-            wear/build/reports/tests/testDebugUnitTest
-          if-no-files-found: ignore
+            android/app/build/reports/tests/testDebugUnitTest
+            android/wear/build/reports/tests/testDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 14
