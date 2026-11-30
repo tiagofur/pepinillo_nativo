@@ -341,8 +341,6 @@ struct MacTaskInspectorView: View {
                 }
                 .buttonStyle(.plain)
             }
-        }
-        .conditionalAnimation(MotionTokens.smooth, value: store.subtasks)
         } header: {
             HStack {
                 Text(String(localized: "Subtasks"))
@@ -355,6 +353,8 @@ struct MacTaskInspectorView: View {
                 }
             }
         }
+        // #1051 S4: subtask rows join/leave with smooth.
+        .conditionalAnimation(MotionTokens.smooth, value: store.subtasks)
     }
 
     private var focusHistorySection: some View {
