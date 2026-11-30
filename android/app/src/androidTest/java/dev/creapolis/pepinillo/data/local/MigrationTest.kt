@@ -218,8 +218,9 @@ class MigrationTest {
         val db = helper.createDatabase(dbName, 10)
         // Insert a task with server_id (column exists since v2)
         db.execSQL(
-            "INSERT INTO tasks (id, title, server_id, is_dirty, is_deleted) " +
-                "VALUES ('task-1', 'Test Task', 42, 1, 0)",
+            "INSERT INTO tasks (id, title, is_completed, priority, energy_level, estimated_pomodoros, " +
+                "completed_pomodoros, sort_order, created_at, updated_at, server_id, is_dirty, is_deleted) " +
+                "VALUES ('task-1', 'Test Task', 0, 'medium', 'regular', 1, 0, 0, 1700000000000, 1700000000000, 42, 1, 0)",
         )
         db.close()
 
@@ -250,13 +251,15 @@ class MigrationTest {
         val db = helper.createDatabase(dbName, 11)
         // Insert a dirty task (needs sync)
         db.execSQL(
-            "INSERT INTO tasks (id, title, server_id, is_dirty, is_deleted) " +
-                "VALUES ('dirty-1', 'Dirty Task', 42, 1, 0)",
+            "INSERT INTO tasks (id, title, is_completed, priority, energy_level, estimated_pomodoros, " +
+                "completed_pomodoros, sort_order, created_at, updated_at, server_id, is_dirty, is_deleted) " +
+                "VALUES ('dirty-1', 'Dirty Task', 0, 'medium', 'regular', 1, 0, 0, 1700000000000, 1700000000000, 42, 1, 0)",
         )
         // Insert a clean task (already synced)
         db.execSQL(
-            "INSERT INTO tasks (id, title, server_id, is_dirty, is_deleted) " +
-                "VALUES ('clean-1', 'Clean Task', 43, 0, 0)",
+            "INSERT INTO tasks (id, title, is_completed, priority, energy_level, estimated_pomodoros, " +
+                "completed_pomodoros, sort_order, created_at, updated_at, server_id, is_dirty, is_deleted) " +
+                "VALUES ('clean-1', 'Clean Task', 0, 'medium', 'regular', 1, 0, 0, 1700000000000, 1700000000000, 43, 0, 0)",
         )
         db.close()
 
@@ -303,7 +306,7 @@ class MigrationTest {
         val db = helper.createDatabase(dbName, 11)
         db.execSQL(
             "INSERT INTO focus_sessions (id, mode, start_time, end_time, duration_millis, created_at) " +
-                "VALUES ('session-1', 'POMODORO', 1_700_000_000_000, 1_700_001_500_000, 1_500_000, 1_700_001_500_000)",
+                "VALUES ('session-1', 'POMODORO', 1700000000000, 1700001500000, 1500000, 1700001500000)",
         )
         db.close()
 
@@ -315,7 +318,7 @@ class MigrationTest {
         )
         migrated.query("SELECT updated_at FROM focus_sessions WHERE id = 'session-1'").use { cursor ->
             assertTrue("session should survive the migration", cursor.moveToFirst())
-            assertEquals("updated_at should inherit created_at", 1_700_001_500_000L, cursor.getLong(0))
+            assertEquals("updated_at should inherit created_at", 1700001500000L, cursor.getLong(0))
         }
         migrated.close()
     }
@@ -469,7 +472,7 @@ class MigrationTest {
         db.execSQL("INSERT INTO subtasks (id, task_id, title) VALUES ('subtask-1', 'task-1', 'Write the draft')")
         db.execSQL(
             "INSERT INTO focus_sessions (id, mode, start_time, end_time, duration_millis, created_at) " +
-                "VALUES ('session-1', 'POMODORO', 1_700_000_000_000, 1_700_001_500_000, 1_500_000, 1_700_001_500_000)",
+                "VALUES ('session-1', 'POMODORO', 1700000000000, 1700001500000, 1500000, 1700001500000)",
         )
         db.close()
 
@@ -489,7 +492,7 @@ class MigrationTest {
         }
         migrated.query("SELECT updated_at FROM focus_sessions WHERE id = 'session-1'").use { cursor ->
             assertTrue(cursor.moveToFirst())
-            assertEquals(1_700_001_500_000L, cursor.getLong(0))
+            assertEquals(1700001500000L, cursor.getLong(0))
         }
         migrated.close()
     }
