@@ -296,6 +296,11 @@ struct MacSettingsView: View {
             aboutSection
         }
         .formStyle(.grouped)
+        // #1051 S8: conditional rows (reminder time, retry iCloud, privacy
+        // note) join/leave with snappy instead of jumping the form.
+        .conditionalAnimation(MotionTokens.snappy, value: store.settings.dailyReminderEnabled)
+        .conditionalAnimation(MotionTokens.snappy, value: store.settings.syncStatus)
+        .conditionalAnimation(MotionTokens.snappy, value: store.settings.lastAppleCloudActivationError)
         .padding()
     }
 

@@ -27,6 +27,10 @@ struct MacAccountView: View {
                 signedOut
             }
         }
+        // #1051 S8: login/logout and plan flips crossfade instead of popping.
+        .conditionalTransition(.opacity)
+        .conditionalAnimation(MotionTokens.snappy, value: isSignedIn)
+        .conditionalAnimation(MotionTokens.snappy, value: store.subscriptionState.isPro)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(String(localized: "Account"))
         .sheet(item: $store.scope(state: \.auth, action: \.auth)) { authStore in

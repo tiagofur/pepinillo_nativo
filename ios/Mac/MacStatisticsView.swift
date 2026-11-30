@@ -148,8 +148,11 @@ struct MacStatisticsView: View {
                 Text(durationText(TimeInterval(totalMinutes) * 60))
                     .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                     .monospacedDigit()
+                    .contentTransition(.numericText())
                 Text(store.period.displayName)
                     .font(.callout)
+                    // #1051 S7: the big figure rolls on period change.
+                    .conditionalAnimation(MotionTokens.smooth, value: store.period)
                     .foregroundStyle(.secondary)
             }
 
@@ -210,6 +213,10 @@ struct MacStatisticsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .pepinilloMatteCard()
+            .conditionalTransition(.opacity)
+            // #1051 S7: the fade executes — this supplies the transaction
+            // when the first rollup lands.
+            .conditionalAnimation(MotionTokens.smooth, value: topActivity.isEmpty)
         }
     }
 
