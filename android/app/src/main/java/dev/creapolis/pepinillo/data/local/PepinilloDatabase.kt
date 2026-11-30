@@ -193,13 +193,46 @@ abstract class PepinilloDatabase : RoomDatabase() {
         }
 
         /**
-         * v12 → v13: add `server_id` column to `subtasks`.
+         * v12 → v13: add `server_id` column to `subtasks` and rebuild `users`
+         * without the dropped `birthDate` column. The entity dropped the field
+         * at v13 but the original migration left it in the table, so strict
+         * schema validation (MigrationTest, #1025) failed against 13.json.
+         * Amending a merged migration is normally forbidden, but no release
+         * ever shipped Room v13 (3.1.0 is unpublished; the published 3.0.x
+         * predates v13), so no device has already run this migration.
          */
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "ALTER TABLE subtasks ADD COLUMN server_id INTEGER DEFAULT NULL",
                 )
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS users_new (
+                        id TEXT NOT NULL,
+                        email TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        imageUrl TEXT,
+                        subscriptionTier TEXT NOT NULL,
+                        subscriptionExpiresAt TEXT,
+                        emailVerified INTEGER NOT NULL,
+                        aiCreditsBalance INTEGER NOT NULL,
+                        createdAt TEXT NOT NULL,
+                        updatedAt TEXT NOT NULL,
+                        cachedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO users_new
+                        (id, email, name, imageUrl, subscriptionTier, subscriptionExpiresAt,
+                         emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt)
+                    SELECT
+                        id, email, name, imageUrl, subscriptionTier, subscriptionExpiresAt,
+                         emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt
+                    FROM users
+                """.trimIndent())
+                db.execSQL("DROP TABLE users")
+                db.execSQL("ALTER TABLE users_new RENAME TO users")
             }
         }
 
