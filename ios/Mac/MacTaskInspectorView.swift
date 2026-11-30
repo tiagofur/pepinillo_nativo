@@ -81,6 +81,9 @@ struct MacTaskInspectorView: View {
                     .font(.title3)
                     .foregroundStyle(store.isCompleted ? Color.green : Color.secondary)
                     .contentTransition(.symbolEffect(.replace))
+                    // #1051 S4: the check swap animates (was inert without a
+                    // covering transaction).
+                    .conditionalAnimation(MotionTokens.snappy, value: store.isCompleted)
                     .macTouchTarget()
             }
             .buttonStyle(.plain)
@@ -207,6 +210,8 @@ struct MacTaskInspectorView: View {
             }
 
             // «Planificar para…» (issue #991 S4) replaces the binary toggle.
+            // #1051 S4: planning rows (date picker, due date) join/leave with
+            // snappy instead of jumping the form.
             HStack {
                 Text(String(localized: "Schedule for…"))
                 Spacer()
@@ -222,6 +227,9 @@ struct MacTaskInspectorView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .conditionalAnimation(MotionTokens.snappy, value: showsPlanningPicker)
+            .conditionalAnimation(MotionTokens.snappy, value: store.plannedDate)
+            .conditionalAnimation(MotionTokens.snappy, value: store.dueDate)
 
             if showsPlanningPicker {
                 DatePicker(
@@ -284,6 +292,8 @@ struct MacTaskInspectorView: View {
                     } label: {
                         Image(systemName: subtask.isCompleted ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(subtask.isCompleted ? Color.green : Color.secondary)
+                            // #1051 S4: the subtask check swap animates.
+                            .contentTransition(.symbolEffect(.replace))
                             .macTouchTarget()
                     }
                     .buttonStyle(.plain)
@@ -331,6 +341,8 @@ struct MacTaskInspectorView: View {
                 }
                 .buttonStyle(.plain)
             }
+            // #1051 S4: subtask rows join/leave with smooth.
+            .conditionalAnimation(MotionTokens.smooth, value: store.subtasks)
         } header: {
             HStack {
                 Text(String(localized: "Subtasks"))
