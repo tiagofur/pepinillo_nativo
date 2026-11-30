@@ -272,8 +272,8 @@ struct MacTodayView: View {
                         )
                     }
             }
-            .conditionalAnimation(MotionTokens.snappy, value: selectedWeeklyPoint)
         }
+        .conditionalAnimation(MotionTokens.snappy, value: selectedWeeklyPoint)
         .chartXSelection(value: $selectedDay)
         .chartXAxis {
             AxisMarks(values: weeklyPoints.map(\.date)) { _ in
