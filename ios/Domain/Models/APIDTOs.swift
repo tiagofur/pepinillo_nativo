@@ -294,6 +294,56 @@ public struct TaskSyncDTO: Codable, Sendable, Equatable {
         self.subTasks = subTasks
         self.updatedAt = updatedAt
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, syncId, userId, title, description, energyLevel, recurrenceRule, recurringTemplateId
+        case createdDate, finishDate, dueDate, completedAt, scheduledForToday, plannedDate, sortOrder
+        case isFinished, priority, category, trackingMode, estimatedPomodoros, completedPomodoros
+        case focusedSeconds, focusedSecondsPomodoro, focusedSecondsFlowtime, focusedSecondsTimeblock
+        case focusedSecondsStopwatch, activeSessionId, isDeleted, subTasks, updatedAt
+    }
+
+    /// Issue #1023: a client that knows the plan sends the key on every write.
+    /// The synthesized encoder drops nil optionals, and an absent key tells the
+    /// server to keep the stored plan instead of recording that the user
+    /// removed it. Every other key keeps the synthesized behavior.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(id, forKey: .id)
+        try container.encode(syncId, forKey: .syncId)
+        try container.encodeIfPresent(userId, forKey: .userId)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(energyLevel, forKey: .energyLevel)
+        try container.encodeIfPresent(recurrenceRule, forKey: .recurrenceRule)
+        try container.encodeIfPresent(recurringTemplateId, forKey: .recurringTemplateId)
+        try container.encodeIfPresent(createdDate, forKey: .createdDate)
+        try container.encodeIfPresent(finishDate, forKey: .finishDate)
+        try container.encodeIfPresent(dueDate, forKey: .dueDate)
+        try container.encodeIfPresent(completedAt, forKey: .completedAt)
+        try container.encodeIfPresent(scheduledForToday, forKey: .scheduledForToday)
+        if let plannedDate {
+            try container.encode(plannedDate, forKey: .plannedDate)
+        } else {
+            try container.encodeNil(forKey: .plannedDate)
+        }
+        try container.encodeIfPresent(sortOrder, forKey: .sortOrder)
+        try container.encode(isFinished, forKey: .isFinished)
+        try container.encode(priority, forKey: .priority)
+        try container.encodeIfPresent(category, forKey: .category)
+        try container.encodeIfPresent(trackingMode, forKey: .trackingMode)
+        try container.encode(estimatedPomodoros, forKey: .estimatedPomodoros)
+        try container.encode(completedPomodoros, forKey: .completedPomodoros)
+        try container.encode(focusedSeconds, forKey: .focusedSeconds)
+        try container.encode(focusedSecondsPomodoro, forKey: .focusedSecondsPomodoro)
+        try container.encode(focusedSecondsFlowtime, forKey: .focusedSecondsFlowtime)
+        try container.encode(focusedSecondsTimeblock, forKey: .focusedSecondsTimeblock)
+        try container.encode(focusedSecondsStopwatch, forKey: .focusedSecondsStopwatch)
+        try container.encodeIfPresent(activeSessionId, forKey: .activeSessionId)
+        try container.encode(isDeleted, forKey: .isDeleted)
+        try container.encodeIfPresent(subTasks, forKey: .subTasks)
+        try container.encodeIfPresent(updatedAt, forKey: .updatedAt)
+    }
 }
 
 public struct SubTaskSyncDTO: Codable, Sendable, Equatable {

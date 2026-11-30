@@ -271,18 +271,12 @@ class SyncEngine @Inject constructor(
                     // waiting for the next incremental pull. Rows dirtied while the
                     // upload was in flight are skipped — their newer edit wins.
                     val currentlyDirty = taskDao.getDirtyTasks().map { it.id }.toSet()
-                    // #991 PR-D: plannedDate travels on the wire now, but the
-                    // initial-upload converge still re-attaches the local plan by
-                    // syncId — rows echoed by an un-migrated server (or old
-                    // cohort) arrive without one.
-                    val planBySyncId = allTasks.associate { it.id to it.plannedDate }
+                    // Issue #1023: the echo carries the plan the server stored. A
+                    // null is «Quitar fecha» from another device, not a missing
+                    // field — the server keeps a plan when a client omits the key.
                     val mergedTaskEntities = response.tasks
                         .filter { it.syncId.isNotEmpty() && it.syncId !in currentlyDirty }
-                        .map { dto ->
-                            val entity = dto.toEntity()
-                            entity.copy(plannedDate = entity.plannedDate ?: planBySyncId[dto.syncId])
-                        } // PR-D: the wire carries plannedDate; the local fallback
-                        // still defends rows echoed by an un-migrated server.
+                        .map { it.toEntity() }
                     if (mergedTaskEntities.isNotEmpty()) {
                         taskDao.upsertAll(mergedTaskEntities)
                     }
@@ -510,11 +504,10 @@ class SyncEngine @Inject constructor(
                     // pre-PR-A guard existed only because the server could not
                     // carry the flag).
                     scheduledForToday = serverEntity.scheduledForToday,
-                    // Issue #991 PR-D: plannedDate travels on the wire now —
-                    // server truth wins, same as dueDate/flag (the initial-upload
-                    // converge path below still re-attaches the local plan for
-                    // un-migrated remote rows).
-                    plannedDate = serverEntity.plannedDate ?: local.plannedDate,
+                    // Issue #1023: server truth wins, null included — a null plan
+                    // is «Quitar fecha» on another device. The server, not the
+                    // client, protects plans from uploads that omit the key.
+                    plannedDate = serverEntity.plannedDate,
                     sortOrder = serverEntity.sortOrder,
                     recurrenceRule = serverEntity.recurrenceRule,
                     recurringTemplateID = serverEntity.recurringTemplateID,

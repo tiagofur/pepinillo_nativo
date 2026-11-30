@@ -31,16 +31,10 @@ export function mergeTasks(local: Task[], remote: Task[]): Task[] {
 		if (!existing) {
 			byId.set(t.id, t);
 		} else if (latest(existing.updatedAt, t.updatedAt) === t.updatedAt) {
-			// Issue #991 PR-D: the wire carries plannedDate, but rows pushed by
-			// un-updated installs (old cohort) still arrive without a plan — a
-			// remote row without one must not wipe the local plan (mixed-cohort
-			// defense; server truth wins once the field is present).
-			byId.set(
-				t.id,
-				!t.plannedDate && existing.plannedDate
-					? { ...t, plannedDate: existing.plannedDate }
-					: t
-			);
+			// Issue #1023: the server row wins as is. A null plan is «Quitar fecha»
+			// from another device; plans are protected from clients that omit the
+			// key on the server, not here.
+			byId.set(t.id, t);
 		}
 	}
 	// Stable-ish ordering: active first by order, then by updatedAt desc.
