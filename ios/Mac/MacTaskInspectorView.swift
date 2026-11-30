@@ -210,8 +210,6 @@ struct MacTaskInspectorView: View {
             }
 
             // «Planificar para…» (issue #991 S4) replaces the binary toggle.
-            // #1051 S4: planning rows (date picker, due date) join/leave with
-            // snappy instead of jumping the form.
             HStack {
                 Text(String(localized: "Schedule for…"))
                 Spacer()
@@ -227,9 +225,6 @@ struct MacTaskInspectorView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .conditionalAnimation(MotionTokens.snappy, value: showsPlanningPicker)
-            .conditionalAnimation(MotionTokens.snappy, value: store.plannedDate)
-            .conditionalAnimation(MotionTokens.snappy, value: store.dueDate)
 
             if showsPlanningPicker {
                 DatePicker(
@@ -246,6 +241,12 @@ struct MacTaskInspectorView: View {
         } header: {
             Text(String(localized: "Planning"))
         }
+        // #1051 S4: planning rows (picker, due date) join/leave with snappy —
+        // the gates wrap the Section (the View-typed parent of the
+        // conditional rows), not a sibling HStack.
+        .conditionalAnimation(MotionTokens.snappy, value: showsPlanningPicker)
+        .conditionalAnimation(MotionTokens.snappy, value: store.plannedDate)
+        .conditionalAnimation(MotionTokens.snappy, value: store.dueDate)
     }
 
     private var dueDateRow: some View {

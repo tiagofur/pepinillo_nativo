@@ -151,10 +151,11 @@ struct MacStatisticsView: View {
                     .contentTransition(.numericText())
                 Text(store.period.displayName)
                     .font(.callout)
-                    // #1051 S7: the big figure rolls on period change.
-                    .conditionalAnimation(MotionTokens.smooth, value: store.period)
                     .foregroundStyle(.secondary)
             }
+            // #1051 S7: the shared transaction — the big figure's
+            // numericText rides it on period change.
+            .conditionalAnimation(MotionTokens.smooth, value: store.period)
 
             HStack(spacing: 16) {
                 Label {
@@ -198,26 +199,27 @@ struct MacStatisticsView: View {
 
     /// Foreground apps captured during focus sessions (opt-in sampler). The
     /// card stays hidden until the sampler has written at least one rollup.
-    @ViewBuilder
     private var topActivityCard: some View {
-        if !topActivity.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Top activity")
-                    .font(.headline)
-                HStack(spacing: 16) {
-                    ForEach(topActivity, id: \.bundleID) { app in
-                        topActivityIcon(app)
+        // #1051 S7: gates OUTSIDE the conditional — a modifier that enters
+        // with the branch cannot animate its own insertion.
+        Group {
+            if !topActivity.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Top activity")
+                        .font(.headline)
+                    HStack(spacing: 16) {
+                        ForEach(topActivity, id: \.bundleID) { app in
+                            topActivityIcon(app)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .pepinilloMatteCard()
+                .conditionalTransition(.opacity)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .pepinilloMatteCard()
-            .conditionalTransition(.opacity)
-            // #1051 S7: the fade executes — this supplies the transaction
-            // when the first rollup lands.
-            .conditionalAnimation(MotionTokens.smooth, value: topActivity.isEmpty)
         }
+        .conditionalAnimation(MotionTokens.smooth, value: topActivity.isEmpty)
     }
 
     private func topActivityIcon(_ app: AppActivitySummary) -> some View {
