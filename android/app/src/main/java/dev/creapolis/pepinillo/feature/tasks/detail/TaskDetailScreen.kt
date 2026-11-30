@@ -215,9 +215,11 @@ fun TaskDetailScreen(
                         .size(48.dp)
                         .clickable(
                             onClick = {
-                                // Fire the task-complete haptic before toggling so it fires even
-                                // when toggling back to incomplete (consistent tactile feedback).
-                                PepinilloHaptics.onTaskComplete(haptic, uiState.vibrationEnabled)
+                                // #1065 S5 (mirrors iOS #1039 S2): completing celebrates;
+                                // unchecking must not fire a success haptic.
+                                if (!task.isCompleted) {
+                                    PepinilloHaptics.onTaskComplete(haptic, uiState.vibrationEnabled)
+                                }
                                 viewModel.toggleCompletion()
                             }
                         ),

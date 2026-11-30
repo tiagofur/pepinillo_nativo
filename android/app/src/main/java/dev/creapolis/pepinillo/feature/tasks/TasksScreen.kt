@@ -64,6 +64,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -82,6 +84,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import dev.creapolis.pepinillo.feature.tasks.detail.TaskDetailScreen
 import dev.creapolis.pepinillo.feature.tasks.detail.TaskDetailViewModel
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.feature.tasks.components.TaskItem
 import dev.creapolis.pepinillo.ui.components.LocalSnackbarController
@@ -113,6 +116,8 @@ fun TasksScreen(
     useBottomSheet: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val haptic = LocalHapticFeedback.current // #1065 S5: completion haptics
+
     val filteredTasks = uiState.filteredTasks
     val quickAddFocusRequester = remember { FocusRequester() }
     var selectedTaskId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -295,6 +300,9 @@ fun TasksScreen(
                                         true
                                     }
                                     SwipeToDismissBoxValue.StartToEnd -> {
+                                        // #1065 S5: the complete swipe celebrates with the same
+                                        // success haptic as the checkbox tap.
+                                        PepinilloHaptics.onTaskComplete(haptic, uiState.vibrationEnabled)
                                         viewModel.toggleTaskCompletion(task.id)
                                         // Don't dismiss — keep the row visible (now toggled to completed).
                                         false
@@ -337,7 +345,13 @@ fun TasksScreen(
                         TaskItem(
                             task = task,
                             subtaskProgress = uiState.subtaskProgressMap[task.id],
-                            onToggleCompletion = { viewModel.toggleTaskCompletion(task.id) },
+                            onToggleCompletion = {
+                                // #1065 S5: success haptic on completing; unchecking stays silent.
+                                if (!task.isCompleted) {
+                                    PepinilloHaptics.onTaskComplete(haptic, uiState.vibrationEnabled)
+                                }
+                                viewModel.toggleTaskCompletion(task.id)
+                            },
                             onClick = {
                                 // In two-pane mode the detail is rendered by the parent
                                 // TasksAdaptiveLayout, so forward the selection up (#493).

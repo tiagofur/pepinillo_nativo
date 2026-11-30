@@ -3,6 +3,8 @@ package dev.creapolis.pepinillo.feature.tasks
 import android.content.Context
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
@@ -40,6 +42,7 @@ class TasksViewModelTest {
     private val taskRepository: TaskRepository = mockk(relaxed = true)
     private val featureGate: FeatureGate = mockk(relaxed = true)
     private val focusEngine: FocusEngine = mockk(relaxed = true)
+    private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
 
     private val tasksFlow = MutableStateFlow(emptyList<Task>())
@@ -50,12 +53,14 @@ class TasksViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { featureGate.subscriptionState } returns MutableStateFlow(SubscriptionState())
+        every { userPreferencesRepository.preferences } returns flowOf(UserPreferences())
         coEvery { taskRepository.getAllTasks() } returns tasksFlow
 
         viewModel = TasksViewModel(
             taskRepository = taskRepository,
             featureGate = featureGate,
             focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
             context = context,
         )
     }
