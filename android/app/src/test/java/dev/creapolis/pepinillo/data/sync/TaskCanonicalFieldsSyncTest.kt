@@ -245,10 +245,12 @@ class TaskCanonicalFieldsSyncTest {
         assertEquals("server plan must land in Room (PR-D decode)", expected, mergedSlot.captured.plannedDate)
     }
 
-    // #991 r1: plannedDate is local-only until PR-D puts it on the wire —
-    // the full-row pull must not wipe it (the S8 recurrence writer depends on it).
+    // Issue #1023: the plan travels on the wire (#991 PR-D), so a server null is
+    // «Quitar fecha» on another device. The #991 r1 guard that kept the local
+    // plan whenever the server sent none would resurrect the date on the next
+    // push; protecting plans from clients that omit the key is the server's job.
     @Test
-    fun `pull merge preserves local plannedDate until it travels on the wire`() = runTest {
+    fun `pull merge clears the local plannedDate when the server sends null`() = runTest {
         val friday = 1_795_113_600_000L
         val local = TaskEntity(
             id = "task-3", title = "Local", createdAt = 1000L, updatedAt = 1000L,
@@ -276,7 +278,7 @@ class TaskCanonicalFieldsSyncTest {
 
         val mergedSlot = slot<TaskEntity>()
         coVerify { taskDao.updateTask(capture(mergedSlot)) }
-        assertEquals("local plan must survive the pull (#991 r1)", friday, mergedSlot.captured.plannedDate)
+        assertNull("a server null must clear the local plan (#1023)", mergedSlot.captured.plannedDate)
     }
 
     // S5: a stale server pin (server newer, says false) clears the local pin —

@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -525,7 +526,9 @@ class SyncEngineTest {
         val upsertSlot = slot<List<TaskEntity>>()
         coEvery { taskDao.upsertAll(capture(upsertSlot)) } returns Unit
 
-        // The server echoes the uploaded row; its DTO cannot carry plannedDate yet.
+        // The server echoes the uploaded row carrying the plan it stored. With
+        // #1023, its explicit null is the authoritative plan — the converge
+        // applies it instead of re-attaching the local one.
         coEvery { apiClient.initialUpload(any()) } returns NetworkResult.Success(
             dev.creapolis.pepinillo.core.network.InitialUploadResponse(
                 tasks = listOf(
@@ -542,7 +545,7 @@ class SyncEngineTest {
         assertTrue(result is InitialUploadResult.Success)
 
         assertTrue("the converge upsert must run", upsertSlot.isCaptured)
-        assertEquals("converge must re-attach the local plan (#991 r2)", friday, upsertSlot.captured.first().plannedDate)
+        assertNull("converge must apply the server plan, null included (#1023)", upsertSlot.captured.first().plannedDate)
     }
 
     // -----------------------------------------------------------------------
