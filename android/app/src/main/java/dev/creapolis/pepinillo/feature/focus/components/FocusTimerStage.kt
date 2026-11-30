@@ -1,6 +1,12 @@
 package dev.creapolis.pepinillo.feature.focus.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.creapolis.pepinillo.ui.theme.MotionScheme
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +72,9 @@ fun FocusTimerStage(
     modeIcon: ImageVector,
     displayTime: String,
     sessionActive: Boolean,
+    counterContentKey: (String) -> Any,
+    showMidpoint: Boolean,
+    reduceMotion: Boolean,
     showPips: Boolean,
     completedSessions: Int,
     sessionsBeforeLongBreak: Int,
@@ -73,10 +84,20 @@ fun FocusTimerStage(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        // Issue #1066 (S6): on tablet-class widths the ring scales with the width
+        // (capped at 480dp, iPad parity) and the digits follow at ~22% of the
+        // diameter; compact widths keep the fixed phone sizing untouched.
+        BoxWithConstraints {
+            val stageSize: Dp = if (maxWidth >= 600.dp) {
+                minOf(maxWidth * 0.62f, 480.dp)
+            } else {
+                timerSize
+            }
+            val digitSp = (stageSize.value * 0.22f).coerceIn(56f, 128f)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(timerSize)
+                .size(stageSize)
                 .scale(ringScale)
                 .clearAndSetSemantics {
                     contentDescription = timerContentDescription
@@ -86,7 +107,7 @@ fun FocusTimerStage(
             // Ambient Radial Glow
             Box(
                 modifier = Modifier
-                    .size(timerSize)
+                    .size(stageSize)
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
@@ -104,7 +125,7 @@ fun FocusTimerStage(
                 // (Tiago's call: softer, lower-contrast; cross-platform parity).
                 trackColor = animatedAccentColor.copy(alpha = 0.18f),
                 strokeWidth = if (sessionActive) 13.dp else 11.dp,
-                modifier = Modifier.size(timerSize),
+                modifier = Modifier.size(stageSize),
                 isRunning = isRunning,
                 showDashedOverlay = showDashedOverlay,
                 morphProgress = morphProgress,
@@ -122,10 +143,11 @@ fun FocusTimerStage(
                 AnimatedCounter(
                     // #505: read the 4Hz displayTime so the digits stay in lockstep with the ring.
                     text = displayTime,
-                    // Hero timer numeral tokens (see Type.kt) — 62sp while a session is
-                    // active, 56sp idle (super-review P2d: no more inline font sizes).
-                    style = if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle,
+                    // Hero digits scale with the ring on tablet widths (#1066 S6).
+                    style = (if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle)
+                        .copy(fontSize = digitSp.sp),
                     color = MaterialTheme.colorScheme.onSurface,
+                    contentKey = counterContentKey,
                 )
                 AnimatedVisibility(visible = showPips) {
                     CycleProgressPips(
@@ -136,22 +158,32 @@ fun FocusTimerStage(
                 }
             }
         }
+        } // BoxWithConstraints (S6 proportional sizing)
 
-        Text(
-            text = phaseLabel.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp,
-            // Secondary parity with iOS (#789-followup): the phase label is a
-            // quiet caption — the ring is the only element in mode color.
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 14.dp),
-        )
+        // Issue #1066 (S2): the phase label crossfades instead of swapping dry;
+        // "Remove animations" collapses it to an instant swap.
+        val labelFade = if (reduceMotion) 0 else MotionScheme.DURATION_FADE
+        AnimatedContent(
+            targetState = phaseLabel,
+            transitionSpec = { fadeIn(tween(labelFade)) togetherWith fadeOut(tween(labelFade)) },
+            label = "phaseLabel",
+        ) { label ->
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp,
+                // Secondary parity with iOS (#789-followup): the phase label is a
+                // quiet caption — the ring is the only element in mode color.
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+        }
 
         AnimatedVisibility(
             visible = breakSuggested,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE)),
+            exit = fadeOut(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE_FAST)),
         ) {
             Text(
                 text = stringResource(R.string.break_suggestion_text),
@@ -167,12 +199,34 @@ fun FocusTimerStage(
             )
         }
 
+        // Issue #1066 (S3): the midpoint banner — raised by the ViewModel on the
+        // 4Hz crossing and retracted after >= 3s, immune to the 1Hz sampling.
+        AnimatedVisibility(
+            visible = showMidpoint,
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE)),
+            exit = fadeOut(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE_FAST)),
+        ) {
+            Text(
+                text = stringResource(R.string.halfway_text),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+
         // Distinguish "Waiting for next phase" from "Paused": surface a confirmation
         // banner so the user knows the previous phase finished and a tap starts the next one.
         AnimatedVisibility(
             visible = isWaitingForNext && !breakSuggested,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE)),
+            exit = fadeOut(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE_FAST)),
         ) {
             Text(
                 text = stringResource(R.string.msg_focus_complete_text),

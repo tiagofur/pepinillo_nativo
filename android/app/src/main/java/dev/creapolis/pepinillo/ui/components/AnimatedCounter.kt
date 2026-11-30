@@ -22,6 +22,11 @@ import androidx.compose.ui.text.TextStyle
  *
  * Issue #1065 (S4): the 150 ms fade is the [MotionScheme.DURATION_COUNTER_FADE]
  * token (was inline) and snaps to an instant swap under "Remove animations".
+ *
+ * Issue #1066 (S1): [contentKey] scopes the roll — when the keys of the old and
+ * new text match (e.g. only the seconds of a timer changed) the swap is
+ * instant; a key change (minute, phase) rolls. Defaults to rolling on every
+ * change, preserving the dashboard behaviour.
  */
 @Composable
 fun AnimatedCounter(
@@ -30,13 +35,21 @@ fun AnimatedCounter(
     style: TextStyle = MaterialTheme.typography.titleLarge,
     color: Color = MaterialTheme.colorScheme.onSurface,
     fontWeight: FontWeight? = null,
+    contentKey: ((String) -> Any)? = null,
 ) {
     // Fade-only, deliberately subtle (#776 Batch B feedback): a timer must
     // never demand attention — the user is focusing. No slide, ~150 ms.
     val fadeDuration = if (isReduceMotionEnabled()) 0 else MotionScheme.DURATION_COUNTER_FADE
     AnimatedContent(
         targetState = text,
-        transitionSpec = { fadeIn(tween(fadeDuration)) togetherWith fadeOut(tween(fadeDuration)) },
+        transitionSpec = {
+            val instant = contentKey?.invoke(initialState) == contentKey?.invoke(targetState)
+            if (instant) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                fadeIn(tween(fadeDuration)) togetherWith fadeOut(tween(fadeDuration))
+            }
+        },
         label = "counter",
         modifier = modifier,
     ) { value ->

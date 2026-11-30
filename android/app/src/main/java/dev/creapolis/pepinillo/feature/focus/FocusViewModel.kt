@@ -140,6 +140,12 @@ class FocusViewModel @Inject constructor(
     private val inAppReviewManager: InAppReviewManager,
 ) : ViewModel() {
 
+    /** #1066 S3: the halfway banner stays visible at least this long. */
+    private companion object {
+        const val MIDPOINT_VISIBLE_MS = 4_000L
+        const val HALFWAY_FRACTION = 0.5f
+    }
+
     private val _requestInAppReview = MutableStateFlow(false)
     val requestInAppReview: StateFlow<Boolean> = _requestInAppReview.asStateFlow()
 
@@ -151,6 +157,29 @@ class FocusViewModel @Inject constructor(
     /** Streak value to celebrate as a new record, or null. Cleared on journal dismiss. */
     private val _streakRecordCelebration = MutableStateFlow<Int?>(null)
     val streakRecordCelebration: StateFlow<Int?> = _streakRecordCelebration.asStateFlow()
+
+    // Issue #1066 (S3/S4): phase-life signals detected on the 4Hz engine projection,
+    // NOT on the 1Hz uiState sampling — the halfway banner must appear the moment
+    // the midpoint crosses (not up to a second late) and the bloom must fire for
+    // every phase completion regardless of the sampling window.
+    private val _bloomTick = MutableStateFlow(0)
+    /** Increments on every phase completion (auto-advance or skip; never on stop). */
+    val bloomTick: StateFlow<Int> = _bloomTick.asStateFlow()
+
+    private val _showMidpointMessage = MutableStateFlow(false)
+    /** "Halfway there" banner: raised on the midpoint crossing, retracted after [MIDPOINT_VISIBLE_MS]. */
+    val showMidpointMessage: StateFlow<Boolean> = _showMidpointMessage.asStateFlow()
+
+    private var midpointRetractionJob: kotlinx.coroutines.Job? = null
+
+    private fun showMidpointThenRetract() {
+        midpointRetractionJob?.cancel()
+        _showMidpointMessage.value = true
+        midpointRetractionJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(MIDPOINT_VISIBLE_MS)
+            _showMidpointMessage.value = false
+        }
+    }
 
     // Milestone celebration pending display (#776 Batch D — first session /
     // streak day / session count / personal best; one at a time).
@@ -184,6 +213,36 @@ class FocusViewModel @Inject constructor(
     private val entryStatus: TimerStatus = entryEngineSnapshot.status
 
     init {
+        // #1066 S3/S4: midpoint crossing + phase-completion bloom, detected on the
+        // 4Hz engine state (progress/phase changes land here 4x per second).
+        viewModelScope.launch {
+            var prevPhase: FocusPhase? = null
+            var prevMode: FocusMode? = null
+            var prevStatus: TimerStatus? = null
+            var prevProgress = 1f
+            focusEngine.state.collect { st ->
+                // S4 bloom: phase changed while the engine stays alive (Idle = stop → silent).
+                if (prevPhase != null && prevMode == st.mode &&
+                    st.phase != prevPhase && st.status != TimerStatus.Idle
+                ) {
+                    _bloomTick.value = _bloomTick.value + 1
+                    midpointRetractionJob?.cancel()
+                    _showMidpointMessage.value = false
+                }
+                // S3 halfway: countdown running, same phase, progress crossing 0.5 downward.
+                if (st.status == TimerStatus.Running && st.totalMillis > 0L &&
+                    st.phase == prevPhase && prevMode == st.mode &&
+                    prevStatus == TimerStatus.Running &&
+                    prevProgress > HALFWAY_FRACTION && st.progress <= HALFWAY_FRACTION
+                ) {
+                    showMidpointThenRetract()
+                }
+                prevPhase = st.phase
+                prevMode = st.mode
+                prevStatus = st.status
+                prevProgress = st.progress
+            }
+        }
         // Load default mode from preferences on first launch
         viewModelScope.launch {
             val prefs = prefsRepo.preferences.first()

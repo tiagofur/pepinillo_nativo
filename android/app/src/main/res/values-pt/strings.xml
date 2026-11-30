@@ -35,6 +35,7 @@
     <string name="phase_long_break">Descanso Longo</string>
     <string name="phase_flowing">Fluindo...</string>
     <string name="phase_timing">Cronometrando...</string>
+    <string name="halfway_text">Metade do caminho! Continue assim.</string>
     <string name="phase_focus_numbered">Foco %1$d</string>
 
     <!-- Timer Suggestion -->

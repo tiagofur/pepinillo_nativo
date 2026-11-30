@@ -139,8 +139,15 @@ fun FocusScreen(
     // New streak-record celebration value, or null when there is nothing to celebrate (#729).
     val streakRecordCelebration by viewModel.streakRecordCelebration.collectAsState()
     val milestoneCelebration by viewModel.milestoneCelebration.collectAsState()
+    // Issue #1066 (S3/S4): midpoint banner + phase-completion bloom, detected on
+    // the 4Hz engine projection.
+    val bloomTick by viewModel.bloomTick.collectAsState()
+    val showMidpoint by viewModel.showMidpointMessage.collectAsState()
     val modeColors = uiState.selectedMode.colorScheme(uiState.currentPhase)
     val haptic = LocalHapticFeedback.current
+
+    // Reduce motion flag (S7 of #1066): gates the punch/bloom effects below.
+    val reduceMotion = isReduceMotionEnabled()
 
     // Spring scale on mode change
     var ringScaleTarget by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
@@ -150,18 +157,23 @@ fun FocusScreen(
         label = "ringScale",
     )
     LaunchedEffect(uiState.selectedMode) {
-        ringScaleTarget = 0.92f
-        delay(80)
-        ringScaleTarget = 1.0f
+        // #1066 S7: under "Remove animations" the punch is skipped entirely.
+        if (!reduceMotion) {
+            ringScaleTarget = 0.92f
+            delay(80)
+            ringScaleTarget = 1.0f
+        }
         // Soft confirmation pulse on focus-mode change. The phase-completion vibration is
         // handled centrally by FeedbackManager via FocusEngine, so it is NOT fired here.
         PepinilloHaptics.onModeChange(haptic, uiState.vibrationEnabled)
     }
 
-    // Phase-completion celebration: when a Pomodoro completes (completedSessions bumps),
-    // fire a punch-out ring scale to mark the moment. Previously the ring silently swapped phase.
-    LaunchedEffect(uiState.completedSessions, uiState.selectedMode) {
-        if (uiState.completedSessions > 0 && uiState.selectedMode == FocusMode.Pomodoro) {
+    // #1066 S4: the ring blooms on EVERY phase completion (work → break, break →
+    // work, any mode) via the engine-detected event tick — not just Pomodoro
+    // completions counted in completedSessions — and never re-fires on re-entry
+    // (the tick only changes on a new completion). Reduce motion skips it.
+    LaunchedEffect(bloomTick) {
+        if (bloomTick > 0 && !reduceMotion) {
             ringScaleTarget = 1.08f
             delay(120)
             ringScaleTarget = 1.0f
@@ -169,7 +181,6 @@ fun FocusScreen(
     }
 
     // Breathing scale for emoji when running — disabled when reduce-motion is on (#401).
-    val reduceMotion = isReduceMotionEnabled()
     val breatheScale by if (uiState.isRunning && !reduceMotion) {
         val infiniteTransition = rememberInfiniteTransition(label = "breathe")
         infiniteTransition.animateFloat(
@@ -384,6 +395,10 @@ fun FocusScreen(
                 modeIcon = uiState.selectedMode.icon,
                 displayTime = ringState.displayTime,
                 sessionActive = sessionActive,
+                // #1066 S1: only a minute/phase change rolls the digits — seconds swap dry.
+                counterContentKey = { text -> "$phaseLabel|${text.substringBefore(':')}" },
+                showMidpoint = showMidpoint,
+                reduceMotion = reduceMotion,
                 showPips = uiState.selectedMode == FocusMode.Pomodoro && sessionActive,
                 completedSessions = uiState.completedSessions,
                 sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
@@ -395,15 +410,26 @@ fun FocusScreen(
 
             Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))
 
+            // #1066 S5: idle → live controls enter as one coordinated group (fade + rise),
+            // instead of the stop button popping in beside a static start pill.
+            val controlsFade = if (reduceMotion) 0 else MotionScheme.DURATION_FADE
+            AnimatedContent(
+                targetState = sessionActive,
+                transitionSpec = {
+                    fadeIn(tween(controlsFade)) togetherWith fadeOut(tween(controlsFade))
+                },
+                label = "controls",
+            ) { active ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (sessionActive) {
+                horizontalArrangement = if (active) {
                     Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
                 } else {
                     Arrangement.Center
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val sessionActive = active
                 if (sessionActive) {
                     CircleControlButton(
                         onClick = {
@@ -524,6 +550,7 @@ fun FocusScreen(
                     }
                 }
             }
+            } // AnimatedContent (S5 coordinated controls)
 
             Spacer(modifier = Modifier.height(16.dp))
 
