@@ -737,10 +737,10 @@ public final class SwiftDataPersistenceService {
             // clear them. Strictly newer means another device really edited.
             if serverUpdatedAt > local.updatedAt {
                 local.scheduledForToday = serverTask.scheduledForToday ?? false
-                // Issue #991 PR-D (juez r1): server null (old-cohort push) must
-                // not wipe the local plan — same fallback as Android/web.
+                // Issue #1023: server truth wins, null included — a null plan is
+                // «Quitar fecha» on another device. Plans are protected from
+                // uploads that omit the key on the server, not here.
                 local.plannedDate = serverTask.plannedDate.flatMap(ISO8601DateFormatter().date(from:))
-                    ?? local.plannedDate
                 local.sortOrder = serverTask.sortOrder ?? 0
             }
             local.serverId = serverTask.id
