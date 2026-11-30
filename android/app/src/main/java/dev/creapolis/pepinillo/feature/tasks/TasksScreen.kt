@@ -57,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +65,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -292,6 +292,11 @@ fun TasksScreen(
                         key = { _, task -> task.id },
                     ) { _, task ->
                         // Swipe EndToStart = delete, StartToEnd = complete (standard task-app gestures).
+                        // Review r1 (P1): confirmValueChange is captured once per row — read the
+                        // LIVE task/preference through rememberUpdatedState so the success haptic
+                        // can't fire on a stale snapshot (e.g. un-completing on the Completed tab).
+                        val currentTask by rememberUpdatedState(task)
+                        val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 when (value) {
@@ -300,10 +305,12 @@ fun TasksScreen(
                                         true
                                     }
                                     SwipeToDismissBoxValue.StartToEnd -> {
-                                        // #1065 S5: the complete swipe celebrates with the same
-                                        // success haptic as the checkbox tap.
-                                        PepinilloHaptics.onTaskComplete(haptic, uiState.vibrationEnabled)
-                                        viewModel.toggleTaskCompletion(task.id)
+                                        // #1065 S5: only completing celebrates; un-completing
+                                        // (Completed tab) stays silent, same as the checkbox.
+                                        if (!currentTask.isCompleted) {
+                                            PepinilloHaptics.onTaskComplete(haptic, currentVibrationEnabled)
+                                        }
+                                        viewModel.toggleTaskCompletion(currentTask.id)
                                         // Don't dismiss — keep the row visible (now toggled to completed).
                                         false
                                     }

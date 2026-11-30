@@ -62,6 +62,10 @@ class PepinilloApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        // Issue #1065 (S2): one process-wide observer for the system "Remove
+        // animations" flag — ThemeController owns it, call sites just collect.
+        ThemeController.registerReduceMotionObserver(applicationContext)
+
         // Initialize RevenueCat
         Purchases.configure(PurchasesConfiguration.Builder(this, BuildConfig.REVENUECAT_API_KEY).build())
 

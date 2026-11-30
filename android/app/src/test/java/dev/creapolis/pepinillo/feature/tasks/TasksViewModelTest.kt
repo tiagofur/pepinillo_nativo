@@ -20,9 +20,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -68,6 +71,28 @@ class TasksViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    // Issue #1065 S5 (review r1 P2): the master vibration preference must reach
+    // TasksUiState so the screen can gate its completion haptics.
+    @Test
+    fun `vibration preference propagates to the ui state`() = runTest {
+        every { userPreferencesRepository.preferences } returns flowOf(UserPreferences(vibrationEnabled = false))
+        every { taskRepository.getSubtaskProgressMap() } returns flowOf(emptyMap())
+        viewModel = TasksViewModel(
+            taskRepository = taskRepository,
+            featureGate = featureGate,
+            focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
+            context = context,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { }
+        }
+        // runCurrent, NOT advanceUntilIdle: collecting the ui state activates the
+        // per-minute ticker, and advancing virtual time would reschedule it forever.
+        runCurrent()
+        assertTrue("vibrationEnabled=false must reach the ui state", viewModel.uiState.value.vibrationEnabled == false)
     }
 
     // ── Undo window timing ──

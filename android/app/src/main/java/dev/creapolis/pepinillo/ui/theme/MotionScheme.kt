@@ -100,7 +100,7 @@ object MotionScheme {
 
     // ───────── Self-gating composable helpers (#1065 S3) ─────────
     //
-    // The parameterized factories below stay the single source of values; these
+    // The parameterized factories above stay the single source of values; these
     // wrappers read the cached system "Remove animations" flag so call sites
     // stop passing `reduceMotion = false` by default. Composable-only: they
     // cannot be used inside transitionSpec lambdas — hoist the flag there.
