@@ -120,19 +120,20 @@ Novidades na 1.3.0
 - **Fix IME #1021 omitido a propósito**: niche (composición CJK) — no gasta
   bullets.
 - **Live Activities Mac en el archive (decisión Tiago 30-nov)**:
-  `MAC_LIVE_ACTIVITIES` ahora vive en TODAS las configs (Release/Staging
-  incluidas) — el archive 1.3.0 se compila con **Xcode 27.3 beta** (ASC
-  acepta builds beta-SDK desde el 3-nov; ventana pre-release abierta) y
-  lleva la Live Activity de menú bar + regiones Dynamic Island para las
-  MacBook touch. **Runtime-gated**: se activa cuando el usuario corra macOS
-  27.3+ (en 27.2 queda dormida). Sigue SIN claim público en las notas
-  (el runtime 27.3 aún no es final — prometerlo sería una promesa que el
-  usuario no puede usar hoy). Se activará sola cuando Apple publique 27.3.
-- **Archivos Mac desde 1.3.0 SOLO con Xcode-beta** (27.3): el estable ya no
-  compila ninguna config Mac (ActivityKit `@available(macOS 27.3, *)`).
-  Fallback si Apple devolviera el binario beta: revertir el flag de
-  Release/Staging en project.yml y re-archivar con 27.2 estable — misma
-  versión, sin Live Activities (la 1.2.4 ya publicada es la red segura).
+  `MAC_LIVE_ACTIVITIES` vive en **Debug y Release** (app + widget); Staging
+  queda SIN flag a propósito — el gate `macos-build` del CI compila Staging
+  con SDK estable y ahí ActivityKit macOS no existe. El archive 1.3.0 se
+  compila con **Xcode 27.3 beta** (ASC acepta builds beta-SDK desde el
+  3-nov; ventana pre-release abierta) y lleva la Live Activity de menú bar +
+  regiones Dynamic Island para las MacBook touch. **Runtime-gated**: se
+  activa cuando el usuario corra macOS 27.3+ (en 27.2 queda dormida). Sigue
+  SIN claim público en las notas (el runtime 27.3 aún no es final).
+  Se activará sola cuando Apple publique 27.3.
+- **Compilación Mac desde 1.3.0**: Debug y Release (archives) SOLO con
+  Xcode-beta; **Staging sigue compilando con estable** (gate CI intacto).
+  Fallback si Apple devolviera el binario beta: revertir el flag de Release
+  en project.yml y re-archivar con 27.2 estable — misma versión, sin Live
+  Activities (la 1.2.4 ya publicada es la red segura).
 - **Versión 1.3.0 (11)**: minor bump decidido por funciones nuevas + hito de
   motion (1.2.5 subvendería la tanda). Build 11 = siguiente tras Mac
   1.2.4(10). Si iOS aún tiene 1.2.3 en revisión: cancelar y enviar 1.3.0.
