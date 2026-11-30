@@ -29,9 +29,9 @@ push a `main` si toca `backend/**`.
 cd android && ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest
 cd android && ./gradlew :app:assembleDebug :wear:assembleDebug
 ```
-CI: `.github/workflows/android-test.yml` ejecuta **subconjunto focalizado**
-(`data.repository.*`, sync mappers, dashboard, `core.auth.*`, `core.billing.*`,
-`domain.timer.*`); `SyncEngineTest` excluido hasta #281/#282 (timeout GHA).
+CI: `.github/workflows/android-test.yml` ejecuta la **suite unitaria completa**
+de `:app` y `:wear` y `assembleDebug` de ambos módulos, en tres jobs en
+paralelo (#1063). `make test-android assemble-android` corre lo mismo en local.
 Instrumentados Room: `./gradlew :app:connectedDebugAndroidTest`
 (`MigrationTest.kt`).
 
@@ -121,7 +121,7 @@ Las tablas de casos compartidas de `contracts/fixtures/` son fuente de verdad de
 | `secret-scan.yml` | PRs y push a `main` | `check_secrets.py` sobre árbol y rango de commits |
 | `test.yml` | PR/push `backend/**` | build + `go test -race` contra Postgres/Redis |
 | `deploy.yml` | push `main` tocando `backend/**` | test + SCP + rebuild `api` + healthcheck en VPS |
-| `android-test.yml` | PR/push `android/**`, `contracts/fixtures/**` | subconjunto de unit tests |
+| `android-test.yml` | PR/push `android/**`, `contracts/fixtures/**` | suite unitaria completa de `:app` y `:wear` + `assembleDebug` de ambos (#1063) |
 | `ios-test.yml` | PR/push `ios/**`, `contracts/fixtures/**` | subconjunto `-only-testing:` en simulador iOS + caché DerivedData (cadena watch incluida) **y job `macos-build`**: compila `PepinilloMac Staging` en el runner `xcode-27` (#1020) |
 | `web-test.yml` | PR/push `web/**`, `contracts/fixtures/**` | `pnpm test` + `pnpm check` + `pnpm build` antes del merge (#1020). El build forma parte de la compuerta porque `pnpm check` no detecta un import faltante en un componente (#948) |
 | `windows-build.yml` | PR/push `windows/**` | Core tests + builds x64/ARM64 (plataforma en pausa; se mantiene por si se reanuda) |
