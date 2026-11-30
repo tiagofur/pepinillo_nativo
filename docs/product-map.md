@@ -13,7 +13,7 @@
 | **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, v1.1.0 build 5) | SwiftData `SchemaV6` (`PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
 | **watchOS** | Activa, companion completo (timer/tasks/dashboard) | Compartida con iOS vía `WatchConnectivityClient` (ticks 1 Hz) | scheme `Pepinillo Dev` (embed watch) |
 | **macOS (`PepinilloMac`)** | Activa, App Store (menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV6` compartido; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
-| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`, v3.1.0 build 29) | Room v14 (7 entidades, `schemas/` 8–14) | `./gradlew :app:assembleDebug` |
+| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; `main` lleva v3.1.0 build 31, aún sin publicar — #1074) | Room v15 (7 entidades, `schemas/` 8–15) | `./gradlew :app:assembleDebug` |
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
 | **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000015`) | `go test ./...`, `deploy.yml` |
 | **Web (`web/`)** | **SHIPPED + PARIDAD MAC** (epic #809 cerrado + issue #871: PWA `app.pepinillo.app` + landing `pepinillo.app`; design system idéntico a PepinilloMac — tokens AppTheme.classic, sidebar Reminders con filtros de Plan, toolbars por panel, ring de Foco con malla ambiente y PhaseColors, menús contextuales, Panel = Mac Today; móvil con gramática Mac táctil) | IndexedDB (`idb`) | `pnpm test` / `make test-web` |
@@ -69,7 +69,7 @@
   (regla pura `StreakRecordCelebration`, latch anti-repetición, banner
   fallback, haptic "award") y **resumen semanal notificado** (domingo 18:00,
   WorkManager en cascada, dedup 6 días, deep-link al Dashboard). Políticas
-  Play vigentes: targetSdk 36 + Billing Library 8.3.0 (vía RevenueCat 10.15.1).
+  Play vigentes: targetSdk 36 + Billing Library 8.3.0 (vía RevenueCat 10.30.1).
   Paridad iOS pendiente: **#732–#735** (`status:new`).
 
 ### Sincronización y cuentas
@@ -109,8 +109,9 @@
 ## Deuda y gaps conocidos (verificar en Issues antes de actuar)
 
 - `PepinilloMac` no cablea `syncModeClient.reconcile` (solo `.local` hoy).
-- `SyncEngineTest` Android excluido en CI hasta #281/#282; suite completa
-  excede timeout de GHA.
+- CI Android ejecuta la suite unitaria completa de `:app` y `:wear` y
+  `assembleDebug` de ambos módulos (#1063); los tests instrumentados de Room
+  (`MigrationTest`) siguen corriendo solo en local.
 - Test iOS en cuarentena: `spotlightTaskDeepLinkOpensTaskDetail`
   (`@Test(.disabled())`, TCA 1.26, issue #634).
 - CI iOS ejecuta solo subconjuntos `-only-testing:` (fast/full); no toda la

@@ -9,15 +9,18 @@ Mapa rápido para agentes que tocan `android/**`. Arquitectura completa:
 
 - Módulos: `:app` (phone/tablet/foldable — `applicationId
   dev.creapolis.pepinillo`, `compileSdk 37`, `minSdk 29`, `targetSdk 36`,
-  `versionName 3.1.0`, `versionCode 29`) y `:wear` (Wear OS — `minSdk 26`,
-  `targetSdk 36`, `versionCode 10029`).
+  `versionName 3.1.0`, `versionCode 31`) y `:wear` (Wear OS — `minSdk 26`,
+  `targetSdk 36`, `versionCode 10031`).
 - Catálogo de versiones: `gradle/libs.versions.toml` (AGP, Kotlin, Compose BOM,
   Hilt, Room, Ktor, RevenueCat, Wear Compose/Tiles, Glance, WorkManager,
   Play Review). Gradle 9.6.1, toolchain JVM 21, target JVM 17.
-- `google-services.json` y firma release (`key.properties` + `pepinillo.jks`)
-  son locales/gitignoreados; los plugins Firebase se aplican condicionalmente.
-- Room: version 14, `exportSchema = true` (schemas en `app/schemas/`),
-  migraciones `MIGRATION_1_2..MIGRATION_13_14` — toda nueva migración añade
+- `android/app/google-services.json` es un **dummy trackeado** (`project_id` falso):
+  nunca lo sobrescribas con credenciales reales ni commitees una versión real.
+  `local.properties` y la firma de release (`key.properties` + `pepinillo.jks`) son
+  locales y los ignora `android/.gitignore` (#1064); los plugins Firebase se
+  aplican condicionalmente.
+- Room: version 15, `exportSchema = true` (schemas en `app/schemas/`),
+  migraciones `MIGRATION_1_2..MIGRATION_14_15` — toda nueva migración añade
   schema JSON exportado.
 
 ## Arquitectura `:app`

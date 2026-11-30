@@ -1,0 +1,10 @@
+# Local machine configuration and release signing — never commit
+# (SECURITY.md names local.properties; the signing files follow the same rule).
+local.properties
+key.properties
+*.jks
+
+# Gradle / Kotlin build output.
+.gradle/
+build/
+.kotlin/

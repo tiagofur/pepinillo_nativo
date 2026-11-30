@@ -16,10 +16,10 @@ Contexto Limpio**.
 | **iOS / iPadOS** | Swift 6, The Composable Architecture (TCA), SwiftUI, SwiftData SchemaV6 | Activa |
 | **watchOS** | Swift 6, TCA, SwiftUI (companion con Tiles/Complications equivalentes) | Activa |
 | **macOS (`PepinilloMac`)** | Swift 6, SwiftUI + AppKit (NSStatusItem, Notch panel, Quick Capture) | Activa |
-| **Android / Wear OS** | Kotlin, Jetpack Compose, Hilt, Room v14, Glance, Tiles | Activa |
+| **Android / Wear OS** | Kotlin, Jetpack Compose, Hilt, Room v15, Glance, Tiles | Activa |
 | **Backend** | Go 1.24 (Fiber v2 + GORM), PostgreSQL 16, Redis 7, sidecar Python `ml_service` | Activa |
 | **Windows Desktop** | C# / WinUI 3 / Windows App SDK | Experimento en pausa |
-| **Web Companion** | Svelte 5 + SvelteKit 2 + IndexedDB (`idb`) | Experimento en pausa |
+| **Web (`web/`)** | Svelte 5 + SvelteKit 2 + IndexedDB (`idb`) | Activa (PWA + landing, epic #809) |
 
 - **Fuente de verdad de producto**: [`docs/prd-v2.md`](docs/prd-v2.md) y
   [`docs/product-map.md`](docs/product-map.md) (qué existe hoy).
