@@ -43,6 +43,7 @@
     <string name="phase_long_break">Long Break</string>
     <string name="phase_flowing">Flowing...</string>
     <string name="phase_timing">Timing...</string>
+    <string name="halfway_text">Halfway there! Keep going.</string>
     <string name="phase_focus_numbered">Focus %1$d</string>
 
     <!-- Timer Suggestion -->

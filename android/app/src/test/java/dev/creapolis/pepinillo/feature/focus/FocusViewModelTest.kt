@@ -758,4 +758,70 @@ class FocusViewModelTest {
         assertTrue(viewModel.ringState.value.isRunning)
         assertEquals(engine.state.value.mode, viewModel.uiState.value.selectedMode)
     }
+    // ── Issue #1066 S3: "Halfway there" — show on midpoint crossing, self-retract ≥3s ──
+
+    @Test
+    fun `midpoint message shows on crossing and self retracts`() = runTest {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 1, autoStartBreaks = false)
+        engine.start()
+        testScope.runCurrent()
+        assertFalse(viewModel.showMidpointMessage.value)
+
+        // 1-minute pomodoro: the midpoint (progress 0.5 remaining) crosses at 30s.
+        testScope.advanceTimeBy(31_000)
+        testScope.runCurrent()
+        assertTrue(viewModel.showMidpointMessage.value)
+
+        // Visible ≥3s: the retraction fires after the 4s window.
+        testScope.advanceTimeBy(4_500)
+        testScope.runCurrent()
+        assertFalse(viewModel.showMidpointMessage.value)
+    }
+
+    // ── Issue #1066 S4: bloom fires on EVERY phase completion, never on stop ──
+
+    @Test
+    fun `bloom fires on every phase completion and stays silent on stop`() = runTest {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 1, shortBreakMinutes = 1, autoStartBreaks = true)
+        assertEquals(0, viewModel.bloomTick.value)
+        // uiState is WhileSubscribed — without an active collector it never leaves
+        // its initial default and the phase assertion below would read stale.
+        collectUiState()
+        engine.start()
+        testScope.runCurrent()
+
+        // Work completes (1 min) and auto-start moves into the break. 62s (not
+        // 61s): advanceTimeBy does not run tasks scheduled exactly at the mark,
+        // so the 1Hz uiState sample at 61.0s would be skipped and read stale.
+        testScope.advanceTimeBy(62_000)
+        testScope.runCurrent()
+        assertEquals("work completion blooms exactly once", 1, viewModel.bloomTick.value)
+        assertEquals(FocusPhase.ShortBreak, viewModel.uiState.value.currentPhase)
+
+        // Break completes and auto-start returns to work.
+        testScope.advanceTimeBy(62_000)
+        testScope.runCurrent()
+        assertEquals("break completion blooms exactly once more", 2, viewModel.bloomTick.value)
+
+        // Stopping is not a completion: no bloom.
+        val before = viewModel.bloomTick.value
+        viewModel.onStopClick()
+        testScope.runCurrent()
+        assertEquals(before, viewModel.bloomTick.value)
+    }
+
+    // ── Issue #1066 S4 (review r1): the WaitingForNext completion path blooms too ──
+
+    @Test
+    fun `bloom fires on the waiting-for-next completion path`() = runTest {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 1, autoStartBreaks = false)
+        collectUiState()
+        engine.start()
+        testScope.runCurrent()
+        testScope.advanceTimeBy(62_000)
+        testScope.runCurrent()
+        assertEquals(1, viewModel.bloomTick.value)
+        assertEquals(TimerStatus.WaitingForNext, engine.state.value.status)
+    }
+
 }
