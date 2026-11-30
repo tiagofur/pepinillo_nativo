@@ -271,7 +271,8 @@ struct MacPlanView: View {
                     doneCell(current)
                         // 36 pt-wide touch target; height stays row-limited
                         // (30 pt) so table density is untouched (guide R2).
-                        .frame(width: TouchTargets.macMinimum, minHeight: 30)
+                        .frame(width: TouchTargets.macMinimum)
+                        .frame(minHeight: 30)
                 }
             }
             .width(44)
@@ -376,7 +377,8 @@ struct MacPlanView: View {
                 // #1051 S1: the check swap animates (was inert without a
                 // covering transaction — audit round Mac content).
                 .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
-                .frame(width: TouchTargets.macMinimum, minHeight: 30)
+                .frame(width: TouchTargets.macMinimum)
+                        .frame(minHeight: 30)
                 .contentShape(Rectangle())
                 .accessibilityHidden(true)
         }
