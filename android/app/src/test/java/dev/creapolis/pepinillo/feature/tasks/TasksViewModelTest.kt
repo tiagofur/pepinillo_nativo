@@ -3,6 +3,8 @@ package dev.creapolis.pepinillo.feature.tasks
 import android.content.Context
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
@@ -18,9 +20,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -40,6 +45,7 @@ class TasksViewModelTest {
     private val taskRepository: TaskRepository = mockk(relaxed = true)
     private val featureGate: FeatureGate = mockk(relaxed = true)
     private val focusEngine: FocusEngine = mockk(relaxed = true)
+    private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
 
     private val tasksFlow = MutableStateFlow(emptyList<Task>())
@@ -50,12 +56,14 @@ class TasksViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { featureGate.subscriptionState } returns MutableStateFlow(SubscriptionState())
+        every { userPreferencesRepository.preferences } returns flowOf(UserPreferences())
         coEvery { taskRepository.getAllTasks() } returns tasksFlow
 
         viewModel = TasksViewModel(
             taskRepository = taskRepository,
             featureGate = featureGate,
             focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
             context = context,
         )
     }
@@ -63,6 +71,28 @@ class TasksViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    // Issue #1065 S5 (review r1 P2): the master vibration preference must reach
+    // TasksUiState so the screen can gate its completion haptics.
+    @Test
+    fun `vibration preference propagates to the ui state`() = runTest {
+        every { userPreferencesRepository.preferences } returns flowOf(UserPreferences(vibrationEnabled = false))
+        every { taskRepository.getSubtaskProgressMap() } returns flowOf(emptyMap())
+        viewModel = TasksViewModel(
+            taskRepository = taskRepository,
+            featureGate = featureGate,
+            focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
+            context = context,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { }
+        }
+        // runCurrent, NOT advanceUntilIdle: collecting the ui state activates the
+        // per-minute ticker, and advancing virtual time would reschedule it forever.
+        runCurrent()
+        assertTrue("vibrationEnabled=false must reach the ui state", viewModel.uiState.value.vibrationEnabled == false)
     }
 
     // ── Undo window timing ──

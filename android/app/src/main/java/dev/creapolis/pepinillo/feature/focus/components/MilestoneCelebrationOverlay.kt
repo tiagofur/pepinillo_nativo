@@ -1,8 +1,8 @@
 package dev.creapolis.pepinillo.feature.focus.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import dev.creapolis.pepinillo.ui.theme.MotionScheme
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,13 +40,13 @@ fun MilestoneCelebrationOverlay(
     onDismiss: () -> Unit,
 ) {
     val pop = remember { Animatable(0.6f) }
+    // Issue #1065 (S4): the inline spring duplicated effectsSpring and ignored
+    // "Remove animations" — the tokenized spec snaps under the accessibility flag.
+    val reduceMotion = isReduceMotionEnabled()
     LaunchedEffect(milestone) {
         pop.animateTo(
             targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium,
-            ),
+            animationSpec = MotionScheme.effectsSpring(reduceMotion = reduceMotion),
         )
     }
 

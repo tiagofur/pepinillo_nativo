@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.runtime.Composable
 import dev.creapolis.pepinillo.navigation.NavigationTransitions
 
 /**
@@ -94,8 +95,25 @@ object MotionScheme {
     /** Infinite: shimmer translate (was 1400ms). */
     const val DURATION_SHIMMER = 1400
 
-    /** Infinite: timer ring pulse (was 1800ms). */
-    const val DURATION_RING_PULSE = 1800
+    /** Counter crossfade (AnimatedCounter; was an inline 150ms, #1065 S4). */
+    const val DURATION_COUNTER_FADE = 150
+
+    // ───────── Self-gating composable helpers (#1065 S3) ─────────
+    //
+    // The parameterized factories above stay the single source of values; these
+    // wrappers read the cached system "Remove animations" flag so call sites
+    // stop passing `reduceMotion = false` by default. Composable-only: they
+    // cannot be used inside transitionSpec lambdas — hoist the flag there.
+
+    /** [standardSpring] that reads the system Reduce-motion flag itself. */
+    @Composable
+    fun <T> standardSpringAware(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+        standardSpring(reduceMotion = isReduceMotionEnabled())
+
+    /** [effectsSpring] that reads the system Reduce-motion flag itself. */
+    @Composable
+    fun <T> effectsSpringAware(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+        effectsSpring(reduceMotion = isReduceMotionEnabled())
 
     // ───────── Transition specs ─────────
 

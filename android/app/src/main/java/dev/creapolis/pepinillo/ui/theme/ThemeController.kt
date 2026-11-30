@@ -1,12 +1,15 @@
 package dev.creapolis.pepinillo.ui.theme
 
+import android.content.ContentResolver
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +26,38 @@ enum class ThemeMode(val label: String) {
  * preventing a theme flash on cold start for users with non-default prefs.
  */
 object ThemeController {
+    private val _reduceMotion = MutableStateFlow(false)
+
+    /**
+     * Issue #1065 (S2, review r1): the system "Remove animations" flag lives here
+     * as app-scoped state — ONE ContentObserver for the whole process, registered
+     * once from [dev.creapolis.pepinillo.PepinilloApplication] — instead of one
+     * observer per composable call site (which multiplied on every list row).
+     */
+    val reduceMotion: StateFlow<Boolean> = _reduceMotion.asStateFlow()
+    private var reduceMotionObserverRegistered = false
+
+    /** Register the process-wide observer. Idempotent; safe on previews/tests
+     *  without a full ContentResolver (the last read stands). */
+    fun registerReduceMotionObserver(context: Context) {
+        if (reduceMotionObserverRegistered) return
+        reduceMotionObserverRegistered = true
+        _reduceMotion.value = readReduceMotionSetting(context.contentResolver)
+        try {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                /* notifyForDescendants = */ false,
+                object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) {
+                        _reduceMotion.value = readReduceMotionSetting(context.contentResolver)
+                    }
+                },
+            )
+        } catch (_: Exception) {
+            // No live resolver (preview/test context): the one-shot read stands.
+        }
+    }
+
     private val _themeMode = MutableStateFlow(ThemeMode.System)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
@@ -86,20 +121,19 @@ fun isAppInDarkTheme(): Boolean {
 
 /**
  * Whether the user has enabled "Remove animations" / "Reduce motion" in system accessibility
- * settings. When true, infinite animations (breathe, shimmer, ring pulse) should fall back to
+ * settings. When true, infinite animations (breathe, shimmer) should fall back to
  * static visuals, and bouncy springs should use non-bouncy specs (#401).
+ *
+ * Issue #1065 (S2): backed by [ThemeController.reduceMotion] — one process-wide
+ * ContentObserver (registered by the Application), so call sites never multiply
+ * observers and every reader recomposes the moment the user flips the toggle.
  */
 @Composable
-fun isReduceMotionEnabled(): Boolean {
-    val context = LocalContext.current
-    return try {
-        val scale = Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        )
-        scale == 0f
-    } catch (_: Exception) {
-        false
-    }
+fun isReduceMotionEnabled(): Boolean =
+    ThemeController.reduceMotion.collectAsState().value
+
+private fun readReduceMotionSetting(resolver: ContentResolver): Boolean = try {
+    Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+} catch (_: Exception) {
+    false
 }

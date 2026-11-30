@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.billing.FeatureGate
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
@@ -60,6 +61,9 @@ data class TasksUiState(
     val energyFilter: EnergyLevel? = null,
     val isLoading: Boolean = true,
     val isPro: Boolean = false,
+    /** Master vibration switch (#1065 S5): gates the completion haptics fired
+     *  from this screen's list (tap + swipe). */
+    val vibrationEnabled: Boolean = true,
     /** Pre-computed filtered+sorted list. Memoized in the VM combine so it recalculates
      *  only when tasks/filter/sort/energy change — not on every recomposition. */
     val filteredTasks: List<Task> = emptyList(),
@@ -162,6 +166,7 @@ class TasksViewModel @Inject constructor(
     private val taskRepository: TaskRepository,
     private val featureGate: FeatureGate,
     private val focusEngine: FocusEngine,
+    private val userPreferencesRepository: UserPreferencesRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -205,13 +210,20 @@ class TasksViewModel @Inject constructor(
 
     private val filterWithTicker = combine(_selectedFilter, minuteTicker) { filter, _ -> filter }
 
+    /** Pro + vibration flags ride together so the uiState combine stays within
+     *  the five-flow overload (#1065 S5). */
+    private val screenFlags = combine(
+        featureGate.subscriptionState,
+        userPreferencesRepository.preferences,
+    ) { sub, prefs -> Pair(sub.hasLocalPremium, prefs.vibrationEnabled) }
+
     val uiState: StateFlow<TasksUiState> = combine(
         tasksWithSubtasks,
         filterWithTicker,
         _selectedSort,
         _energyFilter,
-        featureGate.subscriptionState,
-    ) { (tasks, subtaskProgressMap), filter, sort, energy, subState ->
+        screenFlags,
+    ) { (tasks, subtaskProgressMap), filter, sort, energy, (isPro, vibrationEnabled) ->
         val base = TasksUiState(
             tasks = tasks,
             subtaskProgressMap = subtaskProgressMap,
@@ -219,7 +231,8 @@ class TasksViewModel @Inject constructor(
             selectedSort = sort,
             energyFilter = energy,
             isLoading = false,
-            isPro = subState.hasLocalPremium,
+            isPro = isPro,
+            vibrationEnabled = vibrationEnabled,
         )
         base.copy(filteredTasks = base.computeFilteredTasks())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TasksUiState())
