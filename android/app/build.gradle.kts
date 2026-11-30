@@ -223,11 +223,23 @@ dependencies {
 
     implementation(libs.com.google.android.material.material)
 
+    // Consistent resolution pins every configuration to one version: the app
+    // runtime only sees concurrent-futures 1.1.0 through legacy ancestors, but
+    // the androidTest deps (test:core/espresso/junit via the Compose BOM)
+    // request 1.2.0. Declaring it here lifts the whole project to 1.2.0
+    // (#1025 — the instrumented build failed on the mismatch).
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
     testImplementation(libs.ktor.client.mock)
+    // The BOM must constrain androidTest too: without it the version-less
+    // catalog entries (ui-test-junit4) resolve to an empty version and the
+    // instrumented build fails (#1025 — hidden because CI runs no androidTest).
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
