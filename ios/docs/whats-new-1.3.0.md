@@ -17,7 +17,7 @@ Novedades en 1.3.0
 
 • Planificar para…: escribe "mañana" o "el viernes" al crear una tarea y Pepinillo la agenda por ti
 • Huecos de calendario: conecta tu calendario y Pepinillo encuentra tus franjas libres para enfocar
-• Energía a tu favor: marca cómo estás y tu Plan se ordena por la energía que tienes hoy
+• Energía a tu favor: Pepinillo sugiere por dónde empezar hoy y ordena tu Plan según tu energía
 • La app completa ahora fluye: transiciones suaves al cambiar de pestaña o de fase, celebraciones al completar y banners animados
 • Corregido: el widget de Tareas se quedaba vacío — ahora muestra tus tareas al instante
 • Corregido: abrir la app desde una notificación ya no la interrumpe
@@ -30,7 +30,7 @@ What's new in 1.3.0
 
 • Plan for later: type "tomorrow" or "on Friday" while creating a task and Pepinillo schedules it for you
 • Calendar gaps: connect your calendar and Pepinillo finds your free slots to focus
-• Energy on your side: log how you feel and your Plan sorts around the energy you have today
+• Energy on your side: Pepinillo suggests where to start today and sorts your Plan around your energy
 • The whole app now flows: smooth transitions between tabs and phases, celebrations on completion, animated banners
 • Fixed: the Tasks widget could go empty — it now shows your tasks right away
 • Fixed: opening the app from a notification no longer interrupts it
@@ -43,7 +43,7 @@ Novidades na 1.3.0
 
 • Planejar para depois: digite "amanhã" ou "na sexta" ao criar uma tarefa e o Pepinillo agenda pra você
 • Lacunas do calendário: conecte seu calendário e o Pepinillo encontra seus horários livres para focar
-• Energia a seu favor: registre como está e seu Plano se organiza pela energia que você tem hoje
+• Energia a seu favor: o Pepinillo sugere por onde começar hoje e organiza seu Plano pela sua energia
 • O app inteiro agora flui: transições suaves entre abas e fases, celebrações ao concluir e banners animados
 • Corrigido: o widget de Tarefas podia ficar vazio — agora mostra suas tarefas na hora
 • Corrigido: abrir o app por uma notificação não o interrompe mais
@@ -60,7 +60,7 @@ Novedades en 1.3.0
 • Planificar para…: escribe "mañana" o "el viernes" al crear una tarea y Pepinillo la agenda por ti
 • Huecos de calendario: conecta tu calendario y encuentra tus franjas libres para enfocar
 • ⌘K abre el selector de tareas; ⌘↩ la enlaza y arranca el foco al instante
-• Energía a tu favor: marca cómo estás y tu Plan se ordena por la energía que tienes hoy
+• Energía a tu favor: Pepinillo sugiere por dónde empezar hoy y ordena tu Plan según tu energía
 • Toda la interfaz ahora fluye: pestañas y fases con transición suave, celebraciones al completar y cifras que ruedan en Estadísticas
 • Detalles con vida: la píldora de la muesca aparece y se disuelve con fade, y la Captura Rápida (⌃⌥T) entra en escena cada vez que la abres
 • Sincronización más fiel: fechas planificadas, orden del día y completado viajan bien entre tu Mac, iPhone y iPad
@@ -74,7 +74,7 @@ What's new in 1.3.0
 • Plan for later: type "tomorrow" or "on Friday" while creating a task and Pepinillo schedules it for you
 • Calendar gaps: connect your calendar and find your free slots to focus
 • ⌘K opens the task picker; ⌘↩ links it and starts your focus instantly
-• Energy on your side: log how you feel and your Plan sorts around the energy you have today
+• Energy on your side: Pepinillo suggests where to start today and sorts your Plan around your energy
 • The whole interface now flows: tabs and phases transition smoothly, celebrations on completion, rolling figures in Statistics
 • Living details: the notch pill fades in and out, and Quick Capture (⌃⌥T) makes an entrance every time you open it
 • Truer sync: planned dates, today's order and completions travel correctly across your Mac, iPhone and iPad
@@ -88,7 +88,7 @@ Novidades na 1.3.0
 • Planejar para depois: digite "amanhã" ou "na sexta" ao criar uma tarefa e o Pepinillo agenda pra você
 • Lacunas do calendário: conecte seu calendário e encontre seus horários livres para focar
 • ⌘K abre o seletor de tarefas; ⌘↩ a vincula e inicia o foco na hora
-• Energia a seu favor: registre como está e seu Plano se organiza pela energia que você tem hoje
+• Energia a seu favor: o Pepinillo sugere por onde começar hoje e organiza seu Plano pela sua energia
 • Toda a interface agora flui: abas e fases com transição suave, celebrações ao concluir e números que rolam nas Estatísticas
 • Detalhes vivos: a pílula do notch aparece e some com fade, e a Captura Rápida (⌃⌥T) entra em cena toda vez que você abre
 • Sincronização mais fiel: datas planejadas, ordem do dia e conclusões viajam corretamente entre seu Mac, iPhone e iPad
@@ -119,8 +119,20 @@ Novidades na 1.3.0
   verificado, no se claima.
 - **Fix IME #1021 omitido a propósito**: niche (composición CJK) — no gasta
   bullets.
-- **Live Activities Mac sigue SIN mencionarse**: Debug-only
-  (`MAC_LIVE_ACTIVITIES`) hasta que 27.3 sea final.
+- **Live Activities Mac en el archive (decisión Tiago 30-nov)**:
+  `MAC_LIVE_ACTIVITIES` ahora vive en TODAS las configs (Release/Staging
+  incluidas) — el archive 1.3.0 se compila con **Xcode 27.3 beta** (ASC
+  acepta builds beta-SDK desde el 3-nov; ventana pre-release abierta) y
+  lleva la Live Activity de menú bar + regiones Dynamic Island para las
+  MacBook touch. **Runtime-gated**: se activa cuando el usuario corra macOS
+  27.3+ (en 27.2 queda dormida). Sigue SIN claim público en las notas
+  (el runtime 27.3 aún no es final — prometerlo sería una promesa que el
+  usuario no puede usar hoy). Se activará sola cuando Apple publique 27.3.
+- **Archivos Mac desde 1.3.0 SOLO con Xcode-beta** (27.3): el estable ya no
+  compila ninguna config Mac (ActivityKit `@available(macOS 27.3, *)`).
+  Fallback si Apple devolviera el binario beta: revertir el flag de
+  Release/Staging en project.yml y re-archivar con 27.2 estable — misma
+  versión, sin Live Activities (la 1.2.4 ya publicada es la red segura).
 - **Versión 1.3.0 (11)**: minor bump decidido por funciones nuevas + hito de
   motion (1.2.5 subvendería la tanda). Build 11 = siguiente tras Mac
   1.2.4(10). Si iOS aún tiene 1.2.3 en revisión: cancelar y enviar 1.3.0.

@@ -287,14 +287,21 @@ targets:
         Debug:
           CODE_SIGN_ENTITLEMENTS: Mac/PepinilloMacDebug.entitlements
           ENABLE_HARDENED_RUNTIME: "NO"
-          # ActivityKit on macOS needs the 27.3 SDK (issue #746) — the Live
-          # Activity port compiles in Debug only; Staging/Release archives
-          # keep building with the stable SDK until 27.3 goes final.
+          # ActivityKit on macOS needs the 27.3 SDK (issue #746) — since
+          # 1.3.0 every config carries MAC_LIVE_ACTIVITIES, so ALL Mac builds
+          # (Debug/Staging/Release) require Xcode-beta until 27.3 goes final.
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
         Staging:
           CODE_SIGN_ENTITLEMENTS: Mac/PepinilloMac.entitlements
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
         Release:
           CODE_SIGN_ENTITLEMENTS: Mac/PepinilloMac.entitlements
+          # Live Activities ship in every config since 1.3.0 (Tiago, 30-nov):
+          # the 27.3-beta archive carries the menu-bar Live Activity + Dynamic
+          # Island regions, runtime-gated to macOS 27.3+. Mac archives now
+          # REQUIRE Xcode-beta until 27.3 goes final (stable SDK still lacks
+          # ActivityKit for macOS — issue #746).
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
 
   PepinilloWidgetExtension:
     type: app-extension
@@ -439,8 +446,12 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
         Staging:
           CODE_SIGN_ENTITLEMENTS: PepinilloWidget/PepinilloWidget.entitlements
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
         Release:
           CODE_SIGN_ENTITLEMENTS: PepinilloWidget/PepinilloWidget.entitlements
+          # Same policy as the app target: Live Activities in every config
+          # since 1.3.0 (see the PepinilloMac Release comment).
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_LIVE_ACTIVITIES"
 
   PepinilloWatch:
     type: application
