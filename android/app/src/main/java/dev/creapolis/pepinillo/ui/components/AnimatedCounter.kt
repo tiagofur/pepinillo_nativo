@@ -43,7 +43,9 @@ fun AnimatedCounter(
     AnimatedContent(
         targetState = text,
         transitionSpec = {
-            val instant = contentKey?.invoke(initialState) == contentKey?.invoke(targetState)
+            // null contentKey = roll on every change (dashboard contract); a key
+            // only snaps the seconds-dry swaps of its own caller.
+            val instant = contentKey?.let { it(initialState) == it(targetState) } ?: false
             if (instant) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {

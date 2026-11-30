@@ -795,19 +795,33 @@ class FocusViewModelTest {
         // so the 1Hz uiState sample at 61.0s would be skipped and read stale.
         testScope.advanceTimeBy(62_000)
         testScope.runCurrent()
-        assertTrue("work completion must bloom", viewModel.bloomTick.value >= 1)
+        assertEquals("work completion blooms exactly once", 1, viewModel.bloomTick.value)
         assertEquals(FocusPhase.ShortBreak, viewModel.uiState.value.currentPhase)
 
         // Break completes and auto-start returns to work.
         testScope.advanceTimeBy(62_000)
         testScope.runCurrent()
-        assertTrue("break completion must bloom too", viewModel.bloomTick.value >= 2)
+        assertEquals("break completion blooms exactly once more", 2, viewModel.bloomTick.value)
 
         // Stopping is not a completion: no bloom.
         val before = viewModel.bloomTick.value
         viewModel.onStopClick()
         testScope.runCurrent()
         assertEquals(before, viewModel.bloomTick.value)
+    }
+
+    // ── Issue #1066 S4 (review r1): the WaitingForNext completion path blooms too ──
+
+    @Test
+    fun `bloom fires on the waiting-for-next completion path`() = runTest {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 1, autoStartBreaks = false)
+        collectUiState()
+        engine.start()
+        testScope.runCurrent()
+        testScope.advanceTimeBy(62_000)
+        testScope.runCurrent()
+        assertEquals(1, viewModel.bloomTick.value)
+        assertEquals(TimerStatus.WaitingForNext, engine.state.value.status)
     }
 
 }

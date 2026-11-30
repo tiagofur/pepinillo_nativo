@@ -69,6 +69,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -172,12 +173,18 @@ fun FocusScreen(
     // work, any mode) via the engine-detected event tick — not just Pomodoro
     // completions counted in completedSessions — and never re-fires on re-entry
     // (the tick only changes on a new completion). Reduce motion skips it.
-    LaunchedEffect(bloomTick) {
-        if (bloomTick > 0 && !reduceMotion) {
+    // Review r1: only a NEW completion punches — on re-entry (rotation, tab
+    // return) the current tick is adopted silently, so the bloom never replays.
+    val consumedBloomTick by rememberUpdatedState(bloomTick)
+    var lastBloomPunch by remember { androidx.compose.runtime.mutableIntStateOf(Int.MAX_VALUE) }
+    LaunchedEffect(Unit) { lastBloomPunch = bloomTick }
+    LaunchedEffect(consumedBloomTick) {
+        if (consumedBloomTick > lastBloomPunch && !reduceMotion) {
             ringScaleTarget = 1.08f
             delay(120)
             ringScaleTarget = 1.0f
         }
+        lastBloomPunch = consumedBloomTick
     }
 
     // Breathing scale for emoji when running — disabled when reduce-motion is on (#401).
@@ -387,7 +394,6 @@ fun FocusScreen(
                 timerContentDescription = timerContentDescription,
                 animatedAccentColor = animatedAccentColor,
                 animatedProgress = animatedProgress,
-                strokeWidth = if (sessionActive) 13.dp else 11.dp,
                 isRunning = uiState.isRunning,
                 showDashedOverlay = !uiState.isRunning && uiState.selectedMode.defaultTotalSeconds == null,
                 morphProgress = morphProgress,
@@ -406,6 +412,19 @@ fun FocusScreen(
                 breakSuggested = uiState.breakSuggested,
                 isWaitingForNext = uiState.isWaitingForNext,
                 modifier = Modifier.padding(top = 0.dp),
+            )
+
+            CompactFocusChip(
+                text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Link,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                onClick = { viewModel.onTaskLinkClick() },
+                modifier = Modifier.padding(top = 8.dp),
             )
 
             Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))

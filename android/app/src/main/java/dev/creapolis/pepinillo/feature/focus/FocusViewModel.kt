@@ -221,6 +221,11 @@ class FocusViewModel @Inject constructor(
             var prevStatus: TimerStatus? = null
             var prevProgress = 1f
             focusEngine.state.collect { st ->
+                // Stop is a real event: retract the halfway banner immediately (review r1).
+                if (st.status == TimerStatus.Idle) {
+                    midpointRetractionJob?.cancel()
+                    _showMidpointMessage.value = false
+                }
                 // S4 bloom: phase changed while the engine stays alive (Idle = stop → silent).
                 if (prevPhase != null && prevMode == st.mode &&
                     st.phase != prevPhase && st.status != TimerStatus.Idle
@@ -229,10 +234,12 @@ class FocusViewModel @Inject constructor(
                     midpointRetractionJob?.cancel()
                     _showMidpointMessage.value = false
                 }
-                // S3 halfway: countdown running, same phase, progress crossing 0.5 downward.
+                // S3 halfway: countdown crossing 0.5 downward while live. Running→Running
+                // covers the steady tick; Paused→Running covers a pause/resume straddling
+                // the midpoint (the resumed sample jumps past the crossing) — review r1.
                 if (st.status == TimerStatus.Running && st.totalMillis > 0L &&
                     st.phase == prevPhase && prevMode == st.mode &&
-                    prevStatus == TimerStatus.Running &&
+                    (prevStatus == TimerStatus.Running || prevStatus == TimerStatus.Paused) &&
                     prevProgress > HALFWAY_FRACTION && st.progress <= HALFWAY_FRACTION
                 ) {
                     showMidpointThenRetract()

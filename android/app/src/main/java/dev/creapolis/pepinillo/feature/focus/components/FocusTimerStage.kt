@@ -64,7 +64,6 @@ fun FocusTimerStage(
     timerContentDescription: String,
     animatedAccentColor: Color,
     animatedProgress: Float,
-    strokeWidth: Dp,
     isRunning: Boolean,
     showDashedOverlay: Boolean,
     morphProgress: Float,
@@ -84,12 +83,17 @@ fun FocusTimerStage(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        // Issue #1066 (S6): on tablet-class widths the ring scales with the width
-        // (capped at 480dp, iPad parity) and the digits follow at ~22% of the
-        // diameter; compact widths keep the fixed phone sizing untouched.
+        // Issue #1066 (S6): on tablet-class min-dimension the ring scales with
+        // the available size (capped at 480dp, iPad parity) and the digits follow
+        // at ~22% of the diameter; compact widths (incl. phone landscape, whose
+        // min dimension stays small) keep the fixed phone sizing + tokens.
+        // Review r1: the digit/font override applies ONLY to the proportional
+        // branch — the phone keeps the 56sp/62sp Hero tokens untouched.
         BoxWithConstraints {
-            val stageSize: Dp = if (maxWidth >= 600.dp) {
-                minOf(maxWidth * 0.62f, 480.dp)
+            val basis = minOf(maxWidth, maxHeight)
+            val useProportional = basis >= 480.dp
+            val stageSize: Dp = if (useProportional) {
+                minOf(basis * 0.62f, 480.dp)
             } else {
                 timerSize
             }
@@ -124,7 +128,13 @@ fun FocusTimerStage(
                 // Track tinted with the mode color at 0.18 — identical to the iOS track
                 // (Tiago's call: softer, lower-contrast; cross-platform parity).
                 trackColor = animatedAccentColor.copy(alpha = 0.18f),
-                strokeWidth = if (sessionActive) 13.dp else 11.dp,
+                // Stroke scales with the proportional ring (floor 13dp) so the
+                // big ring doesn't read thin next to the scaled digits (r1).
+                strokeWidth = if (useProportional) {
+                    (13.dp * (stageSize.value / 292f)).coerceAtLeast(13.dp)
+                } else {
+                    if (sessionActive) 13.dp else 11.dp
+                },
                 modifier = Modifier.size(stageSize),
                 isRunning = isRunning,
                 showDashedOverlay = showDashedOverlay,
@@ -143,9 +153,14 @@ fun FocusTimerStage(
                 AnimatedCounter(
                     // #505: read the 4Hz displayTime so the digits stay in lockstep with the ring.
                     text = displayTime,
-                    // Hero digits scale with the ring on tablet widths (#1066 S6).
-                    style = (if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle)
-                        .copy(fontSize = digitSp.sp),
+                    // Hero digits scale with the ring ONLY in the proportional
+                    // (tablet) branch — compact keeps the 56sp/62sp tokens (#1066 r1).
+                    style = if (useProportional) {
+                        (if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle)
+                            .copy(fontSize = digitSp.sp)
+                    } else {
+                        if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle
+                    },
                     color = MaterialTheme.colorScheme.onSurface,
                     contentKey = counterContentKey,
                 )
