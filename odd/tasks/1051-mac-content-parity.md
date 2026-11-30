@@ -34,3 +34,9 @@ Topología: **Delegated Direct** · Único escritor: implementador · Rama: `fea
 ## Log
 
 - 2026-11-29 — Creado tras merge de M2 (#1053, main `fb776658`).
+- 2026-11-29 — T1 (`d5f8db78`): S1 celebración en `.today` vía `celebrating:` + checks animados; S2 banners undo con move+opacity y gates de presencia; S3 tabla conditionalAnimation sobre IDs + composer crossfade; S9 `height: 30` → `minHeight: 30`.
+- 2026-11-29 — T2+T3 (`176b63bb`): S4 inspector (check animado, subtareas symbolEffect, planning gates); S5 cabecera Hoy con gates; S6 Hoy KPIs numericText + chart gate + crossfades; S7 Stats numericText + topActivity Group; S8 Settings/Account crossfades.
+- 2026-11-29 — Correcciones mecánicas (`b1a408df` firma frame, `d68eee75` gates a parents View-typed, `a7d32af7` subtasks tras cierre de Section).
+- 2026-11-29 — Ronda de revisión interna detecta P1: (a) summaryHeader con HStack cerrado prematuro y `foregroundStyle` huérfano; (b) planning Section sin `header:` tras mover gates. Reparado en `9d2ef23c`: gate de periodo en el HStack compartido (numericText de la cifra grande viaja en la transacción), header Planning restaurado, gates tras cierre completo de Section.
+- 2026-11-29 — Gate Mac: `PepinilloMac Dev` Debug EXIT=0 (sin errores; warnings pre-existentes de M2 ya en main).
+- 2026-11-29 — Suite iOS (`Pepinillo Dev`, iPhone 18 Pro): 1097 passed / 2 failed — fallos = `analyticsPaywallRequestedShowsPaywall` + `settingsThemeChangeForFreeUserShowsPaywall`, pre-existentes en main (residuo #1042, sin relación con este diff; archivos no compilados en target iOS).
