@@ -1,11 +1,19 @@
 package dev.creapolis.pepinillo.ui.theme
 
+import android.content.ContentResolver
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,20 +94,37 @@ fun isAppInDarkTheme(): Boolean {
 
 /**
  * Whether the user has enabled "Remove animations" / "Reduce motion" in system accessibility
- * settings. When true, infinite animations (breathe, shimmer, ring pulse) should fall back to
+ * settings. When true, infinite animations (breathe, shimmer) should fall back to
  * static visuals, and bouncy springs should use non-bouncy specs (#401).
+ *
+ * Issue #1065 (S2): the flag is state-backed with a ContentObserver on the setting's URI, so
+ * the value is read once per change instead of on every recomposition; every caller recomposes
+ * the moment the user flips the accessibility toggle.
  */
 @Composable
 fun isReduceMotionEnabled(): Boolean {
     val context = LocalContext.current
-    return try {
-        val scale = Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
+    var reduceMotion by remember { mutableStateOf(readReduceMotionSetting(context.contentResolver)) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduceMotion = readReduceMotionSetting(context.contentResolver)
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            /* notifyForDescendants = */ false,
+            observer,
         )
-        scale == 0f
-    } catch (_: Exception) {
-        false
+        onDispose {
+            context.contentResolver.unregisterContentObserver(observer)
+        }
     }
+    return reduceMotion
+}
+
+private fun readReduceMotionSetting(resolver: ContentResolver): Boolean = try {
+    Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+} catch (_: Exception) {
+    false
 }
