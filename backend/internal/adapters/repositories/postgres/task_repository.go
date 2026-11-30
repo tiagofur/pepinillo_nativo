@@ -162,6 +162,7 @@ func (r *TaskRepository) Upsert(ctx context.Context, task *domain.Task) error {
 			if existing.UserID != task.UserID {
 				return gorm.ErrRecordNotFound
 			}
+			task.PlannedDate = domain.PlannedDateToStore(*task, existing)
 		} else if task.SyncID != "" {
 			// A4: idempotent retry — a create retried with the same client
 			// SyncID resolves to the existing row instead of inserting a
@@ -173,6 +174,7 @@ func (r *TaskRepository) Upsert(ctx context.Context, task *domain.Task) error {
 			}
 			if err == nil {
 				task.ID = existing.ID
+				task.PlannedDate = domain.PlannedDateToStore(*task, existing)
 			}
 		}
 		if err := tx.Save(task).Error; err != nil {
@@ -260,6 +262,9 @@ func (r *TaskRepository) upsertSyncItem(tx *gorm.DB, userID string, incoming dom
 			// Preserve the server-side tracking mode when the client omits it.
 			incoming.TrackingMode = existing.TrackingMode
 		}
+		// Issue #1023: a client that predates #991 omits plannedDate. Keep the
+		// stored plan; only a sent key (null included) rewrites it.
+		incoming.PlannedDate = domain.PlannedDateToStore(incoming, existing)
 	} else {
 		// Lookup missed: do NOT trust the client-supplied ID; force INSERT.
 		incoming.ID = 0

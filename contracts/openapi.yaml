@@ -3165,7 +3165,13 @@ components:
             "postponed" (S6), future plans list under Upcoming. Clients encode
             it with the same day-stable per-platform convention they use for
             dueDate (noon-local on web, local start-of-day on Apple/Android);
-            reads compare calendar days, not instants.
+            reads compare calendar days, not instants. Absent and null mean
+            different things (issue #1023): a client that knows the field
+            sends the key on every task write, and null means the user removed
+            the plan. Only clients that predate #991 omit the key, and an
+            omitted key never erases the plan already stored on the server
+            row. Downloads apply the server value as is, null included
+            (shared table: contracts/fixtures/planned-date-clear-cases-1023.json).
         sortOrder:
           type: integer
           description: Manual plan order (drag order), stable per task (issue #989).
