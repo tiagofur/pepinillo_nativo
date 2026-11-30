@@ -81,6 +81,9 @@ struct MacTaskInspectorView: View {
                     .font(.title3)
                     .foregroundStyle(store.isCompleted ? Color.green : Color.secondary)
                     .contentTransition(.symbolEffect(.replace))
+                    // #1051 S4: the check swap animates (was inert without a
+                    // covering transaction).
+                    .conditionalAnimation(MotionTokens.snappy, value: store.isCompleted)
                     .macTouchTarget()
             }
             .buttonStyle(.plain)
@@ -238,6 +241,12 @@ struct MacTaskInspectorView: View {
         } header: {
             Text(String(localized: "Planning"))
         }
+        // #1051 S4: planning rows (picker, due date) join/leave with snappy —
+        // the gates wrap the Section (the View-typed parent of the
+        // conditional rows), not a sibling HStack.
+        .conditionalAnimation(MotionTokens.snappy, value: showsPlanningPicker)
+        .conditionalAnimation(MotionTokens.snappy, value: store.plannedDate)
+        .conditionalAnimation(MotionTokens.snappy, value: store.dueDate)
     }
 
     private var dueDateRow: some View {
@@ -284,6 +293,8 @@ struct MacTaskInspectorView: View {
                     } label: {
                         Image(systemName: subtask.isCompleted ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(subtask.isCompleted ? Color.green : Color.secondary)
+                            // #1051 S4: the subtask check swap animates.
+                            .contentTransition(.symbolEffect(.replace))
                             .macTouchTarget()
                     }
                     .buttonStyle(.plain)
@@ -343,6 +354,8 @@ struct MacTaskInspectorView: View {
                 }
             }
         }
+        // #1051 S4: subtask rows join/leave with smooth.
+        .conditionalAnimation(MotionTokens.smooth, value: store.subtasks)
     }
 
     private var focusHistorySection: some View {

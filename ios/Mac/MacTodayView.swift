@@ -223,15 +223,21 @@ struct MacTodayView: View {
                 }
             }
 
-            if weeklyPoints.isEmpty {
-                Text("No sessions this week")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                weeklyChart
-                weeklySummary
+            // #1051 S6: empty ⇄ data crossfades instead of popping — the gate
+            // on the always-mounted Group supplies the transaction for the
+            // branches' default opacity transition.
+            Group {
+                if weeklyPoints.isEmpty {
+                    Text("No sessions this week")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    weeklyChart
+                    weeklySummary
+                }
             }
+            .conditionalAnimation(MotionTokens.snappy, value: weeklyPoints.isEmpty)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -273,6 +279,7 @@ struct MacTodayView: View {
                     }
             }
         }
+        .conditionalAnimation(MotionTokens.snappy, value: selectedWeeklyPoint)
         .chartXSelection(value: $selectedDay)
         .chartXAxis {
             AxisMarks(values: weeklyPoints.map(\.date)) { _ in
@@ -357,17 +364,18 @@ struct MacTodayView: View {
                 }
             }
 
-            if analytics.recentSessions.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"))
-                        .font(.callout.weight(.medium))
-                    Text(String(localized: "dashboard.empty.description",
-                                defaultValue: "Complete your first focus session and your garden's story begins here."))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 8)
-            } else {
+            Group {
+                if analytics.recentSessions.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(String(localized: "dashboard.empty.title", defaultValue: "Nothing Harvested Yet"))
+                            .font(.callout.weight(.medium))
+                        Text(String(localized: "dashboard.empty.description",
+                                    defaultValue: "Complete your first focus session and your garden's story begins here."))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 8)
+                } else {
                 let sessions = Array(analytics.recentSessions.prefix(5))
                 VStack(spacing: 0) {
                     ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
@@ -382,6 +390,9 @@ struct MacTodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .pepinilloMatteCard()
+        }
+        // #1051 S6: empty ⇄ data crossfades instead of popping.
+        .conditionalAnimation(MotionTokens.snappy, value: analytics.recentSessions.isEmpty)
     }
 
     private func recentSessionRow(_ session: SessionRecordDTO) -> some View {
@@ -491,6 +502,8 @@ struct MacTodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .pepinilloMatteCard()
+        .conditionalAnimation(MotionTokens.snappy, value: nextTask != nil)
+        .conditionalTransition(.opacity)
     }
 
     // MARK: - Formatting
@@ -528,6 +541,10 @@ private struct TodayKPI: View {
             Text(value)
                 .font(.system(.title2, design: .rounded).weight(.semibold))
                 .monospacedDigit()
+                // #1051 S6: KPI figures roll when the period changes instead
+                // of snapping (parity with DashboardView.swift iOS).
+                .contentTransition(.numericText())
+                .conditionalAnimation(MotionTokens.smooth, value: value)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

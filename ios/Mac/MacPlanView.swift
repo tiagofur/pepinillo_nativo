@@ -115,6 +115,15 @@ struct MacPlanView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     undoBannerContent
+                        // #1051 S2: banners join/leave with the iOS vocabulary
+                        // instead of popping (PlanTaskList.swift:94-112 parity).
+                        .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
+                        .conditionalAnimation(
+                            MotionTokens.snappy,
+                            value: store.recentlyCompletedTask != nil
+                                || store.recentlyDeletedTask != nil
+                                || store.parsedDateUndo != nil
+                        )
                     Divider()
                     newTaskRow
                 }
@@ -197,50 +206,62 @@ struct MacPlanView: View {
 
     @ViewBuilder
     private func content(tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>) -> some View {
-        if store.isLoading && !store.hasLoadedData {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if tasks.isEmpty && store.energyFilter == .all {
-            // First-launch / no-filter empty state. A FILTERED-empty Today
-            // (last matching task completed/deleted, or search + filter) must
-            // NOT land here: the active bar with "Show all" has to stay
-            // reachable — round 2 (judge A P1) restored this guard.
-            emptyState
-        } else {
-            // Issue #990: the energy suggestion sits above the Plan table on
-            // Today (system material — Plan is matte, no glass per design.md).
-            // Round 1 (judge A/B): the active bar stays mounted while the
-            // filter is on; only the inactive prompt honors the dismissal.
-            VStack(spacing: 8) {
-                if filter == .today {
-                    FocusGapsCard(
-                        store: store,
-                        selectedGap: $gapsSheetGap,
-                        usesGlassBackground: false
-                    )
-                    let suggested = EnergySuggestion.suggestedLevel(for: Date())
-                    let isActive = store.energyFilter != .all
-                    let candidates = unfilteredToday.contains { $0.energyLevel == suggested }
-                    if isActive || (!store.energySuggestionDismissed && candidates) {
-                        EnergySuggestionPrompt(
-                            suggestedLevel: suggested,
-                            hour: Calendar.current.component(.hour, from: Date()),
-                            isActive: isActive,
-                            hasCandidates: true,
-                            onFilter: { store.send(.suggestedEnergyTapped(suggested)) },
-                            onClear: { store.send(.energyFilterCleared) },
-                            onDismiss: { store.send(.energySuggestionDismissed) }
+        // #1051 S5: loading ⇄ empty ⇄ table crossfades instead of hard swaps;
+        // the Today header (gaps + energy prompt) joins/leaves with snappy.
+        Group {
+            if store.isLoading && !store.hasLoadedData {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .conditionalTransition(.opacity)
+            } else if tasks.isEmpty && store.energyFilter == .all {
+                // First-launch / no-filter empty state. A FILTERED-empty Today
+                // (last matching task completed/deleted, or search + filter) must
+                // NOT land here: the active bar with "Show all" has to stay
+                // reachable — round 2 (judge A P1) restored this guard.
+                emptyState
+                    .conditionalTransition(.opacity)
+            } else {
+                // Issue #990: the energy suggestion sits above the Plan table on
+                // Today (system material — Plan is matte, no glass per design.md).
+                // Round 1 (judge A/B): the active bar stays mounted while the
+                // filter is on; only the inactive prompt honors the dismissal.
+                VStack(spacing: 8) {
+                    if filter == .today {
+                        FocusGapsCard(
+                            store: store,
+                            selectedGap: $gapsSheetGap,
+                            usesGlassBackground: false
                         )
+                        let suggested = EnergySuggestion.suggestedLevel(for: Date())
+                        let isActive = store.energyFilter != .all
+                        let candidates = unfilteredToday.contains { $0.energyLevel == suggested }
+                        if isActive || (!store.energySuggestionDismissed && candidates) {
+                            EnergySuggestionPrompt(
+                                suggestedLevel: suggested,
+                                hour: Calendar.current.component(.hour, from: Date()),
+                                isActive: isActive,
+                                hasCandidates: true,
+                                onFilter: { store.send(.suggestedEnergyTapped(suggested)) },
+                                onClear: { store.send(.energyFilterCleared) },
+                                onDismiss: { store.send(.energySuggestionDismissed) }
+                            )
+                            .conditionalTransition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                    if tasks.isEmpty {
+                        // Filtering emptied the list: "Show all" stays reachable above.
+                        emptyState
+                            .conditionalTransition(.opacity)
+                    } else {
+                        taskTable(tasks: tasks)
+                            .conditionalTransition(.opacity)
                     }
                 }
-                if tasks.isEmpty {
-                    // Filtering emptied the list: "Show all" stays reachable above.
-                    emptyState
-                } else {
-                    taskTable(tasks: tasks)
-                }
+                .conditionalAnimation(MotionTokens.snappy, value: store.energyFilter)
+                .conditionalAnimation(MotionTokens.snappy, value: store.energySuggestionDismissed)
             }
         }
+        .conditionalAnimation(MotionTokens.snappy, value: tasks.isEmpty)
     }
 
     private func taskTable(tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>) -> some View {
@@ -250,7 +271,8 @@ struct MacPlanView: View {
                     doneCell(current)
                         // 36 pt-wide touch target; height stays row-limited
                         // (30 pt) so table density is untouched (guide R2).
-                        .frame(width: TouchTargets.macMinimum, height: 30)
+                        .frame(width: TouchTargets.macMinimum)
+                .frame(minHeight: 30)
                 }
             }
             .width(44)
@@ -276,7 +298,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Priority")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     priorityCell(current)
-                        .frame(height: 30, alignment: .leading)
+                        .frame(minHeight: 30, alignment: .leading)
                 }
             }
             .width(min: 80, ideal: 100)
@@ -284,7 +306,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Energy")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     energyCell(current)
-                        .frame(height: 30, alignment: .leading)
+                        .frame(minHeight: 30, alignment: .leading)
                 }
             }
             .width(min: 120, ideal: 140)
@@ -292,7 +314,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Pomodoros")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     pomodorosCell(current)
-                        .frame(height: 30, alignment: .leading)
+                        .frame(minHeight: 30, alignment: .leading)
                 }
             }
             .width(min: 80, ideal: 96)
@@ -300,7 +322,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Due")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     dueCell(current)
-                        .frame(height: 30, alignment: .leading)
+                        .frame(minHeight: 30, alignment: .leading)
                 }
             }
             .width(min: 80, ideal: 110)
@@ -325,6 +347,10 @@ struct MacPlanView: View {
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
+        // #1051 S3: add/remove/reorder rides an animated transaction so rows
+        // stop popping (Table row animation — verify on runtime; iOS parity
+        // with PlanTaskList.swift:374).
+        .conditionalAnimation(MotionTokens.smooth, value: tasks.map(\.id))
         // Pull-to-refresh for touch (macOS 27; ignored before): the explicit
         // reload action, held until the fetch finishes.
         .refreshable { await store.send(.refresh).finish() }
@@ -348,7 +374,11 @@ struct MacPlanView: View {
                 .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(task.isCompleted ? Color.green : Color.secondary)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: TouchTargets.macMinimum, height: 30)
+                // #1051 S1: the check swap animates (was inert without a
+                // covering transaction — audit round Mac content).
+                .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
+                .frame(width: TouchTargets.macMinimum)
+                .frame(minHeight: 30)
                 .contentShape(Rectangle())
                 .accessibilityHidden(true)
         }
@@ -581,32 +611,37 @@ struct MacPlanView: View {
     /// composer in place. Never pushes the table content down.
     @ViewBuilder
     private var newTaskRow: some View {
-        if store.isNewTaskComposerPresented {
-            newTaskComposer
-        } else {
-            Button {
-                store.send(.newTaskRequested)
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus.circle.fill")
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+        // #1051 S3: composer ⇄ collapsed row crossfades instead of popping.
+        Group {
+            if store.isNewTaskComposerPresented {
+                newTaskComposer
+            } else {
+                Button {
+                    store.send(.newTaskRequested)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
 
-                    Text(String(localized: "New task"))
-                        .foregroundStyle(.secondary)
+                        Text(String(localized: "New task"))
+                            .foregroundStyle(.secondary)
 
-                    Spacer()
+                        Spacer()
+                    }
+                    .font(.body)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
                 }
-                .font(.body)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .background(.bar)
+                .help(String(localized: "New Task (⌘N)"))
+                .accessibilityLabel(String(localized: "Add a new task"))
             }
-            .buttonStyle(.plain)
-            .background(.bar)
-            .help(String(localized: "New Task (⌘N)"))
-            .accessibilityLabel(String(localized: "Add a new task"))
         }
+        .conditionalTransition(.opacity)
+        .conditionalAnimation(MotionTokens.snappy, value: store.isNewTaskComposerPresented)
     }
 
     private var newTaskComposer: some View {
@@ -743,6 +778,10 @@ struct MacPlanView: View {
                 }
             )
             .id(presentedStore.taskID)
+            // #1051 S4: switching tasks crossfades instead of popping (the
+            // .id() still resets per-task scroll/state).
+            .conditionalTransition(.opacity)
+            .conditionalAnimation(MotionTokens.snappy, value: presentedStore.taskID)
         } else {
             ContentUnavailableView {
                 Label(String(localized: "No Task Selected"), systemImage: "sidebar.trailing")
@@ -792,30 +831,35 @@ struct MacPlanView: View {
 
     @ViewBuilder
     private var undoBannerContent: some View {
-        if store.recentlyCompletedTask != nil {
-            undoBanner(
-                systemImage: "checkmark.circle",
-                message: String(localized: "Task completed"),
-                action: { store.send(.undoCompleteTask) }
-            )
-        } else if let deleted = store.recentlyDeletedTask {
-            undoBanner(
-                systemImage: "trash",
-                message: String(format: String(localized: "\"%@\" deleted"), deleted.title),
-                action: { store.send(.undoDeleteTask) }
-            )
-        } else if let undo = store.parsedDateUndo,
-                  let planned = store.tasks[id: undo.taskID]?.plannedDate {
-            undoBanner(
-                systemImage: "calendar.badge.minus",
-                message: String(
-                    format: String(localized: "\"%@\" planned for %@"),
-                    undo.originalTitle,
-                    planned.formatted(.dateTime.weekday(.abbreviated).day())
-                ),
-                actionLabel: String(localized: "Remove Date"),
-                action: { store.send(.undoParsedDateTask) }
-            )
+        Group {
+            if store.recentlyCompletedTask != nil {
+                undoBanner(
+                    systemImage: "checkmark.circle",
+                    message: String(localized: "Task completed"),
+                    action: { store.send(.undoCompleteTask) }
+                )
+                .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let deleted = store.recentlyDeletedTask {
+                undoBanner(
+                    systemImage: "trash",
+                    message: String(format: String(localized: "\"%@\" deleted"), deleted.title),
+                    action: { store.send(.undoDeleteTask) }
+                )
+                .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let undo = store.parsedDateUndo,
+                      let planned = store.tasks[id: undo.taskID]?.plannedDate {
+                undoBanner(
+                    systemImage: "calendar.badge.minus",
+                    message: String(
+                        format: String(localized: "\"%@\" planned for %@"),
+                        undo.originalTitle,
+                        planned.formatted(.dateTime.weekday(.abbreviated).day())
+                    ),
+                    actionLabel: String(localized: "Remove Date"),
+                    action: { store.send(.undoParsedDateTask) }
+                )
+                .conditionalTransition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
     }
 
@@ -874,7 +918,13 @@ struct MacPlanView: View {
                 !$0.isRecurringTemplate && !$0.isCompleted
             })
         case .today:
-            base = TaskListFeature.planFilteredTasks(store.tasks, filter: .today)
+            // #1051 S1: celebrating rows stay one beat longer (0.55 s parity
+            // with iOS) so the completion animation plays before exit.
+            base = TaskListFeature.planFilteredTasks(
+                store.tasks,
+                filter: .today,
+                celebrating: store.completedCelebrationIDs
+            )
         case .upcoming:
             base = TaskListFeature.planFilteredTasks(store.tasks, filter: .upcoming)
         case .completed:
