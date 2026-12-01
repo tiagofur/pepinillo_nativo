@@ -189,6 +189,8 @@
     <string name="tasks_quick_add_upcoming">Planejar uma tarefa...</string>
     <string name="tasks_empty_today_title">Nada para hoje</string>
     <string name="tasks_empty_today_desc">Adicione tarefas abaixo para planejar seu dia.</string>
+    <string name="tasks_empty_energy_title">Nada com esta energia</string>
+    <string name="tasks_empty_energy_desc">Tente outro nível ou mostre todas as suas tarefas.</string>
     <string name="tasks_empty_inbox_title">Inbox limpo</string>
     <string name="tasks_empty_inbox_desc">Todas as tarefas capturadas estão organizadas.</string>
     <string name="tasks_empty_upcoming_title">Nada próximo</string>
@@ -750,6 +752,7 @@
     <string name="tasks_no_tasks">Sem tarefas ainda</string>
     <string name="tasks_empty_desc">Digite abaixo para adicionar sua primeira tarefa</string>
     <string name="tasks_deleted_msg">"%1$s" excluída</string>
+    <string name="tasks_completed_msg">"%1$s" concluída</string>
     <string name="btn_undo">Desfazer</string>
     <string name="cd_delete">Excluir</string>
     <string name="cd_sort">Ordenar</string>

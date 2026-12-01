@@ -44,19 +44,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.creapolis.pepinillo.R
@@ -258,14 +263,39 @@ fun TaskItem(
                     label = "textColor"
                 )
 
+                // #1067 S1: the strikethrough draws left→right as an animation —
+                // Compose has no animatable textDecoration, and the held row
+                // (~0.55 s) is exactly where this motion is visible. Reads the
+                // system Reduce-motion flag itself (snap under RM).
+                val strikeProgress by animateFloatAsState(
+                    targetValue = if (task.isCompleted) 1f else 0f,
+                    animationSpec = MotionScheme.standardSpringAware(),
+                    label = "strikeProgress",
+                )
+                var strikeLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = textColor,
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = titleModifier,
+                    onTextLayout = { strikeLayout = it },
+                    modifier = titleModifier.drawBehind {
+                        val layout = strikeLayout ?: return@drawBehind
+                        if (strikeProgress <= 0f) return@drawBehind
+                        for (line in 0 until layout.lineCount) {
+                            val midY = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f
+                            val lineStart = layout.getLineLeft(line)
+                            val lineEnd = layout.getLineRight(line)
+                            drawLine(
+                                color = textColor,
+                                start = Offset(lineStart, midY),
+                                end = Offset(lineStart + (lineEnd - lineStart) * strikeProgress, midY),
+                                strokeWidth = 1.5.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    },
                 )
 
                 // Notes snippet (first line)

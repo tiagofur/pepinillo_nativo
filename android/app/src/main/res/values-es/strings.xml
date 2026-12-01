@@ -544,6 +544,7 @@
     <string name="tasks_quick_add_today">A\u00f1adir tarea para hoy...</string>
     <string name="tasks_quick_add_general">A\u00f1adir una tarea...</string>
     <string name="tasks_deleted_msg">\"%1$s\" eliminada</string>
+    <string name="tasks_completed_msg">\"%1$s\" completada</string>
     <string name="btn_undo">Deshacer</string>
     <string name="cd_delete">Eliminar</string>
     <string name="cd_sort">Ordenar</string>
@@ -591,6 +592,8 @@
     <string name="tasks_quick_add_upcoming">Planificar una tarea...</string>
     <string name="tasks_empty_today_title">Nada para hoy</string>
     <string name="tasks_empty_today_desc">Añade tareas abajo para planificar tu día.</string>
+    <string name="tasks_empty_energy_title">Nada con esta energía</string>
+    <string name="tasks_empty_energy_desc">Prueba otro nivel o muestra todas tus tareas.</string>
     <string name="tasks_empty_inbox_title">Inbox limpio</string>
     <string name="tasks_empty_inbox_desc">Todas las tareas capturadas están organizadas.</string>
     <string name="tasks_empty_upcoming_title">Nada próximo</string>

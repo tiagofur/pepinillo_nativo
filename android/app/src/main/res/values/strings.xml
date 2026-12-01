@@ -544,6 +544,7 @@
     <string name="tasks_quick_add_today">Add task for today...</string>
     <string name="tasks_quick_add_general">Add a task...</string>
     <string name="tasks_deleted_msg">\"%1$s\" deleted</string>
+    <string name="tasks_completed_msg">\"%1$s\" completed</string>
     <string name="btn_undo">Undo</string>
     <string name="cd_delete">Delete</string>
     <string name="cd_sort">Sort</string>
@@ -589,6 +590,8 @@
     <string name="tasks_quick_add_upcoming">Plan a task...</string>
     <string name="tasks_empty_today_title">Nothing for Today</string>
     <string name="tasks_empty_today_desc">Add tasks below to plan your day.</string>
+    <string name="tasks_empty_energy_title">Nothing with this energy</string>
+    <string name="tasks_empty_energy_desc">Try another level, or show all your tasks.</string>
     <string name="tasks_empty_inbox_title">Inbox Clear</string>
     <string name="tasks_empty_inbox_desc">All captured tasks are organized.</string>
     <string name="tasks_empty_upcoming_title">Nothing Upcoming</string>
