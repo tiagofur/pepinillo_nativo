@@ -270,12 +270,6 @@
     <string name="onboarding_welcome_desc">Tu compa\u00f1ero de trabajo profundo. Enf\u00f3cate mejor, logra m\u00e1s y descubre tu estilo de productividad ideal.</string>
     <string name="onboarding_modes_title">4 Modos de Enfoque</string>
     <string name="onboarding_modes_desc">Pomodoro, Flow, Bloques de Tiempo y Crono. Encuentra la t\u00e9cnica que mejor funcione para ti.</string>
-    <string name="onboarding_everywhere_title">Enfoque Everywhere</string>
-    <string name="onboarding_everywhere_desc">Sincroniza tus tareas y sesiones en todos tus dispositivos con Everywhere/AI+. No pierdas nunca tu racha.</string>
-    <string name="onboarding_tasks_title">Gesti\u00f3n Inteligente de Tareas</string>
-    <string name="onboarding_tasks_desc">Organiza tareas por nivel de energ\u00eda y prioridad. Vinc\u00falalas a sesiones de enfoque para seguir el progreso.</string>
-    <string name="onboarding_widgets_title">Widgets y Notificaciones</string>
-    <string name="onboarding_widgets_desc">Controla tu temporizador desde la pantalla de inicio, de bloqueo o el panel de notificaciones.</string>
     <string name="onboarding_ready_title">\u00a1Listo para enfocarte!</string>
     <string name="onboarding_ready_desc">Sigue tu progreso con an\u00e1lisis detallados. Comencemos tu primera sesi\u00f3n de enfoque.</string>
     <string name="btn_skip">Omitir</string>

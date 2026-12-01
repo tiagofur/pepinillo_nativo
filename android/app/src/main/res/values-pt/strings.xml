@@ -557,12 +557,6 @@
     <string name="onboarding_welcome_desc">Seu companheiro de trabalho profundo. Foque melhor, conquiste mais e descubra seu estilo ideal de produtividade.</string>
     <string name="onboarding_modes_title">4 Modos de Foco</string>
     <string name="onboarding_modes_desc">Pomodoro, Flow, Blocos de Tempo e Cronômetro. Encontre a técnica que funciona melhor para você.</string>
-    <string name="onboarding_everywhere_title">Foco em Todo Lugar</string>
-    <string name="onboarding_everywhere_desc">Sincronize suas tarefas e sessões em todos os seus dispositivos com o Everywhere/AI+. Nunca perca sua sequência.</string>
-    <string name="onboarding_tasks_title">Gerenciamento Inteligente de Tarefas</string>
-    <string name="onboarding_tasks_desc">Organize tarefas por nível de energia e prioridade. Vincule-as a sessões de foco para acompanhar o progresso.</string>
-    <string name="onboarding_widgets_title">Widgets e Notificações</string>
-    <string name="onboarding_widgets_desc">Controle seu temporizador a partir da tela inicial, tela de bloqueio ou painel de notificações.</string>
     <string name="onboarding_ready_title">Pronto para Focar!</string>
     <string name="onboarding_ready_desc">Acompanhe seu progresso com análises detalhadas. Vamos iniciar sua primeira sessão de foco.</string>
     <string name="btn_skip">Pular</string>

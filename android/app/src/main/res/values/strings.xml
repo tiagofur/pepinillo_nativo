@@ -270,12 +270,6 @@
     <string name="onboarding_welcome_desc">Your deep work companion. Focus better, achieve more, and discover your optimal productivity style.</string>
     <string name="onboarding_modes_title">4 Focus Modes</string>
     <string name="onboarding_modes_desc">Pomodoro, Flow, Time Blocks, and Stopwatch. Find the technique that works best for you.</string>
-    <string name="onboarding_everywhere_title">Focus Everywhere</string>
-    <string name="onboarding_everywhere_desc">Sync your tasks and sessions across all your devices with Everywhere/AI+. Never lose your streak.</string>
-    <string name="onboarding_tasks_title">Smart Task Management</string>
-    <string name="onboarding_tasks_desc">Organize tasks by energy level and priority. Link them to focus sessions to track progress.</string>
-    <string name="onboarding_widgets_title">Widgets &amp; Notifications</string>
-    <string name="onboarding_widgets_desc">Control your timer from the home screen, lock screen, or notification panel.</string>
     <string name="onboarding_ready_title">Ready to Focus!</string>
     <string name="onboarding_ready_desc">Track your progress with detailed analytics. Let\'s start your first focus session.</string>
     <string name="btn_skip">Skip</string>
