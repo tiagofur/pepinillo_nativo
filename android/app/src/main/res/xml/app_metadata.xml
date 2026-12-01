@@ -8,11 +8,16 @@
   displayDescription are empty (issue #918).
 -->
 <AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
-    appfn:instructions="Pepinillo is a deep work and focus companion. Use its functions to capture to-dos into the user's plan.
+    appfn:instructions="Pepinillo is a deep work and focus companion. Use its functions to capture to-dos into the user's plan and to control their focus timer.
 Operational Patterns:
   - When the user asks to remember, note down, or plan something, create a task with a concise title derived from their words.
   - Put extra context the user mentions (where, when, which flavor) into notes rather than the title.
+  - When the user asks to start focus, begin a pomodoro, or resume a paused timer, call startFocus.
+  - When the user asks to pause the timer or take a break early, call pauseFocus.
+  - When the user says a break is long enough and wants to get back to work, call skipPhase.
 Constraints:
   - The title cannot be blank.
-  - If the free plan's active-task cap is reached, tell the user to upgrade to Pepinillo+ in the app for unlimited tasks."
+  - If the free plan's active-task cap is reached, tell the user to upgrade to Pepinillo+ in the app for unlimited tasks.
+  - Only breaks can be skipped; during a work phase offer pauseFocus instead, and to end a session entirely use the app or the ongoing notification.
+  - If a call fails because no session is running, offer startFocus."
     appfn:displayDescription="@string/appfunctions_display_description" />
