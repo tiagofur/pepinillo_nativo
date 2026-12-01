@@ -948,4 +948,7 @@
     <string name="quick_capture_date_off">Add %s as planned date</string>
     <string name="quick_capture_limit_reached">The free plan allows up to 3 active tasks. Open Pepinillo to upgrade to Pepinillo+ for unlimited tasks.</string>
     <string name="quick_capture_open_app">Open Pepinillo</string>
+    <string name="quick_capture_save_failed">Pepinillo could not save the task. Please try again.</string>
+    <string name="quick_capture_cd_date_on">Date suggested: %s. Tap to remove it.</string>
+    <string name="quick_capture_cd_date_off">Date suggestion removed. Tap to add %s.</string>
 </resources>

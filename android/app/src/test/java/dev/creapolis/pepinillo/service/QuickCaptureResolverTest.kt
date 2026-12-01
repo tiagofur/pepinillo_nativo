@@ -14,6 +14,12 @@ import java.util.Calendar
  * when [dev.creapolis.pepinillo.domain.tasks.NaturalDateParser] recognizes a
  * trailing date, a suggested planned day. Same cross-platform grammar as the
  * web/iOS resolvers (contracts/fixtures/natural-date-cases-994.json).
+ *
+ * Package note: this class lives under `service/` because the issue's allowed
+ * test surfaces list only `appfunctions/`, `service/` and `widget/` — the unit
+ * under test is `platform.QuickCaptureResolver`; relocate together with
+ * [dev.creapolis.pepinillo.platform.DeepLinkRouter]'s test when the surfaces
+ * next expand (documented follow-up from PRs #1090/#1092).
  */
 class QuickCaptureResolverTest {
 
@@ -148,5 +154,73 @@ class QuickCaptureResolverTest {
 
         assertEquals("Enviar informe", draft!!.title)
         assertNotNull(draft.plannedDate)
+    }
+
+    // ── save-time precedence (round-1 dual review: typed dates never lost) ──
+
+    @Test
+    fun `a typed date wins over the chip suggestion`() {
+        val suggested = 1_700_000_000_000L
+        val planned = QuickCaptureResolver.resolveSavePlannedDate(
+            editedTitle = "Enviar informe el viernes",
+            suggestedDate = suggested,
+            includeSuggested = true,
+            nowMillis = nowMillis(),
+        )
+
+        assertNotNull(planned)
+        val cal = Calendar.getInstance().apply { timeInMillis = planned!! }
+        assertEquals(Calendar.FRIDAY, cal.get(Calendar.DAY_OF_WEEK))
+    }
+
+    @Test
+    fun `a typed date applies even when the chip was turned off`() {
+        val planned = QuickCaptureResolver.resolveSavePlannedDate(
+            editedTitle = "Comprar avena el viernes",
+            suggestedDate = null,
+            includeSuggested = false,
+            nowMillis = nowMillis(),
+        )
+
+        assertNotNull(planned)
+        val cal = Calendar.getInstance().apply { timeInMillis = planned!! }
+        assertEquals(Calendar.FRIDAY, cal.get(Calendar.DAY_OF_WEEK))
+    }
+
+    @Test
+    fun `chip on with no typed date applies the suggestion`() {
+        val suggested = 1_700_000_000_000L
+        val planned = QuickCaptureResolver.resolveSavePlannedDate(
+            editedTitle = "Enviar informe",
+            suggestedDate = suggested,
+            includeSuggested = true,
+            nowMillis = nowMillis(),
+        )
+
+        assertEquals(suggested, planned)
+    }
+
+    @Test
+    fun `chip off with no typed date yields no planned day`() {
+        val planned = QuickCaptureResolver.resolveSavePlannedDate(
+            editedTitle = "Comprar avena",
+            suggestedDate = 1_700_000_000_000L,
+            includeSuggested = false,
+            nowMillis = nowMillis(),
+        )
+
+        assertNull(planned)
+    }
+
+    @Test
+    fun `saved title strips a newly typed date phrase`() {
+        assertEquals(
+            "Comprar avena",
+            QuickCaptureResolver.resolveSaveTitle("Comprar avena el viernes", nowMillis()),
+        )
+        assertEquals(
+            "Comprar avena",
+            QuickCaptureResolver.resolveSaveTitle("Comprar avena", nowMillis()),
+        )
     }
 }

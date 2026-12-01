@@ -2,7 +2,7 @@ package dev.creapolis.pepinillo.appfunctions
 
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.data.repository.TaskRepository
-import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
+import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_NOTES_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_TITLE_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.Task
@@ -60,12 +60,10 @@ class CreateTaskFunction @Inject constructor(
             title = trimmedTitle.take(MAX_TASK_TITLE_LENGTH),
             notes = notes?.trim()?.take(MAX_TASK_NOTES_LENGTH)?.ifBlank { null },
             // The legacy «Hoy» flag follows the effective date (iOS/web parity,
-            // #994 PR-d): a suggested planned day lands in «Próximas» when it is
-            // strictly in the future, never in «Hoy» just because it was suggested.
-            scheduledForToday = plannedDate?.let { planned ->
-                !DueDateEncoding.normalizedLocalDate(planned)
-                    .after(DueDateEncoding.normalizedLocalDate(System.currentTimeMillis()))
-            } ?: false,
+            // #994 PR-d) through the shared TaskPlanning rule: a suggested
+            // planned day lands in «Próximas» when it is strictly in the
+            // future, never in «Hoy» just because it was suggested.
+            scheduledForToday = plannedDate?.let { planned -> !TaskPlanning.isFutureDay(planned) } ?: false,
             plannedDate = plannedDate,
             sortOrder = (taskRepository.getAllTasks().first().maxOfOrNull { it.sortOrder } ?: -1) + 1,
         )

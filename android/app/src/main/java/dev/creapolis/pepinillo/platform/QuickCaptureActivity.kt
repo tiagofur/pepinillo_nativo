@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,18 +91,22 @@ class QuickCaptureActivity : ComponentActivity() {
                 QuickCaptureDialog(
                     initialTitle = draft.title,
                     suggestedDate = draft.plannedDate,
-                    onSave = { title, includeDate ->
-                        // Re-parse the (possibly edited) title so a date typed
-                        // by the user still resolves, mirroring in-app quick add.
-                        val parsed = QuickCaptureResolver.resolve(title, null, System.currentTimeMillis())
+                    onSave = { title, includeSuggested ->
+                        // Save-time precedence (round-1 dual review): a date the
+                        // user typed into the title always wins — QuickCapture-
+                        // Resolver never drops it silently; the chip governs only
+                        // the date suggested from the ORIGINAL shared text.
+                        val saveTitle = QuickCaptureResolver.resolveSaveTitle(title, System.currentTimeMillis())
+                        val savePlanned = QuickCaptureResolver.resolveSavePlannedDate(
+                            editedTitle = title,
+                            suggestedDate = suggestedDate(),
+                            includeSuggested = includeSuggested,
+                            nowMillis = System.currentTimeMillis(),
+                        )
                         createTaskFunction.invoke(
-                            title = parsed?.title ?: title,
+                            title = saveTitle,
                             notes = null,
-                            plannedDate = if (includeDate) {
-                                parsed?.plannedDate ?: suggestedDate()
-                            } else {
-                                null
-                            },
+                            plannedDate = savePlanned,
                         )
                     },
                     onDismiss = { finish() },
@@ -137,10 +142,15 @@ private fun QuickCaptureDialog(
     onOpenApp: () -> Unit,
     onSaved: () -> Unit,
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
-    var includeDate by remember { mutableStateOf(suggestedDate != null) }
+    // Saveable: the activity has no configChanges, so rotation recreates it —
+    // the user's edited title and chip decision must survive (app convention).
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var includeDate by rememberSaveable { mutableStateOf(suggestedDate != null) }
     var saving by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<Int?>(null) }
+    var errorMessageRes by remember { mutableStateOf<Int?>(null) }
+    // Only the free-tier cap routes to the upgrade path; storage failures keep
+    // the dialog open with the text intact and no paid-upgrade call to action.
+    var showUpgradePath by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val dateText = remember(suggestedDate) {
@@ -148,6 +158,14 @@ private fun QuickCaptureDialog(
             SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(it))
         }
     }
+    // The chip label shows the ORIGINAL suggestion; if the user types a
+    // different date into the title, that typed date wins on save — the
+    // resolver's precedence is the authoritative contract (round-1 review).
+    val chipDescription = if (includeDate && dateText != null) {
+        stringResource(R.string.quick_capture_cd_date_on, dateText)
+    } else if (dateText != null) {
+        stringResource(R.string.quick_capture_cd_date_off, dateText)
+    } else null
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -165,7 +183,8 @@ private fun QuickCaptureDialog(
                     value = title,
                     onValueChange = {
                         title = it
-                        errorMessage = null
+                        errorMessageRes = null
+                        showUpgradePath = false
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -192,23 +211,21 @@ private fun QuickCaptureDialog(
                             )
                         },
                         modifier = Modifier.semantics {
-                            contentDescription = if (includeDate) {
-                                "Date suggested: $dateText, tap to remove"
-                            } else {
-                                "Date suggestion removed, tap to add $dateText"
-                            }
+                            chipDescription?.let { contentDescription = it }
                         },
                     )
                 }
 
-                errorMessage?.let { message ->
+                errorMessageRes?.let { message ->
                     Text(
                         text = stringResource(message),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    OutlinedButton(onClick = onOpenApp, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.quick_capture_open_app))
+                    if (showUpgradePath) {
+                        OutlinedButton(onClick = onOpenApp, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.quick_capture_open_app))
+                        }
                     }
                 }
 
@@ -224,12 +241,24 @@ private fun QuickCaptureDialog(
                         onClick = {
                             saving = true
                             scope.launch {
-                                when (onSave(title, includeDate)) {
+                                when (val result = onSave(title, includeDate)) {
                                     is dev.creapolis.pepinillo.appfunctions.CreateTaskFunction.Result.Created -> {
                                         onSaved()
                                     }
                                     is dev.creapolis.pepinillo.appfunctions.CreateTaskFunction.Result.Rejected ->
-                                        errorMessage = R.string.quick_capture_limit_reached
+                                        when (result.reason) {
+                                            dev.creapolis.pepinillo.appfunctions.CreateTaskFunction.RejectionReason.FREE_TIER_LIMIT -> {
+                                                errorMessageRes = R.string.quick_capture_limit_reached
+                                                showUpgradePath = true
+                                            }
+                                            else -> {
+                                                // BLANK_TITLE is unreachable (Save disabled on
+                                                // blank); STORAGE_ERROR is a local write failure —
+                                                // no paid-upgrade call to action for it.
+                                                errorMessageRes = R.string.quick_capture_save_failed
+                                                showUpgradePath = false
+                                            }
+                                        }
                                 }
                                 saving = false
                             }
