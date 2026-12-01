@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 import java.util.Calendar
+import java.util.GregorianCalendar
 
 /**
  * Issue #1031 (S1): the «Huecos de hoy» engine asserted against the shared
@@ -44,14 +45,14 @@ class FocusGapsFixtureTest {
 
     private fun fixedNowMillis(): Long {
         val now = Json.decodeFromJsonElement(FixedNow.serializer(), fixture["fixedNow"]!!.jsonObject)
-        return Calendar.getInstance().apply {
+        return GregorianCalendar().apply {
             clear()
             set(now.year, now.month - 1, now.day, now.hour, now.minute, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
     }
 
-    private fun startOfFixedDay(): Long = Calendar.getInstance().apply {
+    private fun startOfFixedDay(): Long = GregorianCalendar().apply {
         timeInMillis = fixedNowMillis()
         set(Calendar.HOUR_OF_DAY, 0)
         set(Calendar.MINUTE, 0)
