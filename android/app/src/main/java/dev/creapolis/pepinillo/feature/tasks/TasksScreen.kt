@@ -228,7 +228,9 @@ fun TasksScreen(
             if (uiState.selectedFilter == TaskFilter.Today) {
                 FocusGapsCard(
                     tasks = filteredTasks.filter { !it.isCompleted },
-                    onLaunchTimeBlock = viewModel::startFocusGapOnTask,
+                    onLaunchTimeBlock = { taskId, gapMinutes ->
+                        viewModel.startFocusGapOnTask(taskId, gapMinutes)
+                    },
                 )
             }
 

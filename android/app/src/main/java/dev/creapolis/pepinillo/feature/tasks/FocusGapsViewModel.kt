@@ -7,8 +7,14 @@ import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.di.IoDispatcher
 import dev.creapolis.pepinillo.domain.tasks.FocusGap
 import dev.creapolis.pepinillo.domain.tasks.FocusGaps
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.platform.SystemCalendarReader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,8 +33,19 @@ import javax.inject.Inject
 class FocusGapsViewModel @Inject constructor(
     private val featureGate: FeatureGate,
     private val calendarReader: SystemCalendarReader,
+    private val prefsRepo: UserPreferencesRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+
+    /**
+     * The user's configured Time Block minutes — the card clamps each gap's
+     * advertised duration to this (min(configured, gap, 480)) so the sheet
+     * always names the duration that will actually start (UX Brief A3).
+     */
+    val timeBlockMinutes = prefsRepo.preferences
+        .map { it.timeBlockMinutes }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 30)
+
 
     sealed interface State {
         /** No card: not Pro, no usable gaps, or read came back empty. */
@@ -47,6 +64,10 @@ class FocusGapsViewModel @Inject constructor(
     private val _state = MutableStateFlow<State>(State.Hidden)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    // Round-1 dual review: an unserialized slow read could overwrite a fresh
+    // Ready with a stale Error (and vice versa) — cancel-then-guard each read.
+    private var refreshJob: Job? = null
+
     init {
         refresh()
     }
@@ -63,18 +84,25 @@ class FocusGapsViewModel @Inject constructor(
             _state.value = State.NeedsPermission
             return
         }
-        viewModelScope.launch(ioDispatcher) {
+        refreshJob?.cancel()
+        var job: Job? = null
+        job = viewModelScope.launch(ioDispatcher) {
             _state.value = try {
                 val now = System.currentTimeMillis()
-                val gaps = FocusGaps.computeGaps(
-                    events = calendarReader.readDayEvents(now),
-                    now = now,
-                )
-                if (gaps.isEmpty()) State.Hidden else State.Ready(gaps)
+                val events = calendarReader.readDayEvents(now)
+                if (refreshJob !== job) return@launch // superseded by a newer read
+                // null = provider failure (distinct from an honest empty day —
+                // this is what makes the brief's error row reachable).
+                val gaps = if (events == null) emptyList() else FocusGaps.computeGaps(events, now)
+                if (events == null) State.Error
+                else if (gaps.isEmpty()) State.Hidden else State.Ready(gaps)
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 State.Error
             }
         }
+        refreshJob = job
     }
 
     /** Called from the permission launcher's result callback. */

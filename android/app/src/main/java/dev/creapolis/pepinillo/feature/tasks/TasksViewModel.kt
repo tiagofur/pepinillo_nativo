@@ -18,6 +18,8 @@ import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
 import dev.creapolis.pepinillo.domain.tasks.NaturalDateParser
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
+import dev.creapolis.pepinillo.domain.tasks.FocusGaps
+import dev.creapolis.pepinillo.domain.timer.TimerStatus
 import dev.creapolis.pepinillo.feature.focus.FocusMode
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_TITLE_LENGTH
@@ -411,17 +413,24 @@ class TasksViewModel @Inject constructor(
     }
 
     /**
-     * «Dónde cabe foco hoy» launch (issue #1031, UX Brief): links the picked
-     * task, switches to the user's Time Block mode (Pro card only — the gate
-     * lives in FocusGapsViewModel) and starts, mirroring [startFocusOnTask].
-     * Duration = the user's configured timeBlockMinutes; clamping to the gap
-     * is a documented follow-up (the sheet shows what will actually start).
+     * «Dónde cabe foco hoy» launch (issue #1031, UX Brief A3): links the
+     * picked task, switches to the user's Time Block mode (Pro card only —
+     * the gate lives in FocusGapsViewModel) and starts CLAMPED to the gap
+     * — min(configured timeBlockMinutes, gap minutes, 480) — via the
+     * engine's per-launch override, so the advertised duration is the one
+     * that actually starts. A non-Idle engine is reset first: a new launch
+     * replaces the cycle (selectMode no-ops otherwise).
      */
-    fun startFocusGapOnTask(taskId: String) {
-        focusEngine.linkTask(taskId)
+    fun startFocusGapOnTask(taskId: String, gapMinutes: Int) {
         viewModelScope.launch {
+            if (focusEngine.state.value.status != TimerStatus.Idle) {
+                focusEngine.stop()
+            }
+            val userMinutes = userPreferencesRepository.preferences.first().timeBlockMinutes
+            val clamped = minOf(userMinutes, gapMinutes, FocusGaps.MAX_BLOCK_MINUTES)
+            focusEngine.linkTask(taskId)
             focusEngine.selectMode(FocusMode.Blocks)
-            focusEngine.start()
+            focusEngine.startBlockWithDuration(clamped)
             WidgetTaskStateManager.updateLinkedTaskId(context, taskId)
             _successMessage.value = R.string.msg_task_linked
         }

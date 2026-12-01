@@ -4,6 +4,7 @@ import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionManager
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
 import dev.creapolis.pepinillo.core.billing.SubscriptionTier
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.domain.tasks.DayEvent
 import dev.creapolis.pepinillo.domain.tasks.FocusGaps
 import dev.creapolis.pepinillo.platform.SystemCalendarReader
@@ -63,7 +64,13 @@ class FocusGapsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun buildViewModel() = FocusGapsViewModel(featureGate, calendarReader, dispatcher)
+    private fun buildViewModel(): FocusGapsViewModel {
+        val prefsRepo = mockk<UserPreferencesRepository>(relaxed = true)
+        every { prefsRepo.preferences } returns kotlinx.coroutines.flow.MutableStateFlow(
+            dev.creapolis.pepinillo.data.local.preferences.UserPreferences(),
+        )
+        return FocusGapsViewModel(featureGate, calendarReader, prefsRepo, dispatcher)
+    }
 
     private fun twoMeetingsDay(): List<DayEvent> {
         // Relative to NOW: the engine's decision window truncates past gaps, so
@@ -122,7 +129,11 @@ class FocusGapsViewModelTest {
     fun `provider failure surfaces the error state instead of a lie`() = runTest {
         givenPro(pro = true)
         every { calendarReader.hasReadPermission() } returns true
-        every { calendarReader.readDayEvents(any()) } throws IllegalStateException("provider down")
+        // The real reader signals failures with null (never throws) — the mock
+        // must mirror that contract, not invent a throw the production code
+        // cannot produce (card dual review: the old throw-based test was a
+        // mock tautology hiding an unreachable Error state).
+        every { calendarReader.readDayEvents(any()) } returns null
         viewModel = buildViewModel()
 
         assertEquals(FocusGapsViewModel.State.Error, viewModel.state.value)
