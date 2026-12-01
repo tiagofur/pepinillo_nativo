@@ -437,6 +437,7 @@
     <string name="widget_stats_name">Estatísticas Diárias</string>
     <string name="widget_stats_description">Veja suas estatísticas diárias de foco em um relance</string>
     <string name="widget_tasks_name">Tarefas</string>
+    <string name="tile_focus_label">Foco</string>
     <string name="widget_tasks_description">Veja e complete suas tarefas ativas a partir da tela inicial</string>
 
     <!-- Widget UI Strings -->
