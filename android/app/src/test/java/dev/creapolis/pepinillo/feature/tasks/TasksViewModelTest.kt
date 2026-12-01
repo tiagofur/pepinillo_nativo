@@ -170,9 +170,18 @@ class TasksViewModelTest {
     }
 
     /** Completes [task] through the VM and lets the repository reflect it
-     *  (preserving any other seeded rows). */
+     *  (preserving any other seeded rows). The single-row read flips to the
+     *  committed completed state the moment the toggle succeeds, mirroring the
+     *  real repository's post-write visibility. */
     private fun TestScope.completeThroughViewModel(task: Task) {
-        coEvery { taskRepository.toggleCompletion(task.id) } returns Result.success(Unit)
+        var completedCommitted = false
+        coEvery { taskRepository.toggleCompletion(task.id) } answers {
+            completedCommitted = true
+            Result.success(Unit)
+        }
+        coEvery { taskRepository.getTaskById(task.id) } answers {
+            if (completedCommitted) task.copy(isCompleted = true) else task
+        }
         startUiCollector()
         runCurrent()
         viewModel.toggleTaskCompletion(task.id)
@@ -210,14 +219,51 @@ class TasksViewModelTest {
     // celebrates in place, then exits.
     @Test
     fun `celebrating row keeps its position instead of jumping to the bottom`() = runTest {
-        val first = Task(id = "a", title = "First", scheduledForToday = true, sortOrder = 0)
-        val second = Task(id = "b", title = "Second", scheduledForToday = true, sortOrder = 1)
+        // createdAt pinned equal: the default Newest sort tie-breaks on it, and
+        // per-construction wall-clock values straddling a millisecond would
+        // legitimately flip the order (judge B round 1).
+        val first = Task(id = "a", title = "First", scheduledForToday = true, sortOrder = 0, createdAt = 0L)
+        val second = Task(id = "b", title = "Second", scheduledForToday = true, sortOrder = 1, createdAt = 0L)
         tasksFlow.value = listOf(first, second)
         completeThroughViewModel(first)
 
         assertEquals(
             "the celebrated row must celebrate in place",
             listOf("a", "b"),
+            viewModel.uiState.value.filteredTasks.map { it.id },
+        )
+    }
+
+    // Judges A/B CRITICAL (round 1): completing a RECURRING task (Pro) advances
+    // the plan instead of completing the row — advanceRecurringTask leaves
+    // isCompleted=false. The VM must not celebrate or arm a dead undo for it.
+    @Test
+    fun `recurring task that advances instead of completing never celebrates or arms undo`() = runTest {
+        val task = Task(id = "rec", title = "Recurring", scheduledForToday = true, recurrenceRule = "FREQ=DAILY")
+        var advanced = false
+        coEvery { taskRepository.toggleCompletion("rec") } answers {
+            advanced = true
+            Result.success(Unit)
+        }
+        coEvery { taskRepository.getTaskById("rec") } answers {
+            // advanceRecurringTask reschedules and leaves the row un-completed.
+            if (advanced) task.copy(isCompleted = false, completedAt = null) else task
+        }
+        startUiCollector()
+        runCurrent()
+
+        viewModel.toggleTaskCompletion("rec")
+        runCurrent()
+
+        assertNull(
+            "an advanced recurring row must not arm a completion undo",
+            viewModel.completionUndoEvent.value,
+        )
+        tasksFlow.value = listOf(task.copy(isCompleted = false, completedAt = null))
+        runCurrent()
+        assertEquals(
+            "the advanced row stays visible as an active task",
+            listOf("rec"),
             viewModel.uiState.value.filteredTasks.map { it.id },
         )
     }

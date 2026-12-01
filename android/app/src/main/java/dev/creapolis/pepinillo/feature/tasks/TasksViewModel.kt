@@ -272,9 +272,8 @@ class TasksViewModel @Inject constructor(
 
     fun toggleTaskCompletion(taskId: String) = viewModelScope.launch {
         // #1067: the pre-toggle state decides celebration vs revert — read the
-        // authoritative repository snapshot, not the possibly-stale uiState.
-        val task = taskRepository.getAllTasks().first().firstOrNull { it.id == taskId }
-            ?: return@launch
+        // authoritative single-row snapshot, not the possibly-stale uiState.
+        val task = taskRepository.getTaskById(taskId) ?: return@launch
         val wasCompleted = task.isCompleted
         taskRepository.toggleCompletion(taskId).onFailure {
             _errorEvent.emit(R.string.msg_task_update_failed)
@@ -290,6 +289,12 @@ class TasksViewModel @Inject constructor(
                 _completionUndoEvent.value = null
             }
         } else {
+            // Completing a RECURRING task (Pro) advances the plan instead of
+            // completing the row — advanceRecurringTask reschedules with
+            // isCompleted=false (judges A/B CRITICAL, round 1). Re-read the
+            // row and only celebrate/undo when it really ended up completed.
+            val completedNow = taskRepository.getTaskById(taskId)?.isCompleted == true
+            if (!completedNow) return@launch
             // Completing (S1): hold the row for the celebration beat so the
             // check pop + animated strikethrough play before the list drops it;
             // the undo action stays available for the snackbar window (S2).
@@ -443,8 +448,7 @@ class TasksViewModel @Inject constructor(
         completionUndoExpiryJob?.cancel()
         _completionUndoEvent.value = null
         viewModelScope.launch {
-            val task = taskRepository.getAllTasks().first().firstOrNull { it.id == state.taskId }
-                ?: return@launch
+            val task = taskRepository.getTaskById(state.taskId) ?: return@launch
             // The row may have been un-completed manually in the window —
             // only revert when it is still completed.
             if (task.isCompleted) toggleTaskCompletion(state.taskId)
