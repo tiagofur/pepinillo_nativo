@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +72,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Battery3Bar
+import androidx.compose.material.icons.filled.Battery1Bar
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -87,10 +91,12 @@ import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.feature.tasks.components.TaskItem
+import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.ui.components.LocalSnackbarController
 import dev.creapolis.pepinillo.ui.components.TasksListSkeleton
 import dev.creapolis.pepinillo.ui.components.rememberSharedBoundsModifier
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import dev.creapolis.pepinillo.ui.theme.EnergyColors
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import kotlinx.coroutines.delay
@@ -268,18 +274,36 @@ fun TasksScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             // ── 3. TASK LIST ──
+            val energy = uiState.energyFilter
             if (filteredTasks.isEmpty() && !uiState.isLoading) {
-                // Empty state
-                EmptyTasksState(
-                    title = stringResource(uiState.selectedFilter.emptyTitleRes()),
-                    description = stringResource(uiState.selectedFilter.emptyDescriptionRes()),
-                    icon = uiState.selectedFilter.icon(),
-                    tint = uiState.selectedFilter.accentColor(),
-                    onCreateTaskClick = { quickAddExpanded = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
+                if (energy != null) {
+                    // #1067 S5: an active energy filter with no matches gets its
+                    // own empty state — the generic «Nada para hoy» doesn't
+                    // explain the filter, and the way out is showing everything.
+                    EmptyTasksState(
+                        title = stringResource(R.string.tasks_empty_energy_title),
+                        description = stringResource(R.string.tasks_empty_energy_desc),
+                        icon = energy.energyStateIcon(),
+                        tint = energy.energyStateTint(),
+                        actionLabel = stringResource(R.string.energy_show_all),
+                        onAction = { viewModel.selectEnergyFilter(null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                } else {
+                    // Empty state
+                    EmptyTasksState(
+                        title = stringResource(uiState.selectedFilter.emptyTitleRes()),
+                        description = stringResource(uiState.selectedFilter.emptyDescriptionRes()),
+                        icon = uiState.selectedFilter.icon(),
+                        tint = uiState.selectedFilter.accentColor(),
+                        onCreateTaskClick = { quickAddExpanded = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                }
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -297,6 +321,12 @@ fun TasksScreen(
                         // can't fire on a stale snapshot (e.g. un-completing on the Completed tab).
                         val currentTask by rememberUpdatedState(task)
                         val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
+                        // #1067: the celebration keeps the completed row mounted, so a
+                        // continued drag can re-cross the swipe threshold and re-confirm
+                        // the gesture — the second confirm would toggle the row straight
+                        // back (caught live in QA). Consume the first confirm; re-arm only
+                        // when the row is back at rest.
+                        var swipeToggleArmed by remember { mutableStateOf(true) }
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 when (value) {
@@ -307,10 +337,13 @@ fun TasksScreen(
                                     SwipeToDismissBoxValue.StartToEnd -> {
                                         // #1065 S5: only completing celebrates; un-completing
                                         // (Completed tab) stays silent, same as the checkbox.
-                                        if (!currentTask.isCompleted) {
-                                            PepinilloHaptics.onTaskComplete(haptic, currentVibrationEnabled)
+                                        if (swipeToggleArmed) {
+                                            swipeToggleArmed = false
+                                            if (!currentTask.isCompleted) {
+                                                PepinilloHaptics.onTaskComplete(haptic, currentVibrationEnabled)
+                                            }
+                                            viewModel.toggleTaskCompletion(currentTask.id)
                                         }
-                                        viewModel.toggleTaskCompletion(currentTask.id)
                                         // Don't dismiss — keep the row visible (now toggled to completed).
                                         false
                                     }
@@ -318,6 +351,16 @@ fun TasksScreen(
                                 }
                             },
                         )
+                        LaunchedEffect(dismissState) {
+                            snapshotFlow { dismissState.progress }
+                                .collect { progress ->
+                                    if (progress <= 0.01f &&
+                                        dismissState.targetValue == SwipeToDismissBoxValue.Settled
+                                    ) {
+                                        swipeToggleArmed = true
+                                    }
+                                }
+                        }
 
                         SwipeToDismissBox(
                             state = dismissState,
@@ -399,6 +442,10 @@ fun TasksScreen(
         val undoState by viewModel.undoEvent.collectAsState()
         LaunchedEffect(undoState) {
             val undo = undoState ?: return@LaunchedEffect
+            // Newest wins (judges r1): the delete undo must not queue behind a
+            // visible snackbar — it would surface after its own 10 s undo
+            // window expired, showing a dead Undo for an unrecoverable task.
+            snackbarController?.hostState?.currentSnackbarData?.dismiss()
             snackbarController?.show(
                 message = R.string.tasks_deleted_msg,
                 undo.task.title,
@@ -422,6 +469,23 @@ fun TasksScreen(
                 actionLabel = R.string.task_plan_remove,
                 duration = androidx.compose.material3.SnackbarDuration.Long,
                 onAction = { viewModel.undoParsedDate() },
+            )
+        }
+
+        // ── Undo for a completion (#1067 S2): rides with the celebration —
+        // the row stays ~0.55 s and the action outlives it until the 10 s
+        // window closes (TasksViewModel.UNDO_SNACKBAR_DURATION_MS).
+        val completionUndoState by viewModel.completionUndoEvent.collectAsState()
+        LaunchedEffect(completionUndoState) {
+            val undo = completionUndoState ?: return@LaunchedEffect
+            // Newest wins — same stale-binding guard as «Quitar fecha».
+            snackbarController?.hostState?.currentSnackbarData?.dismiss()
+            snackbarController?.show(
+                message = R.string.tasks_completed_msg,
+                undo.title,
+                actionLabel = R.string.btn_undo,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+                onAction = { viewModel.undoComplete() },
             )
         }
 
@@ -634,17 +698,17 @@ private fun FilterPill(
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         },
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "filterPillBg",
     )
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "filterPillContent",
     )
     val borderColor by animateColorAsState(
         targetValue = if (isSelected) accentColor.copy(alpha = 0.45f) else Color.Transparent,
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "filterPillBorder",
     )
 
@@ -682,6 +746,10 @@ private fun EmptyTasksState(
     tint: Color,
     modifier: Modifier = Modifier,
     onCreateTaskClick: () -> Unit = {},
+    /** When set, replaces the create button — e.g. «Mostrar todo» for the
+     *  empty energy filter (#1067 S5). */
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier,
@@ -707,17 +775,23 @@ private fun EmptyTasksState(
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
         )
         Spacer(modifier = Modifier.height(20.dp))
-        androidx.compose.material3.OutlinedButton(
-            onClick = onCreateTaskClick,
-            shape = PepinilloShapeTokens.card,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.tasks_btn_create_first))
+        if (actionLabel != null && onAction != null) {
+            TextButton(onClick = onAction, shape = PepinilloShapeTokens.card) {
+                Text(actionLabel)
+            }
+        } else {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onCreateTaskClick,
+                shape = PepinilloShapeTokens.card,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.tasks_btn_create_first))
+            }
         }
     }
 }
@@ -763,6 +837,20 @@ private fun TaskFilter.accentColor(): Color = when (this) {
     TaskFilter.Inbox -> DomainColors.FilterInbox
     TaskFilter.Upcoming -> DomainColors.FilterUpcoming
     TaskFilter.Completed -> DomainColors.Positive
+}
+
+/** #1067 S5: the empty energy-filter state borrows the row-level energy icon. */
+private fun EnergyLevel.energyStateIcon(): ImageVector = when (this) {
+    EnergyLevel.Deep -> Icons.Filled.BatteryFull
+    EnergyLevel.Regular -> Icons.Filled.Battery3Bar
+    EnergyLevel.Light -> Icons.Filled.Battery1Bar
+}
+
+@Composable
+private fun EnergyLevel.energyStateTint(): Color = when (this) {
+    EnergyLevel.Deep -> EnergyColors.deep
+    EnergyLevel.Regular -> EnergyColors.regular
+    EnergyLevel.Light -> EnergyColors.light
 }
 
 /** Issue #990: emoji del nivel para el chip de sugerencia (espejo del widget). */

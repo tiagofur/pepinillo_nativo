@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,6 +59,10 @@ class TasksViewModelTest {
         every { featureGate.subscriptionState } returns MutableStateFlow(SubscriptionState())
         every { userPreferencesRepository.preferences } returns flowOf(UserPreferences())
         coEvery { taskRepository.getAllTasks() } returns tasksFlow
+        // The VM captures repository flows at construction — stub BEFORE it is
+        // built or the relaxed mock suspends the uiState combine forever
+        // (the #1065 vibration test hit this first).
+        every { taskRepository.getSubtaskProgressMap() } returns flowOf(emptyMap())
 
         viewModel = TasksViewModel(
             taskRepository = taskRepository,
@@ -153,6 +158,196 @@ class TasksViewModelTest {
 
         // Assert: Undo event is cleared
         assertNull("Undo event should be cleared after undo", viewModel.undoEvent.value)
+    }
+
+    // ── Completion celebration + undo (#1067 S1–S3) ──
+
+    /** The uiState is WhileSubscribed — behavior assertions need a live collector. */
+    private fun TestScope.startUiCollector() {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { }
+        }
+    }
+
+    /** Completes [task] through the VM and lets the repository reflect it
+     *  (preserving any other seeded rows). The single-row read flips to the
+     *  committed completed state the moment the toggle succeeds, mirroring the
+     *  real repository's post-write visibility. */
+    private fun TestScope.completeThroughViewModel(task: Task) {
+        var completedCommitted = false
+        coEvery { taskRepository.toggleCompletion(task.id) } answers {
+            completedCommitted = true
+            Result.success(Unit)
+        }
+        coEvery { taskRepository.getTaskById(task.id) } answers {
+            if (completedCommitted) task.copy(isCompleted = true) else task
+        }
+        startUiCollector()
+        runCurrent()
+        viewModel.toggleTaskCompletion(task.id)
+        runCurrent()
+        tasksFlow.value = tasksFlow.value.map {
+            if (it.id == task.id) it.copy(isCompleted = true) else it
+        }
+        runCurrent()
+    }
+
+    // S1: completing holds the row ~0.55 s so the check pop + strikethrough are
+    // visible; only after the window does the list drop it.
+    @Test
+    fun `completing holds the row for the celebration window then drops it`() = runTest {
+        val task = Task(id = "t1", title = "Buy milk", scheduledForToday = true)
+        tasksFlow.value = listOf(task)
+        completeThroughViewModel(task)
+
+        assertEquals(
+            "the celebrated row must stay mounted mid-window",
+            listOf("t1"),
+            viewModel.uiState.value.filteredTasks.map { it.id },
+        )
+
+        // 1 ms past the mark: advanceTimeBy doesn't run tasks scheduled exactly AT it.
+        advanceTimeBy(dev.creapolis.pepinillo.domain.tasks.CompletionCelebration.WINDOW_MS + 1)
+        runCurrent()
+        assertTrue(
+            "the celebrated row must leave the list after the window",
+            viewModel.uiState.value.filteredTasks.isEmpty(),
+        )
+    }
+
+    // S1: iOS parity — the celebrating row never jumps to the bottom; it
+    // celebrates in place, then exits.
+    @Test
+    fun `celebrating row keeps its position instead of jumping to the bottom`() = runTest {
+        // createdAt pinned equal: the default Newest sort tie-breaks on it, and
+        // per-construction wall-clock values straddling a millisecond would
+        // legitimately flip the order (judge B round 1).
+        val first = Task(id = "a", title = "First", scheduledForToday = true, sortOrder = 0, createdAt = 0L)
+        val second = Task(id = "b", title = "Second", scheduledForToday = true, sortOrder = 1, createdAt = 0L)
+        tasksFlow.value = listOf(first, second)
+        completeThroughViewModel(first)
+
+        assertEquals(
+            "the celebrated row must celebrate in place",
+            listOf("a", "b"),
+            viewModel.uiState.value.filteredTasks.map { it.id },
+        )
+    }
+
+    // Judges A/B CRITICAL (round 1): completing a RECURRING task (Pro) advances
+    // the plan instead of completing the row — advanceRecurringTask leaves
+    // isCompleted=false. The VM must not celebrate or arm a dead undo for it.
+    @Test
+    fun `recurring task that advances instead of completing never celebrates or arms undo`() = runTest {
+        val task = Task(id = "rec", title = "Recurring", scheduledForToday = true, recurrenceRule = "FREQ=DAILY")
+        var advanced = false
+        coEvery { taskRepository.toggleCompletion("rec") } answers {
+            advanced = true
+            Result.success(Unit)
+        }
+        coEvery { taskRepository.getTaskById("rec") } answers {
+            // advanceRecurringTask reschedules and leaves the row un-completed.
+            if (advanced) task.copy(isCompleted = false, completedAt = null) else task
+        }
+        startUiCollector()
+        runCurrent()
+
+        viewModel.toggleTaskCompletion("rec")
+        runCurrent()
+
+        assertNull(
+            "an advanced recurring row must not arm a completion undo",
+            viewModel.completionUndoEvent.value,
+        )
+        tasksFlow.value = listOf(task.copy(isCompleted = false, completedAt = null))
+        runCurrent()
+        assertEquals(
+            "the advanced row stays visible as an active task",
+            listOf("rec"),
+            viewModel.uiState.value.filteredTasks.map { it.id },
+        )
+    }
+
+    // S2: the snackbar's «Deshacer» reverts the completion through the same
+    // toggle path (mergeInto preserves isCompleted — updateTask cannot).
+    @Test
+    fun `undo restores the completed task into its bucket`() = runTest {
+        val task = Task(id = "t1", title = "Buy milk", scheduledForToday = true)
+        tasksFlow.value = listOf(task)
+        completeThroughViewModel(task)
+        assertNotNull("completion must expose the undo event", viewModel.completionUndoEvent.value)
+        assertEquals("t1", viewModel.completionUndoEvent.value?.taskId)
+
+        viewModel.undoComplete()
+        runCurrent()
+
+        // The revert flips the row back through toggleCompletion (2nd call).
+        coVerify(exactly = 2) { taskRepository.toggleCompletion("t1") }
+        assertNull("the undo window closes", viewModel.completionUndoEvent.value)
+
+        tasksFlow.value = listOf(task)
+        runCurrent()
+        val restored = viewModel.uiState.value.filteredTasks.singleOrNull()
+        assertEquals("the un-completed row returns to its bucket", "t1", restored?.id)
+        assertEquals(false, restored?.isCompleted)
+    }
+
+    // S1 edge (iOS parity): reverting inside the window keeps the row mounted
+    // for good — the pending celebration timer must not drop it later.
+    @Test
+    fun `un-completing during the celebration keeps the row without dropping it later`() = runTest {
+        val task = Task(id = "t1", title = "Buy milk", scheduledForToday = true)
+        tasksFlow.value = listOf(task)
+        completeThroughViewModel(task)
+
+        // The user reverts within the window.
+        viewModel.toggleTaskCompletion("t1")
+        runCurrent()
+        tasksFlow.value = listOf(task)
+        runCurrent()
+
+        advanceTimeBy(dev.creapolis.pepinillo.domain.tasks.CompletionCelebration.WINDOW_MS + 1)
+        runCurrent()
+        assertEquals(
+            "the reverted row must survive the would-be window",
+            listOf("t1"),
+            viewModel.uiState.value.filteredTasks.map { it.id },
+        )
+    }
+
+    // S2: the undo window matches the snackbar duration contract (10 s).
+    @Test
+    fun `completion undo event expires after 10 seconds`() = runTest {
+        val task = Task(id = "t1", title = "Buy milk", scheduledForToday = true)
+        tasksFlow.value = listOf(task)
+        completeThroughViewModel(task)
+        assertNotNull(viewModel.completionUndoEvent.value)
+
+        advanceTimeBy(9000)
+        runCurrent()
+        assertNotNull("the undo event must survive 9 s", viewModel.completionUndoEvent.value)
+
+        advanceTimeBy(1001)
+        runCurrent()
+        assertNull("the undo event expires at 10 s", viewModel.completionUndoEvent.value)
+    }
+
+    // S2 edge: un-completing manually cancels the pending undo — the stale
+    // snackbar action must not re-complete the row.
+    @Test
+    fun `manual un-complete cancels the pending completion undo`() = runTest {
+        val task = Task(id = "t1", title = "Buy milk", scheduledForToday = true)
+        tasksFlow.value = listOf(task)
+        completeThroughViewModel(task)
+        assertNotNull(viewModel.completionUndoEvent.value)
+
+        viewModel.toggleTaskCompletion("t1")
+        runCurrent()
+
+        assertNull(
+            "manual revert must cancel the pending completion undo",
+            viewModel.completionUndoEvent.value,
+        )
     }
 
     // ── Quick add: authoritative limit, sort order, title cap ──
