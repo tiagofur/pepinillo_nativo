@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.DomainColors
 
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ fun MonthlyReviewSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .pepinilloContentWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
@@ -151,6 +152,7 @@ fun OnboardingScreen(
     ) {
         Column(
             modifier = Modifier
+                .pepinilloContentWidth()
                 .fillMaxSize()
                 .padding(24.dp),
         ) {

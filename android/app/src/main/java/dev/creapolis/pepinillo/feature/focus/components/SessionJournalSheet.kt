@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 private data class RatingOption(
@@ -73,6 +74,7 @@ fun SessionJournalSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .pepinilloContentWidth()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

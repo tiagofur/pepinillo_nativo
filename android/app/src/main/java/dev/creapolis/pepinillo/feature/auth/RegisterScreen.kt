@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.auth.components.DataMergeDialog
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 @Composable
@@ -86,6 +87,7 @@ fun RegisterScreen(
 
     Column(
         modifier = Modifier
+            .pepinilloContentWidth()
             .fillMaxSize()
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
