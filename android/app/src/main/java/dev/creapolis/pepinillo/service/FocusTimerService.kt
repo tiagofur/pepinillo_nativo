@@ -91,6 +91,7 @@ class FocusTimerService : Service() {
         const val ACTION_STOP = "dev.creapolis.pepinillo.STOP"
         const val ACTION_START_MODE = "dev.creapolis.pepinillo.START_MODE"
         const val ACTION_SELECT_MODE = "dev.creapolis.pepinillo.SELECT_MODE"
+        const val ACTION_SKIP = "dev.creapolis.pepinillo.SKIP"
         const val ACTION_RECOVER = "dev.creapolis.pepinillo.RECOVER"
         const val EXTRA_MODE = "mode"
 
@@ -318,6 +319,10 @@ class FocusTimerService : Service() {
             ACTION_PAUSE -> serviceScope.launch {
                 ensureEngineRestored()
                 focusEngine.pause()
+            }
+            ACTION_SKIP -> serviceScope.launch {
+                ensureEngineRestored()
+                focusEngine.skipPhase()
             }
             ACTION_RESUME -> serviceScope.launch {
                 ensureEngineRestored()

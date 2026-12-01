@@ -61,7 +61,10 @@
   en el Manifest con `singleTop`, consumo de ruta pendiente tras onboarding y
   back stack limpio; **tile de Quick Settings** en el teléfono (estado
   parado/en marcha/pausado; iniciar, pausar y parar con el mismo gate de
-  funciones que la app, enrutado por el FGS); **Glance widgets** (Focus →
+  funciones que la app, enrutado por el FGS); **AppFunctions para Gemini**
+  (#912 + #1072 S3: `createTask`, `startFocus`, `pauseFocus`, `skipPhase` con
+  metadata del agente y guardas en tests; requieren Android 16+ y
+  Connected Apps); **Glance widgets** (Focus →
   Focus, Tasks → Plan, DailyStats → Dashboard), notificación persistente FGS
   con cronómetro y notificaciones de fase/recordatorio/resumen enrutadas a su
   pantalla, **Tiles** (Focus, Tasks Pro) y **Complications** (SHORT_TEXT,

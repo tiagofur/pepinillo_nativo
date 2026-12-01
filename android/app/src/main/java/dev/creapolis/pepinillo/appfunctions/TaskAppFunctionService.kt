@@ -33,6 +33,9 @@ abstract class BaseTaskAppFunctionService : AppFunctionService() {
     @Inject
     internal lateinit var createTaskFunction: CreateTaskFunction
 
+    @Inject
+    internal lateinit var focusControlFunction: FocusControlFunction
+
     /**
      * Creates a new task in the user's Pepinillo deep-work plan.
      *
@@ -73,6 +76,100 @@ abstract class BaseTaskAppFunctionService : AppFunctionService() {
                 }
             }
         }
+
+    /**
+     * Starts (or resumes) the user's focus session in Pepinillo.
+     *
+     * Use when the user asks to start focus, begin a pomodoro, or resume a
+     * paused timer — e.g. "start a focus session in Pepinillo". Starting while
+     * already running is a harmless no-op; starting while paused or between
+     * phases resumes where the user left off. The session runs in the mode the
+     * user last selected — Pomodoro, Flow, Blocks or Chrono (the Stopwatch
+     * mode). The free plan runs Pomodoro and Chrono; if the selected mode
+     * needs Pepinillo+ (Flow or Blocks), the session starts as Pomodoro
+     * instead.
+     *
+     * @return The resulting control state, with [FocusSessionState.action]
+     *   telling the agent what happened ("started" or "already_running").
+     *   Mode and phase are the snapshot observed when the request landed —
+     *   the timer transitions asynchronously, and the effective mode may have
+     *   fallen back to Pomodoro on the free plan.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun startFocus(): FocusSessionState = withContext(Dispatchers.IO) {
+        when (val result = focusControlFunction.start()) {
+            is FocusControlFunction.Result.Applied -> result.toSessionState()
+            is FocusControlFunction.Result.Rejected ->
+                throw AppFunctionInvalidArgumentException(rejectionMessage(result.reason))
+        }
+    }
+
+    /**
+     * Pauses the user's running focus session in Pepinillo.
+     *
+     * Use when the user asks to pause the timer or take a break early — e.g.
+     * "pause my pomodoro". Pausing an already-paused timer is a harmless
+     * no-op. There is nothing to pause between phases (the timer is waiting
+     * for the user to start the next one); in that case use startFocus.
+     *
+     * @return The resulting control state, with [FocusSessionState.action]
+     *   telling the agent what happened ("paused" or "already_paused").
+     * @throws AppFunctionInvalidArgumentException when no session is running
+     *   (Idle) or the timer is between phases.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun pauseFocus(): FocusSessionState = withContext(Dispatchers.IO) {
+        when (val result = focusControlFunction.pause()) {
+            is FocusControlFunction.Result.Applied -> result.toSessionState()
+            is FocusControlFunction.Result.Rejected ->
+                throw AppFunctionInvalidArgumentException(rejectionMessage(result.reason))
+        }
+    }
+
+    /**
+     * Skips the user's current break in Pepinillo and starts the next work
+     * phase.
+     *
+     * Use when the user says a break is long enough — e.g. "skip my break".
+     * Pepinillo only skips breaks (short or long), matching the in-app
+     * behavior; work phases cannot be skipped.
+     *
+     * @return The resulting control state, with [FocusSessionState.action]
+     *   "skipped".
+     * @throws AppFunctionInvalidArgumentException when no session is active,
+     *   the timer is paused (resume first), or the current phase is a work
+     *   phase that cannot be skipped.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun skipPhase(): FocusSessionState = withContext(Dispatchers.IO) {
+        when (val result = focusControlFunction.skip()) {
+            is FocusControlFunction.Result.Applied -> result.toSessionState()
+            is FocusControlFunction.Result.Rejected ->
+                throw AppFunctionInvalidArgumentException(rejectionMessage(result.reason))
+        }
+    }
+
+    private fun FocusControlFunction.Result.Applied.toSessionState() = FocusSessionState(
+        mode = state.mode.name,
+        action = action,
+        phase = state.phase.name,
+        completedSessions = state.completedSessions,
+    )
+
+    private fun rejectionMessage(reason: FocusControlFunction.RejectionReason): String =
+        when (reason) {
+            FocusControlFunction.RejectionReason.NO_ACTIVE_SESSION ->
+                "No focus session is running. Use startFocus to begin one."
+            FocusControlFunction.RejectionReason.NOTHING_TO_PAUSE ->
+                "The timer is between phases and not ticking. Use startFocus to begin the next phase."
+            FocusControlFunction.RejectionReason.ONLY_BREAKS_SKIPPABLE ->
+                "Only breaks can be skipped. To leave the work phase early, pauseFocus or stop in the app."
+            FocusControlFunction.RejectionReason.RESUME_BEFORE_SKIP ->
+                "The session is paused. Use startFocus to resume before skipping the break."
+            FocusControlFunction.RejectionReason.FGS_START_UNAVAILABLE ->
+                "Pepinillo could not start its background timer right now. " +
+                    "Ask the user to open Pepinillo and start the session there."
+        }
 }
 
 /** The task created on the user's behalf, exposed to the calling agent. */
@@ -84,4 +181,26 @@ data class CreatedTask(
     val title: String,
     /** The stored notes, or null when the user gave no details. */
     val notes: String?,
+)
+
+/** The focus timer's control state, exposed to the calling agent. */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class FocusSessionState(
+    /**
+     * Timer mode observed at request time: Pomodoro, Flow, Blocks or Chrono
+     * (Chrono is the Stopwatch mode). On the free plan the effective session
+     * may fall back to Pomodoro when the selected mode requires Pepinillo+.
+     */
+    val mode: String,
+    /**
+     * Outcome of the request: started, paused, skipped, already_running or
+     * already_paused. Authoritative; the mode and phase fields are the
+     * snapshot observed when the request landed (the timer transitions
+     * asynchronously).
+     */
+    val action: String,
+    /** Current phase at request time: Work, ShortBreak or LongBreak. */
+    val phase: String,
+    /** Completed pomodoro sessions in the current cycle. */
+    val completedSessions: Int,
 )
