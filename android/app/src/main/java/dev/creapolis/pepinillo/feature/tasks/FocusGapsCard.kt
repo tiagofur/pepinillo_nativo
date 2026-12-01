@@ -249,27 +249,6 @@ fun FocusGapsCard(
             }
         }
 
-        if (showDisclosure) {
-            AlertDialog(
-                onDismissRequest = { showDisclosure = false },
-                title = { Text(stringResource(R.string.focus_gaps_disclosure_title)) },
-                text = { Text(stringResource(R.string.focus_gaps_disclosure_body)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showDisclosure = false
-                        permissionLauncher.launch(Manifest.permission.READ_CALENDAR)
-                    }) {
-                        Text(stringResource(R.string.focus_gaps_disclosure_continue))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDisclosure = false }) {
-                        Text(stringResource(R.string.focus_gaps_disclosure_decline))
-                    }
-                },
-            )
-        }
-
         sheetGap?.let { gap ->
             // UX Brief A3: the advertised duration is min(configured, gap) —
             // exactly what the engine override will start.
@@ -323,6 +302,31 @@ fun FocusGapsCard(
                 }
             }
         }
+    }
+
+
+    // Prominent disclosure — hoisted to the card's top level so it composes in
+    // ANY state (the CTA lives in NeedsPermission; a dialog inside the Ready
+    // AnimatedVisibility would never enter composition — round-1 review P1).
+    if (showDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showDisclosure = false },
+            title = { Text(stringResource(R.string.focus_gaps_disclosure_title)) },
+            text = { Text(stringResource(R.string.focus_gaps_disclosure_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDisclosure = false
+                    permissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                }) {
+                    Text(stringResource(R.string.focus_gaps_disclosure_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisclosure = false }) {
+                    Text(stringResource(R.string.focus_gaps_disclosure_decline))
+                }
+            },
+        )
     }
 }
 
