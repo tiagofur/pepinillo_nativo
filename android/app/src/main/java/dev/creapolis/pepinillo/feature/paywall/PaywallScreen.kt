@@ -69,6 +69,9 @@ import dev.creapolis.pepinillo.core.billing.PepinilloProducts
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material.icons.rounded.AccountCircle
 
 @Composable
 fun PaywallScreen(
@@ -80,6 +83,16 @@ fun PaywallScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val activity = context as? Activity
+
+    val haptic = LocalHapticFeedback.current
+    val vibrationEnabled by viewModel.vibrationEnabled.collectAsState()
+
+    // S3 (#1070): a failed purchase or restore pulses — the text alone gave no signal.
+    LaunchedEffect(uiState.errorRes) {
+        if (uiState.errorRes != null) {
+            dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics.onTaskComplete(haptic, vibrationEnabled)
+        }
+    }
 
     LaunchedEffect(uiState.shouldAutoDismiss, uiState.showCreateAccountNudge) {
         // The guest nudge takes over the screen: don't auto-dismiss under it.
@@ -181,7 +194,7 @@ fun PaywallScreen(
             features = listOf(
                 Triple(Icons.Rounded.CloudSync, stringResource(R.string.feature_cloud_sync), stringResource(R.string.feature_cloud_sync_desc)),
                 Triple(Icons.Rounded.AutoAwesome, stringResource(R.string.feature_ai_reports), stringResource(R.string.feature_ai_reports_desc)),
-                Triple(Icons.Rounded.Sync, stringResource(R.string.feature_vps_backup), stringResource(R.string.feature_vps_backup_desc)),
+                Triple(Icons.Rounded.AccountCircle, stringResource(R.string.feature_account_recovery), stringResource(R.string.feature_account_recovery_desc)),
                 Triple(Icons.Rounded.Star, stringResource(R.string.feature_pro_included), stringResource(R.string.feature_pro_included_desc)),
             ),
         )
@@ -336,11 +349,21 @@ fun PaywallScreen(
             enabled = !uiState.isPurchasing,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
-            Text(
-                text = stringResource(R.string.paywall_btn_restore),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // S3 (#1070): restore rides the same isPurchasing flag — show the
+            // spinner here too so both actions acknowledge the wait.
+            if (uiState.isPurchasing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.paywall_btn_restore),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))

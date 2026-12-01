@@ -455,8 +455,8 @@
     <string name="feature_cloud_sync_desc">Sincroniza en todos tus dispositivos</string>
     <string name="feature_ai_reports">Informes de IA</string>
     <string name="feature_ai_reports_desc">An\u00e1lisis mensual de productividad</string>
-    <string name="feature_vps_backup">Respaldo VPS</string>
-    <string name="feature_vps_backup_desc">Copia de seguridad en tiempo real</string>
+    <string name="feature_account_recovery">Recuperar cuenta</string>
+    <string name="feature_account_recovery_desc">Recupera el acceso desde cualquier dispositivo</string>
     <string name="feature_pro_included">Beneficios Pro</string>
     <string name="feature_pro_included_desc">Todo lo de Pepinillo+ incluido</string>
 

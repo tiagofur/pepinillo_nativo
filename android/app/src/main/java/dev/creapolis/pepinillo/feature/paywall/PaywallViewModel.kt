@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
+import kotlinx.coroutines.flow.map
 
 private const val TAG = "PaywallViewModel"
 
@@ -43,7 +45,14 @@ class PaywallViewModel @Inject constructor(
     private val apiClient: PepinilloApiClient,
     private val authStore: AuthStore,
     private val userRepository: UserRepository,
+    userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** Master vibration switch (S3 #1070): gates the failed-purchase haptic. */
+    val vibrationEnabled: StateFlow<Boolean> = userPreferencesRepository.preferences
+        .map { it.vibrationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
 
     private val _selectedProductId = MutableStateFlow<String?>(null)
     private val _isPurchasing = MutableStateFlow(false)

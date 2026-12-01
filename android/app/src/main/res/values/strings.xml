@@ -432,8 +432,8 @@
     <string name="feature_cloud_sync_desc">Sync across all your devices</string>
     <string name="feature_ai_reports">AI Focus Reports</string>
     <string name="feature_ai_reports_desc">Monthly productivity insights</string>
-    <string name="feature_vps_backup">VPS Backup</string>
-    <string name="feature_vps_backup_desc">Real-time secure backup</string>
+    <string name="feature_account_recovery">Account Recovery</string>
+    <string name="feature_account_recovery_desc">Restore access from any device</string>
     <string name="feature_pro_included">Pro Benefits</string>
     <string name="feature_pro_included_desc">Everything in Pepinillo+ included</string>
 
