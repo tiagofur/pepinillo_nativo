@@ -74,8 +74,8 @@ fun SoundscapePickerSheet(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .pepinilloContentWidth()
+                .fillMaxWidth()
                 .padding(bottom = 24.dp),
         ) {
             // Title

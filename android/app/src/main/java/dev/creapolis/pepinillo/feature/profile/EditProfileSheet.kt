@@ -61,8 +61,8 @@ fun EditProfileSheet(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .pepinilloContentWidth()
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

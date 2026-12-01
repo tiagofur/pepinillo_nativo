@@ -73,8 +73,8 @@ fun SessionJournalSheet(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .pepinilloContentWidth()
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

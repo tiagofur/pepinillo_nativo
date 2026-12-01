@@ -61,8 +61,8 @@ fun MonthlyReviewSheet(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .pepinilloContentWidth()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),

@@ -46,8 +46,8 @@ fun TaskPickerDialog(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .pepinilloContentWidth()
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp),
         ) {
             Text(
