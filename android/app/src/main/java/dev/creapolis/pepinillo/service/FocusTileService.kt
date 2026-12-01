@@ -17,10 +17,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Phone Quick Settings tile for the focus timer (#1072 S2): stopped / running /
- * paused state plus start, pause and resume controls, using the same
- * FeatureGate mode gating as the app (every action is an intent to
- * [FocusTimerService], never a direct engine call).
+ * Phone Quick Settings tile for the focus timer (#1072 S2): reflects the
+ * stopped / running / paused state and offers start, pause and stop controls
+ * (resume-on-waiting included), using the same FeatureGate mode gating as the
+ * app — every action is an intent to [FocusTimerService], never a direct
+ * engine call.
  */
 @AndroidEntryPoint
 class FocusTileService : TileService() {
