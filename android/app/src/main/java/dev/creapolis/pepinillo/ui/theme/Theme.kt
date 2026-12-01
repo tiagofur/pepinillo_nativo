@@ -1,9 +1,10 @@
 package dev.creapolis.pepinillo.ui.theme
 
 import android.os.Build
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -11,6 +12,12 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 
 // Sprint 8 (#494): one full M3 ColorScheme per theme. The "base" scheme (Pepinillo Green) is the
@@ -258,45 +265,91 @@ fun PepinilloTheme(
     val appTheme = AppTheme.named(enforcedThemeId)
     val useDynamicColor = dynamicColor && enforcedThemeId == "materialYou"
 
-    // S4 (#1069): theme changes crossfade instead of snapping. The fade key is
-    // the theme identity (stable primitives), so plain recompositions never
-    // retrigger it — only a real dark/dynamic/theme flip does. Reduce Motion
-    // snaps instantly.
+    // Sprint 8 (#494): each custom theme now owns a full ColorScheme so the whole UI follows it,
+    // not only the focus-mode accents. MaterialYou keeps dynamic-color priority on API 31+.
+    val colorScheme = when {
+        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        enforcedThemeId == "forest" -> if (darkTheme) ForestDarkColorScheme else ForestLightColorScheme
+        enforcedThemeId == "ocean" -> if (darkTheme) OceanDarkColorScheme else OceanLightColorScheme
+        enforcedThemeId == "sunset" -> if (darkTheme) SunsetDarkColorScheme else SunsetLightColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
+
+    // S4 (#1069): theme changes CROSSFADE THE PALETTE, not the content. An
+    // earlier draft wrapped `content` in a Crossfade, which composed the whole
+    // app twice per change and disposed the outgoing tree — whose NavHost was
+    // rooted at the start destination, visibly navigating the user away from
+    // wherever they were (judge B round 1, CRITICAL). Here the content tree is
+    // composed exactly once; only the ColorScheme interpolates between the
+    // previous and the new palette. Reduce Motion snaps to the target.
     val reduceMotion = isReduceMotionEnabled()
-    val themeKey = Triple(
-        darkTheme,
-        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-        enforcedThemeId,
-    )
-
-    CompositionLocalProvider(LocalAppTheme provides appTheme) {
-        Crossfade(
-            targetState = themeKey,
-            animationSpec = if (reduceMotion) snap() else tween(MotionScheme.DURATION_COLOR),
-            label = "themeCrossfade",
-        ) { key ->
-            val (crossfadeDark, crossfadeDynamic, crossfadeThemeId) = key
-
-            // Sprint 8 (#494): each custom theme now owns a full ColorScheme so the whole UI follows it,
-            // not only the focus-mode accents. MaterialYou keeps dynamic-color priority on API 31+.
-            val colorScheme = when {
-                crossfadeDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                    val context = LocalContext.current
-                    if (crossfadeDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-                }
-                crossfadeThemeId == "forest" -> if (crossfadeDark) ForestDarkColorScheme else ForestLightColorScheme
-                crossfadeThemeId == "ocean" -> if (crossfadeDark) OceanDarkColorScheme else OceanLightColorScheme
-                crossfadeThemeId == "sunset" -> if (crossfadeDark) SunsetDarkColorScheme else SunsetLightColorScheme
-                crossfadeDark -> DarkColorScheme
-                else -> LightColorScheme
-            }
-
-            MaterialTheme(
-                colorScheme = colorScheme,
-                typography = Typography,
-                shapes = PepinilloShapes,
-                content = content,
+    var previousScheme by remember { mutableStateOf(colorScheme) }
+    var currentScheme by remember { mutableStateOf(colorScheme) }
+    val fadeFraction = remember { Animatable(1f) }
+    LaunchedEffect(colorScheme) {
+        if (colorScheme != currentScheme) {
+            previousScheme = currentScheme
+            currentScheme = colorScheme
+            fadeFraction.snapTo(0f)
+            fadeFraction.animateTo(
+                1f,
+                animationSpec = if (reduceMotion) snap() else tween(MotionScheme.DURATION_COLOR),
             )
         }
     }
+    val displayedScheme = lerpColorSchemes(previousScheme, currentScheme, fadeFraction.value)
+
+    CompositionLocalProvider(LocalAppTheme provides appTheme) {
+        MaterialTheme(
+            colorScheme = displayedScheme,
+            typography = Typography,
+            shapes = PepinilloShapes,
+            content = content,
+        )
+    }
 }
+
+/** Field-by-field interpolation between two [ColorScheme]s (S4 #1069). */
+private fun lerpColorSchemes(from: ColorScheme, to: ColorScheme, fraction: Float): ColorScheme =
+    from.copy(
+        primary = lerp(from.primary, to.primary, fraction),
+        onPrimary = lerp(from.onPrimary, to.onPrimary, fraction),
+        primaryContainer = lerp(from.primaryContainer, to.primaryContainer, fraction),
+        onPrimaryContainer = lerp(from.onPrimaryContainer, to.onPrimaryContainer, fraction),
+        inversePrimary = lerp(from.inversePrimary, to.inversePrimary, fraction),
+        secondary = lerp(from.secondary, to.secondary, fraction),
+        onSecondary = lerp(from.onSecondary, to.onSecondary, fraction),
+        secondaryContainer = lerp(from.secondaryContainer, to.secondaryContainer, fraction),
+        onSecondaryContainer = lerp(from.onSecondaryContainer, to.onSecondaryContainer, fraction),
+        tertiary = lerp(from.tertiary, to.tertiary, fraction),
+        onTertiary = lerp(from.onTertiary, to.onTertiary, fraction),
+        tertiaryContainer = lerp(from.tertiaryContainer, to.tertiaryContainer, fraction),
+        onTertiaryContainer = lerp(from.onTertiaryContainer, to.onTertiaryContainer, fraction),
+        background = lerp(from.background, to.background, fraction),
+        onBackground = lerp(from.onBackground, to.onBackground, fraction),
+        surface = lerp(from.surface, to.surface, fraction),
+        onSurface = lerp(from.onSurface, to.onSurface, fraction),
+        surfaceVariant = lerp(from.surfaceVariant, to.surfaceVariant, fraction),
+        onSurfaceVariant = lerp(from.onSurfaceVariant, to.onSurfaceVariant, fraction),
+        surfaceTint = lerp(from.surfaceTint, to.surfaceTint, fraction),
+        inverseSurface = lerp(from.inverseSurface, to.inverseSurface, fraction),
+        inverseOnSurface = lerp(from.inverseOnSurface, to.inverseOnSurface, fraction),
+        error = lerp(from.error, to.error, fraction),
+        onError = lerp(from.onError, to.onError, fraction),
+        errorContainer = lerp(from.errorContainer, to.errorContainer, fraction),
+        onErrorContainer = lerp(from.onErrorContainer, to.onErrorContainer, fraction),
+        outline = lerp(from.outline, to.outline, fraction),
+        outlineVariant = lerp(from.outlineVariant, to.outlineVariant, fraction),
+        scrim = lerp(from.scrim, to.scrim, fraction),
+        surfaceBright = lerp(from.surfaceBright, to.surfaceBright, fraction),
+        surfaceDim = lerp(from.surfaceDim, to.surfaceDim, fraction),
+        surfaceContainer = lerp(from.surfaceContainer, to.surfaceContainer, fraction),
+        surfaceContainerHigh = lerp(from.surfaceContainerHigh, to.surfaceContainerHigh, fraction),
+        surfaceContainerHighest = lerp(from.surfaceContainerHighest, to.surfaceContainerHighest, fraction),
+        surfaceContainerLow = lerp(from.surfaceContainerLow, to.surfaceContainerLow, fraction),
+        surfaceContainerLowest = lerp(from.surfaceContainerLowest, to.surfaceContainerLowest, fraction),
+    )
