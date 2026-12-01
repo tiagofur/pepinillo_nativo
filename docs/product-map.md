@@ -43,7 +43,7 @@
 - Import desde **Apple Reminders** (iOS) y **EventKit Calendar** (iOS);
   **Calendar** propio multiplataforma (mes + detalle día).
 - Límite free: **3 tareas activas** (`FREE_TASK_LIMIT` Android, cap iOS #216).
-- Reordenamiento drag-and-drop (iOS/Mac sí; Android vía reorder en Plan).
+- Reordenamiento drag-and-drop (iOS/Mac sí; Android vía arrastre desde el mango en Plan con orden «Personalizado», en teléfono y tablet).
 
 ### Ecosistema Apple
 - Widgets Home/Lock (iOS), **Live Activity + Dynamic Island**, **Control Center**
