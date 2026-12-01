@@ -96,8 +96,10 @@ fun PaywallScreen(
     var hapticFiredForRes by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(uiState.errorRes) {
         val error = uiState.errorRes
-        if (error != null &&
-            error != dev.creapolis.pepinillo.R.string.paywall_purchase_pending &&
+        if (error == null) {
+            // Error cleared (next attempt started): re-arm the haptic.
+            hapticFiredForRes = null
+        } else if (error != dev.creapolis.pepinillo.R.string.paywall_purchase_pending &&
             hapticFiredForRes != error
         ) {
             hapticFiredForRes = error
