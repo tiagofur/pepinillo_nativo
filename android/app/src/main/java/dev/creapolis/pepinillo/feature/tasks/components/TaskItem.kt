@@ -337,11 +337,11 @@ fun TaskItem(
                     )
                 }
             }
-            if (!task.isCompleted && dragHandleModifier != null) {
+            if (showDragHandle) {
                 Box(
                     modifier = dragHandleModifier
-                        .size(width = 40.dp, height = 48.dp)
-                        .semantics { contentDescription = cdDragReorder },
+                        .size(48.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = cdDragReorder },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

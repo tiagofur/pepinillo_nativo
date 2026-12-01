@@ -620,4 +620,20 @@ class TasksViewModelTest {
         collectJob.cancel()
         assertEquals(listOf(dev.creapolis.pepinillo.R.string.msg_task_reorder_failed), received)
     }
+
+    @Test
+    fun `reorderTasks reuses distinct non-contiguous sort order slots to preserve filtered neighbors`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 10)
+        val hidden = Task(id = "hidden", title = "Hidden", scheduledForToday = true, sortOrder = 15)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 20)
+        val c = Task(id = "c", title = "C", scheduledForToday = true, sortOrder = 30)
+        tasksFlow.value = listOf(a, hidden, b, c)
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.success(Unit)
+        viewModel.selectSort(TaskSortOption.Custom)
+
+        viewModel.reorderTasks(listOf("c", "a", "b"))
+        testDispatcher.scheduler.runCurrent()
+
+        coVerify(exactly = 1) { taskRepository.reorderTasks(listOf("c" to 10, "a" to 20, "b" to 30)) }
+    }
 }

@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -198,6 +200,7 @@ class TasksViewModel @Inject constructor(
     val completionUndoEvent: StateFlow<CompletionUndoState?> = _completionUndoEvent.asStateFlow()
     private var completionUndoExpiryJob: Job? = null
     private val celebrationJobs = mutableMapOf<String, Job>()
+    private val reorderMutex = Mutex()
 
     private val _successMessage = MutableStateFlow<Int?>(null)
     val successMessage: StateFlow<Int?> = _successMessage.asStateFlow()
@@ -492,19 +495,21 @@ class TasksViewModel @Inject constructor(
         val distinctIds = orderedTaskIds.distinct()
         if (distinctIds.size < 2) return
         viewModelScope.launch {
-            val activeById = taskRepository.getAllTasks().first()
-                .filter { !it.isCompleted }
-                .associateBy { it.id }
-            val validIds = distinctIds.filter { it in activeById }
-            if (validIds.size < 2) return@launch
-            val existingOrders = validIds.mapNotNull { activeById[it]?.sortOrder }.sorted()
-            val reuseSlots = existingOrders.size == validIds.size &&
-                existingOrders.distinct().size == existingOrders.size
-            val updates = validIds.mapIndexed { index, id ->
-                id to if (reuseSlots) existingOrders[index] else index
-            }
-            taskRepository.reorderTasks(updates).onFailure {
-                _errorEvent.emit(R.string.msg_task_reorder_failed)
+            reorderMutex.withLock {
+                val activeById = taskRepository.getAllTasks().first()
+                    .filter { !it.isCompleted }
+                    .associateBy { it.id }
+                val validIds = distinctIds.filter { it in activeById }
+                if (validIds.size < 2) return@withLock
+                val existingOrders = validIds.mapNotNull { activeById[it]?.sortOrder }.sorted()
+                val reuseSlots = existingOrders.size == validIds.size &&
+                    existingOrders.distinct().size == existingOrders.size
+                val updates = validIds.mapIndexed { index, id ->
+                    id to if (reuseSlots) existingOrders[index] else index
+                }
+                taskRepository.reorderTasks(updates).onFailure {
+                    _errorEvent.emit(R.string.msg_task_reorder_failed)
+                }
             }
         }
     }

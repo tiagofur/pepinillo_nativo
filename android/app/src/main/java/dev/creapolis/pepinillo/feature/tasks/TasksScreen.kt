@@ -298,7 +298,7 @@ fun TasksScreen(
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.small)
                         .clickable { viewModel.selectSort(TaskSortOption.Custom) }
-                        .heightIn(min = 36.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -409,7 +409,7 @@ fun TasksScreen(
                         val rowContainerModifier = taskReorderContainerModifier(
                             isDragged = isDragged,
                             reduceMotion = reduceMotion,
-                            dragOffsetY = dragState.draggedOffsetY,
+                            dragOffsetY = { dragState.draggedOffsetY },
                             dragElevationPx = dragElevationPx,
                             shape = itemShape,
                         )

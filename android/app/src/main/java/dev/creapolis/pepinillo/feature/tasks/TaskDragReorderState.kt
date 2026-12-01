@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,6 +32,7 @@ import kotlinx.coroutines.delay
 /** Layout geometry for a single visible row, decoupled from Compose for JVM testing. */
 internal data class DragItemMetrics(
     val id: String,
+    val index: Int,
     val offset: Int,
     val size: Int,
 )
@@ -38,15 +40,17 @@ internal data class DragItemMetrics(
 internal fun List<LazyListItemInfo>.toDragMetrics(): List<DragItemMetrics> =
     mapNotNull { info ->
         val id = info.key as? String ?: return@mapNotNull null
-        DragItemMetrics(id = id, offset = info.offset, size = info.size)
+        DragItemMetrics(id = id, index = info.index, offset = info.offset, size = info.size)
     }
 
 /**
  * State holder for drag-to-reorder in the Plan task list (#1071).
  *
  * Keyed strictly by stable task ID (never by mutable list index) so swapping rows never
- * cancels an active pointer gesture, excludes completed rows (including rows held mid-
- * celebration), and reconciles cleanly with upstream [filteredTasks] emissions.
+ * cancels an active pointer gesture, verifies layout-pass index parity before evaluating
+ * swaps so stale pre-layout metrics cannot cause reverse-swap oscillation, gates edge
+ * auto-scroll on explicit user drag direction, excludes completed rows (including rows
+ * held mid-celebration), and reconciles cleanly with upstream [filteredTasks] emissions.
  */
 @Stable
 internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
@@ -68,6 +72,9 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         get() = draggedTaskId != null
 
     private var initialActiveIds: List<String> = emptyList()
+
+    /** Last non-zero user pointer delta Y; never updated by synthetic auto-scroll compensation. */
+    private var userDragDirection: Float = 0f
 
     fun syncFromSource(sourceTasks: List<Task>) {
         if (isDragging) return
@@ -93,21 +100,49 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         if (task.isCompleted) return false
         draggedTaskId = taskId
         draggedOffsetY = 0f
+        userDragDirection = 0f
         pendingOrderIds = null
         initialActiveIds = displayTasks.filter { !it.isCompleted }.map { it.id }
         return true
     }
 
+    /** Processes a user pointer drag delta; updates [userDragDirection] and evaluates swaps. */
     fun dragBy(
         deltaY: Float,
         visibleItems: List<DragItemMetrics>,
         onSwap: ((fromIndex: Int, toIndex: Int) -> Unit)? = null,
     ): Boolean {
+        if (!isDragging) return false
+        if (deltaY != 0f) userDragDirection = deltaY
+        return applyOffsetAndCheckSwap(deltaY, visibleItems, onSwap)
+    }
+
+    /**
+     * Applies synthetic viewport scroll compensation without altering [userDragDirection],
+     * keeping the dragged row pinned under the finger while auto-scrolling.
+     */
+    fun applyScrollCompensation(
+        scrollDeltaY: Float,
+        visibleItems: List<DragItemMetrics>,
+        onSwap: ((fromIndex: Int, toIndex: Int) -> Unit)? = null,
+    ): Boolean {
+        if (!isDragging || scrollDeltaY == 0f) return false
+        return applyOffsetAndCheckSwap(scrollDeltaY, visibleItems, onSwap)
+    }
+
+    private fun applyOffsetAndCheckSwap(
+        deltaY: Float,
+        visibleItems: List<DragItemMetrics>,
+        onSwap: ((fromIndex: Int, toIndex: Int) -> Unit)?,
+    ): Boolean {
         val activeId = draggedTaskId ?: return false
+        // Always accumulate touch/scroll offset so pointer movement is never dropped.
         draggedOffsetY += deltaY
         val currentIndex = displayTasks.indexOfFirst { it.id == activeId }
         if (currentIndex == -1) return false
         val currentInfo = visibleItems.firstOrNull { it.id == activeId } ?: return false
+        // Wait for Compose measure/layout to reflect any previous swap before checking again.
+        if (currentInfo.index != currentIndex) return false
 
         val draggedTop = currentInfo.offset + draggedOffsetY
         val draggedBottom = draggedTop + currentInfo.size
@@ -116,7 +151,12 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         val nextIndex = currentIndex + 1
         if (nextIndex in displayTasks.indices && !displayTasks[nextIndex].isCompleted) {
             val nextInfo = visibleItems.firstOrNull { it.id == displayTasks[nextIndex].id }
-            if (nextInfo != null && draggedBottom > nextInfo.offset + nextInfo.size / 2f) {
+            if (
+                nextInfo != null &&
+                nextInfo.index == nextIndex &&
+                nextInfo.offset > currentInfo.offset &&
+                draggedBottom > nextInfo.offset + nextInfo.size / 2f
+            ) {
                 val layoutDelta = (nextInfo.offset + nextInfo.size) - (currentInfo.offset + currentInfo.size)
                 swapItems(currentIndex, nextIndex)
                 draggedOffsetY -= layoutDelta
@@ -129,7 +169,12 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         val prevIndex = currentIndex - 1
         if (prevIndex in displayTasks.indices && !displayTasks[prevIndex].isCompleted) {
             val prevInfo = visibleItems.firstOrNull { it.id == displayTasks[prevIndex].id }
-            if (prevInfo != null && draggedTop < prevInfo.offset + prevInfo.size / 2f) {
+            if (
+                prevInfo != null &&
+                prevInfo.index == prevIndex &&
+                prevInfo.offset < currentInfo.offset &&
+                draggedTop < prevInfo.offset + prevInfo.size / 2f
+            ) {
                 val layoutDelta = prevInfo.offset - currentInfo.offset
                 swapItems(currentIndex, prevIndex)
                 draggedOffsetY -= layoutDelta
@@ -148,6 +193,7 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         val changed = finalActiveIds != initialActiveIds
         draggedTaskId = null
         draggedOffsetY = 0f
+        userDragDirection = 0f
         initialActiveIds = emptyList()
         pendingOrderIds = if (changed) finalActiveIds else null
         return if (changed) finalActiveIds else null
@@ -156,10 +202,16 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
     fun cancelDrag() {
         draggedTaskId = null
         draggedOffsetY = 0f
+        userDragDirection = 0f
         initialActiveIds = emptyList()
         pendingOrderIds = null
     }
 
+    /**
+     * Computes a proportional viewport scroll step when dragging into the top/bottom edge.
+     * Gated on explicit [userDragDirection] and layout index parity so stationary long-presses
+     * or pre-layout post-swap frames never trigger runaway auto-scroll.
+     */
     fun computeEdgeScrollDelta(
         viewportStart: Int,
         viewportEnd: Int,
@@ -168,14 +220,21 @@ internal class TaskDragReorderState(initialTasks: List<Task> = emptyList()) {
         maxStepPx: Float,
     ): Float {
         val activeId = draggedTaskId ?: return 0f
-        if (edgeThresholdPx <= 0f) return 0f
+        if (edgeThresholdPx <= 0f || userDragDirection == 0f) return 0f
+        val currentIndex = displayTasks.indexOfFirst { it.id == activeId }
+        if (currentIndex == -1) return 0f
         val currentInfo = visibleItems.firstOrNull { it.id == activeId } ?: return 0f
+        if (currentInfo.index != currentIndex) return 0f
+
         val draggedTop = currentInfo.offset + draggedOffsetY
         val draggedBottom = draggedTop + currentInfo.size
-        val topOvershoot = (viewportStart + edgeThresholdPx) - draggedTop
-        if (topOvershoot > 0f) return -((topOvershoot / edgeThresholdPx).coerceIn(0f, 1f) * maxStepPx)
-        val bottomOvershoot = draggedBottom - (viewportEnd - edgeThresholdPx)
-        if (bottomOvershoot > 0f) return (bottomOvershoot / edgeThresholdPx).coerceIn(0f, 1f) * maxStepPx
+        if (userDragDirection < 0f) {
+            val topOvershoot = (viewportStart + edgeThresholdPx) - draggedTop
+            if (topOvershoot > 0f) return -((topOvershoot / edgeThresholdPx).coerceIn(0f, 1f) * maxStepPx)
+        } else if (userDragDirection > 0f) {
+            val bottomOvershoot = draggedBottom - (viewportEnd - edgeThresholdPx)
+            if (bottomOvershoot > 0f) return (bottomOvershoot / edgeThresholdPx).coerceIn(0f, 1f) * maxStepPx
+        }
         return 0f
     }
 
@@ -227,6 +286,7 @@ internal fun rememberTaskDragReorderState(
     LaunchedEffect(dragState.isDragging) {
         if (!dragState.isDragging) return@LaunchedEffect
         while (dragState.isDragging) {
+            withFrameNanos { }
             val layoutInfo = lazyListState.layoutInfo
             val step = dragState.computeEdgeScrollDelta(
                 viewportStart = layoutInfo.viewportStartOffset,
@@ -238,10 +298,13 @@ internal fun rememberTaskDragReorderState(
             if (step != 0f) {
                 val consumed = lazyListState.scrollBy(step)
                 if (consumed != 0f) {
-                    dragState.dragBy(consumed, lazyListState.layoutInfo.visibleItemsInfo.toDragMetrics(), handleSwap)
+                    dragState.applyScrollCompensation(
+                        scrollDeltaY = consumed,
+                        visibleItems = lazyListState.layoutInfo.visibleItemsInfo.toDragMetrics(),
+                        onSwap = handleSwap,
+                    )
                 }
             }
-            delay(16L)
         }
     }
     return dragState to handleSwap
@@ -250,7 +313,7 @@ internal fun rememberTaskDragReorderState(
 internal fun LazyItemScope.taskReorderContainerModifier(
     isDragged: Boolean,
     reduceMotion: Boolean,
-    dragOffsetY: Float,
+    dragOffsetY: () -> Float,
     dragElevationPx: Float,
     shape: Shape,
 ): Modifier = Modifier
@@ -260,7 +323,7 @@ internal fun LazyItemScope.taskReorderContainerModifier(
         else Modifier.animateItem(placementSpec = MotionScheme.standardSpring(reduceMotion = false)),
     )
     .graphicsLayer {
-        translationY = if (isDragged) dragOffsetY else 0f
+        translationY = if (isDragged) dragOffsetY() else 0f
         shadowElevation = if (isDragged) dragElevationPx else 0f
         this.shape = shape
     }
@@ -276,6 +339,7 @@ internal fun Modifier.taskDragHandleGesture(
     haptic: HapticFeedback,
     onCommitOrder: (List<String>) -> Unit,
 ): Modifier = pointerInput(taskId, dragEnabled) {
+    if (!dragEnabled) return@pointerInput
     detectDragGesturesAfterLongPress(
         onDragStart = {
             if (dragState.startDrag(taskId) && isVibrationEnabled()) {
