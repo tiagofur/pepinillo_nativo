@@ -68,6 +68,23 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Share-sheet quick capture (#1072 S4): ACTION_SEND text/plain opens a
+             translucent capture dialog over the sharing app; CreateTaskFunction
+             applies the app's own free-tier gate. -->
+        <activity
+            android:name=".platform.QuickCaptureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Pepinillo.QuickCapture">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".service.FocusTimerService"
             android:exported="false"

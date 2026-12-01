@@ -940,4 +940,12 @@
     <string name="msg_subtask_add_failed">Failed to add subtask</string>
     <string name="msg_subtask_update_failed">Failed to update subtask</string>
     <string name="msg_subtask_delete_failed">Failed to delete subtask</string>
+    <string name="quick_capture_title">Share to Pepinillo</string>
+    <string name="quick_capture_task_label">Task</string>
+    <string name="quick_capture_save">Save</string>
+    <string name="quick_capture_cancel">Cancel</string>
+    <string name="quick_capture_date_on">Planned for %s — tap to remove</string>
+    <string name="quick_capture_date_off">Add %s as planned date</string>
+    <string name="quick_capture_limit_reached">The free plan allows up to 3 active tasks. Open Pepinillo to upgrade to Pepinillo+ for unlimited tasks.</string>
+    <string name="quick_capture_open_app">Open Pepinillo</string>
 </resources>

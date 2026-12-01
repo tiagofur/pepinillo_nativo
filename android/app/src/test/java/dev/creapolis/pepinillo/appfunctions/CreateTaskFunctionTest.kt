@@ -164,6 +164,43 @@ class CreateTaskFunctionTest {
     }
 
     @Test
+    fun `suggested planned date lands on the task with the legacy flag derived from the date`() = runTest {
+        buildGate(SubscriptionTier.FREE)
+        val captured = slot<Task>()
+        every { taskRepository.getAllTasks() } returns flowOf(emptyList())
+        coEvery { taskRepository.addTask(capture(captured)) } returns Result.success(Unit)
+
+        // A future planned day → «Próximas»: scheduledForToday stays false.
+        val future = System.currentTimeMillis() + 3 * 24 * 60 * 60 * 1000L
+        createTaskFunction.invoke("Enviar informe", null, plannedDate = future)
+
+        captured.captured.let { task ->
+            org.junit.Assert.assertEquals(future, task.plannedDate)
+            org.junit.Assert.assertFalse(task.scheduledForToday)
+        }
+
+        // A today-or-earlier planned day → «Hoy»: the legacy flag turns on.
+        val today = dev.creapolis.pepinillo.domain.tasks.TaskPlanning.plannedDay()
+        createTaskFunction.invoke("Para hoy", null, plannedDate = today)
+
+        org.junit.Assert.assertEquals(today, captured.captured.plannedDate)
+        org.junit.Assert.assertTrue(captured.captured.scheduledForToday)
+    }
+
+    @Test
+    fun `no planned date keeps the task out of the planned buckets`() = runTest {
+        buildGate(SubscriptionTier.FREE)
+        val captured = slot<Task>()
+        every { taskRepository.getAllTasks() } returns flowOf(emptyList())
+        coEvery { taskRepository.addTask(capture(captured)) } returns Result.success(Unit)
+
+        createTaskFunction.invoke("Sin fecha", null)
+
+        org.junit.Assert.assertNull(captured.captured.plannedDate)
+        org.junit.Assert.assertFalse(captured.captured.scheduledForToday)
+    }
+
+    @Test
     fun `repository failure reports storage error`() = runTest {
         buildGate(SubscriptionTier.FREE)
         coEvery { taskRepository.addTask(any()) } returns Result.failure(IllegalStateException("db down"))
