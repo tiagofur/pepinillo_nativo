@@ -57,6 +57,21 @@ import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.draw.scale
+import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 
 /**
  * Calendar.DAY_OF_WEEK value (1 = Sunday … 7 = Saturday) for column [index] (0–6) of the
@@ -74,6 +89,9 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val displayedMonth by viewModel.displayedMonth.collectAsState()
+    val vibrationEnabled by viewModel.vibrationEnabled.collectAsState()
+    val haptic = LocalHapticFeedback.current
+    val calendarReduceMotion = isReduceMotionEnabled()
     val selectedDate by viewModel.selectedDate.collectAsState()
     val activityDays by viewModel.activityDays.collectAsState()
     val dayDetail by viewModel.dayDetail.collectAsState()
@@ -122,7 +140,10 @@ fun CalendarScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { viewModel.previousMonth() }) {
+            IconButton(onClick = {
+                PepinilloHaptics.onControlTap(haptic, vibrationEnabled, light = true)
+                viewModel.previousMonth()
+            }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.calendar_prev_month), modifier = Modifier.size(18.dp))
             }
             Text(
@@ -130,7 +151,10 @@ fun CalendarScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            IconButton(onClick = { viewModel.nextMonth() }) {
+            IconButton(onClick = {
+                PepinilloHaptics.onControlTap(haptic, vibrationEnabled, light = true)
+                viewModel.nextMonth()
+            }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.calendar_next_month), modifier = Modifier.size(18.dp))
             }
         }
@@ -162,12 +186,29 @@ fun CalendarScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Calendar days
-                val daysData = remember(displayedMonth) {
-                    buildCalendarDays(displayedMonth)
-                }
+                // S5 (#1069): the month grid slides directionally on month change
+                // and fades, snapping under Reduce Motion.
+                AnimatedContent(
+                    targetState = displayedMonth,
+                    transitionSpec = {
+                        val direction = if (targetState.timeInMillis >= initialState.timeInMillis) 1 else -1
+                        if (calendarReduceMotion) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            (slideInHorizontally(tween(MotionScheme.DURATION_ONBOARDING)) { full -> direction * full / 3 } +
+                                fadeIn(tween(MotionScheme.DURATION_FADE))) togetherWith
+                                (slideOutHorizontally(tween(MotionScheme.DURATION_ONBOARDING)) { full -> -direction * full / 3 } +
+                                fadeOut(tween(MotionScheme.DURATION_FADE)))
+                        }
+                    },
+                    label = "calendarMonth",
+                ) { month ->
+                    val daysData = remember(month) {
+                        buildCalendarDays(month)
+                    }
 
-                daysData.chunked(7).forEach { week ->
+                    Column {
+                    daysData.chunked(7).forEach { week ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         week.forEach { dayData ->
                             if (dayData == null) {
@@ -186,6 +227,7 @@ fun CalendarScreen(
                                         .weight(1f)
                                         .height(48.dp)
                                         .clickable(enabled = !isFuture) {
+                                            PepinilloHaptics.onControlTap(haptic, vibrationEnabled, light = true)
                                             viewModel.selectDay(dayMillis)
                                         }
                                         // Expose selection + day state for TalkBack
@@ -204,14 +246,26 @@ fun CalendarScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        // S5 (#1069): the selection fills with an animated
+                                        // color and a small pop, travelling between days.
+                                        val cellFill by animateColorAsState(
+                                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            animationSpec = MotionScheme.standardSpringAware(),
+                                            label = "calendarDayFill",
+                                        )
+                                        val cellPop by animateFloatAsState(
+                                            targetValue = if (isSelected) 1.08f else 1f,
+                                            animationSpec = MotionScheme.effectsSpringAware(),
+                                            label = "calendarDayPop",
+                                        )
                                         Box(
                                             modifier = Modifier
                                                 .size(34.dp)
+                                                .scale(cellPop)
+                                                .clip(CircleShape)
+                                                .background(cellFill)
                                                 .then(
-                                                    if (isSelected) Modifier
-                                                        .clip(CircleShape)
-                                                        .background(MaterialTheme.colorScheme.primary)
-                                                    else if (isToday) Modifier
+                                                    if (isToday && !isSelected) Modifier
                                                         .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                                     else Modifier
                                                 ),
@@ -247,6 +301,8 @@ fun CalendarScreen(
                         repeat(7 - week.size) {
                             Box(modifier = Modifier.weight(1f).height(48.dp))
                         }
+                    }
+                }
                     }
                 }
             }

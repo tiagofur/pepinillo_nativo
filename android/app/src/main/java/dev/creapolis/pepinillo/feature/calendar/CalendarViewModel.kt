@@ -3,6 +3,7 @@ package dev.creapolis.pepinillo.feature.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.repository.SessionRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,7 +47,13 @@ data class TaskSummary(
 class CalendarViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val taskRepository: TaskRepository,
+    userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** Master vibration switch (S5 #1069): gates the calendar haptics. */
+    val vibrationEnabled: StateFlow<Boolean> = userPreferencesRepository.preferences
+        .map { it.vibrationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     private val _displayedMonth = MutableStateFlow(Calendar.getInstance())
     val displayedMonth: StateFlow<Calendar> = _displayedMonth.asStateFlow()
