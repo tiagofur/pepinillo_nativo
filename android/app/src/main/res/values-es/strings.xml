@@ -942,4 +942,15 @@
     <string name="msg_subtask_add_failed">No se pudo añadir la subtarea</string>
     <string name="msg_subtask_update_failed">No se pudo actualizar la subtarea</string>
     <string name="msg_subtask_delete_failed">No se pudo eliminar la subtarea</string>
+    <string name="quick_capture_title">Compartir a Pepinillo</string>
+    <string name="quick_capture_task_label">Tarea</string>
+    <string name="quick_capture_save">Guardar</string>
+    <string name="quick_capture_cancel">Cancelar</string>
+    <string name="quick_capture_date_on">Planificada para %s — toca para quitar</string>
+    <string name="quick_capture_date_off">Añadir %s como fecha planificada</string>
+    <string name="quick_capture_limit_reached">El plan gratuito permite hasta 3 tareas activas. Abre Pepinillo y pasa a Pepinillo+ para tareas ilimitadas.</string>
+    <string name="quick_capture_open_app">Abrir Pepinillo</string>
+    <string name="quick_capture_save_failed">Pepinillo no pudo guardar la tarea. Inténtalo de nuevo.</string>
+    <string name="quick_capture_cd_date_on">Fecha sugerida: %s. Toca para quitarla.</string>
+    <string name="quick_capture_cd_date_off">Sugerencia de fecha quitada. Toca para añadir %s.</string>
 </resources>

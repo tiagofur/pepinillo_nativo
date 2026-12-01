@@ -2,6 +2,7 @@ package dev.creapolis.pepinillo.appfunctions
 
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.data.repository.TaskRepository
+import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_NOTES_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_TITLE_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.Task
@@ -11,7 +12,8 @@ import javax.inject.Singleton
 
 /**
  * Gemini-facing task creation logic (issue #912), shared by the
- * [TaskAppFunctionService] binding. Applies the same rules as in-app
+ * [TaskAppFunctionService] binding and the share-sheet quick capture
+ * (#1072 S4). Applies the same rules as in-app
  * quick-add ([dev.creapolis.pepinillo.feature.tasks.TasksViewModel.addQuickTask]):
  * trim dictation input, cap lengths, append `sortOrder`, and enforce the
  * free-tier cap of [FeatureGate.FREE_TASK_LIMIT] (issue #216) through the
@@ -39,7 +41,11 @@ class CreateTaskFunction @Inject constructor(
         STORAGE_ERROR,
     }
 
-    suspend fun invoke(title: String?, notes: String?): Result {
+    suspend fun invoke(
+        title: String?,
+        notes: String?,
+        plannedDate: Long? = null,
+    ): Result {
         val trimmedTitle = title?.trim().orEmpty()
         if (trimmedTitle.isEmpty()) return Result.Rejected(RejectionReason.BLANK_TITLE)
 
@@ -53,6 +59,12 @@ class CreateTaskFunction @Inject constructor(
         val task = Task(
             title = trimmedTitle.take(MAX_TASK_TITLE_LENGTH),
             notes = notes?.trim()?.take(MAX_TASK_NOTES_LENGTH)?.ifBlank { null },
+            // The legacy «Hoy» flag follows the effective date (iOS/web parity,
+            // #994 PR-d) through the shared TaskPlanning rule: a suggested
+            // planned day lands in «Próximas» when it is strictly in the
+            // future, never in «Hoy» just because it was suggested.
+            scheduledForToday = plannedDate?.let { planned -> !TaskPlanning.isFutureDay(planned) } ?: false,
+            plannedDate = plannedDate,
             sortOrder = (taskRepository.getAllTasks().first().maxOfOrNull { it.sortOrder } ?: -1) + 1,
         )
         return taskRepository.addTask(task).fold(
