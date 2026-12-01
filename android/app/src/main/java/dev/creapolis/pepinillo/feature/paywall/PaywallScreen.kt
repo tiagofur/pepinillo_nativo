@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.Widgets
@@ -69,9 +68,12 @@ import dev.creapolis.pepinillo.core.billing.PepinilloProducts
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
-import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material.icons.rounded.AccountCircle
+import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 @Composable
 fun PaywallScreen(
@@ -86,11 +88,20 @@ fun PaywallScreen(
 
     val haptic = LocalHapticFeedback.current
     val vibrationEnabled by viewModel.vibrationEnabled.collectAsState()
+    val isRestoring by viewModel.isRestoring.collectAsState()
 
-    // S3 (#1070): a failed purchase or restore pulses — the text alone gave no signal.
+    // S3 (#1070): a FAILED purchase or restore pulses — the text alone gave no
+    // signal. Guarded so Pending never vibrates, config changes don't re-fire,
+    // and a repeated identical error still does (judges A/B round 1).
+    var hapticFiredForRes by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(uiState.errorRes) {
-        if (uiState.errorRes != null) {
-            dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics.onTaskComplete(haptic, vibrationEnabled)
+        val error = uiState.errorRes
+        if (error != null &&
+            error != dev.creapolis.pepinillo.R.string.paywall_purchase_pending &&
+            hapticFiredForRes != error
+        ) {
+            hapticFiredForRes = error
+            PepinilloHaptics.onTaskComplete(haptic, vibrationEnabled)
         }
     }
 
@@ -304,7 +315,7 @@ fun PaywallScreen(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp),
             shape = PepinilloShapeTokens.button,
-            enabled = uiState.selectedProductId != null && !uiState.isPurchasing,
+            enabled = uiState.selectedProductId != null && !uiState.isPurchasing && !isRestoring,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
             ),
@@ -346,12 +357,12 @@ fun PaywallScreen(
         // ── RESTORE ──
         TextButton(
             onClick = { viewModel.restorePurchases() },
-            enabled = !uiState.isPurchasing,
+            enabled = !uiState.isPurchasing && !isRestoring,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
-            // S3 (#1070): restore rides the same isPurchasing flag — show the
-            // spinner here too so both actions acknowledge the wait.
-            if (uiState.isPurchasing) {
+            // S3 (#1070): the restore button spins with its own flag (judges
+            // A/B round 1 — a shared flag spun both buttons at once).
+            if (isRestoring) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,

@@ -118,7 +118,7 @@ class PaywallViewModel @Inject constructor(
     }
 
     fun purchase(activity: Activity) {
-        if (_isPurchasing.value) return
+        if (_isPurchasing.value || _isRestoring.value) return
         val selectedId = uiState.value.selectedProductId ?: return
         val product = uiState.value.products.find { it.productId == selectedId } ?: return
 

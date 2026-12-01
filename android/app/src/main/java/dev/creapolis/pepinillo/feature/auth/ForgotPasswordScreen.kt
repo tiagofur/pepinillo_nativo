@@ -114,7 +114,8 @@ fun ForgotPasswordScreen(
         ) { step ->
             // Judges A/B round 1: the steps emit multiple sibling composables —
             // without a Column, AnimatedContent stacks them all at (0, 0).
-            Column {
+            // Centered to match the outer column's horizontal alignment.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 when (step) {
                     is ForgotPasswordStep.EnterEmail -> EnterEmailStep(
                         uiState = uiState,
