@@ -7,6 +7,7 @@ import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
+import dev.creapolis.pepinillo.domain.timer.TimerStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,12 +32,20 @@ class FocusTileService : TileService() {
     private val tileScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tileJob: Job? = null
 
+    // Once this process's engine has emitted a non-idle status, recovery must
+    // never override engine truth — otherwise a tile-initiated stop would repaint
+    // the tile as paused from the not-yet-cleared recovery snapshot (#1072 S2).
+    private var engineSeenActive = false
+
     override fun onStartListening() {
         super.onStartListening()
         pushTileState()
         tileJob?.cancel()
         tileJob = tileScope.launch {
-            focusEngine.state.collect { pushTileState() }
+            focusEngine.state.collect { state ->
+                engineSeenActive = engineSeenActive || state.status != TimerStatus.Idle
+                pushTileState()
+            }
         }
     }
 
@@ -57,6 +66,7 @@ class FocusTileService : TileService() {
         val source = FocusTileLogic.resolveSource(
             engineState = engineState,
             recovery = FocusTimerService.readRecoveryState(applicationContext),
+            engineSeenActive = engineSeenActive,
         )
         val ui = FocusTileLogic.resolve(source.status, source.phase, engineState.mode.name)
         val intent = Intent(applicationContext, FocusTimerService::class.java).apply {
@@ -74,6 +84,7 @@ class FocusTileService : TileService() {
         val source = FocusTileLogic.resolveSource(
             engineState = engineState,
             recovery = FocusTimerService.readRecoveryState(applicationContext),
+            engineSeenActive = engineSeenActive,
         )
         val ui = FocusTileLogic.resolve(source.status, source.phase, engineState.mode.name)
         currentTile.state = ui.state

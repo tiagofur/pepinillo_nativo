@@ -15,6 +15,10 @@ import dev.creapolis.pepinillo.domain.timer.TimerStatus
  * (restore the engine before applying pause/resume/stop on a resurrected
  * process). The tile never touches [dev.creapolis.pepinillo.domain.timer.FocusEngine]
  * mutating APIs directly.
+ *
+ * The tap action follows S2's states↔actions parallel: parado→iniciar,
+ * en marcha→pausar, pausado→parar. Resuming a paused session stays one swipe
+ * away in the persistent FGS notification's Resume action.
  */
 object FocusTileLogic {
 
@@ -35,14 +39,21 @@ object FocusTileLogic {
      * The engine singleton resets to Idle on process death while the FGS recovery
      * snapshot still describes the live session — the same source of truth the
      * service's [FocusTimerService.ensureEngineRestored] uses. While the process is
-     * alive, engine truth wins.
+     * alive, engine truth wins; on a resurrected process the recovery status/phase
+     * drive both the tile look and its click.
+     *
+     * [engineSeenActive] marks that this process's engine has emitted a non-idle
+     * status at least once. Once true, recovery must never override the engine:
+     * right after a tile-initiated stop, the engine emits Idle while the stop path
+     * has not cleared the recovery snapshot yet — trusting recovery there would
+     * repaint the stopped tile as paused with no further emissions to correct it.
      */
-    fun displayStatus(engineStatus: TimerStatus, recoveryStatus: TimerStatus?): TimerStatus =
-        if (engineStatus != TimerStatus.Idle) engineStatus
-        else recoveryStatus ?: TimerStatus.Idle
-
-    fun resolveSource(engineState: FocusTimerState, recovery: FocusTimerService.RecoveryState?): TileSource =
-        if (engineState.status != TimerStatus.Idle) {
+    fun resolveSource(
+        engineState: FocusTimerState,
+        recovery: FocusTimerService.RecoveryState?,
+        engineSeenActive: Boolean = false,
+    ): TileSource =
+        if (engineSeenActive || engineState.status != TimerStatus.Idle) {
             TileSource(engineState.status, engineState.phase)
         } else {
             recovery?.let { TileSource(it.status, it.phase) }
@@ -59,9 +70,9 @@ object FocusTileLogic {
         )
         TimerStatus.Paused -> TileUi(
             state = Tile.STATE_INACTIVE,
-            labelRes = R.string.btn_resume,
-            iconRes = R.drawable.ic_play,
-            serviceAction = FocusTimerService.ACTION_RESUME,
+            labelRes = R.string.btn_stop,
+            iconRes = R.drawable.ic_stop,
+            serviceAction = FocusTimerService.ACTION_STOP,
             modeName = null,
         )
         TimerStatus.WaitingForNext -> TileUi(

@@ -51,13 +51,13 @@ class FocusTileLogicTest {
     }
 
     @Test
-    fun `paused tile resumes`() {
+    fun `paused tile stops the session`() {
         val ui = FocusTileLogic.resolve(TimerStatus.Paused, FocusPhase.Work)
 
         assertEquals(Tile.STATE_INACTIVE, ui.state)
-        assertEquals(R.string.btn_resume, ui.labelRes)
-        assertEquals(R.drawable.ic_play, ui.iconRes)
-        assertEquals(FocusTimerService.ACTION_RESUME, ui.serviceAction)
+        assertEquals(R.string.btn_stop, ui.labelRes)
+        assertEquals(R.drawable.ic_stop, ui.iconRes)
+        assertEquals(FocusTimerService.ACTION_STOP, ui.serviceAction)
     }
 
     @Test
@@ -92,11 +92,17 @@ class FocusTileLogicTest {
     fun `engine truth wins over recovery while the process is alive`() {
         assertEquals(
             TimerStatus.Paused,
-            FocusTileLogic.displayStatus(TimerStatus.Paused, TimerStatus.Running),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Paused, FocusPhase.Work),
+                recovery = recovery(TimerStatus.Running),
+            ).status,
         )
         assertEquals(
             TimerStatus.Running,
-            FocusTileLogic.displayStatus(TimerStatus.Running, null),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Running, FocusPhase.Work),
+                recovery = null,
+            ).status,
         )
     }
 
@@ -104,19 +110,53 @@ class FocusTileLogicTest {
     fun `fresh process falls back to the recovery snapshot so the tile shows the live session`() {
         assertEquals(
             TimerStatus.Running,
-            FocusTileLogic.displayStatus(TimerStatus.Idle, TimerStatus.Running),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = recovery(TimerStatus.Running),
+            ).status,
         )
         assertEquals(
             TimerStatus.Paused,
-            FocusTileLogic.displayStatus(TimerStatus.Idle, TimerStatus.Paused),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = recovery(TimerStatus.Paused),
+            ).status,
         )
         assertEquals(
             TimerStatus.WaitingForNext,
-            FocusTileLogic.displayStatus(TimerStatus.Idle, TimerStatus.WaitingForNext),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = recovery(TimerStatus.WaitingForNext),
+            ).status,
         )
         assertEquals(
             TimerStatus.Idle,
-            FocusTileLogic.displayStatus(TimerStatus.Idle, null),
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = null,
+            ).status,
+        )
+    }
+
+    @Test
+    fun `once the engine has been active, a stale recovery snapshot never repaints a stopped session`() {
+        // Tile-initiated stop: the engine already emitted Idle but the stop path
+        // has not cleared the recovery snapshot yet — engine truth must win.
+        assertEquals(
+            TimerStatus.Idle,
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = recovery(TimerStatus.Paused),
+                engineSeenActive = true,
+            ).status,
+        )
+        assertEquals(
+            FocusPhase.Work,
+            FocusTileLogic.resolveSource(
+                engineState = engineState(TimerStatus.Idle, FocusPhase.Work),
+                recovery = recovery(TimerStatus.WaitingForNext, FocusPhase.LongBreak),
+                engineSeenActive = true,
+            ).phase,
         )
     }
 
