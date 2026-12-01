@@ -198,8 +198,9 @@ class MainActivity : ComponentActivity() {
             ),
         )
         super.onCreate(savedInstanceState)
-        pendingNavRoute = intent?.getStringExtra(EXTRA_NAV_ROUTE)
-            ?: routeForShortcutAction(intent?.action)
+        if (savedInstanceState == null) {
+            pendingNavRoute = dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveIntent(intent)
+        }
         var isAppReady by mutableStateOf(value = false)
 
         // Keep the splash screen on-screen until the app is ready
@@ -295,6 +296,16 @@ class MainActivity : ComponentActivity() {
                         authExpiredEvent = authExpiredEvent,
                         onboardingCompleted = onboardingCompleted,
                         onRateClick = { inAppReviewManager.openPlayStore(this@MainActivity) },
+                        onStartFocusOnTask = { taskId ->
+                            focusEngine.linkTask(taskId)
+                            focusEngine.start()
+                            syncScope.launch {
+                                dev.creapolis.pepinillo.widget.WidgetTaskStateManager.updateLinkedTaskId(
+                                    this@MainActivity,
+                                    taskId,
+                                )
+                            }
+                        },
                     )
                 }
         }
@@ -303,8 +314,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingNavRoute = intent.getStringExtra(EXTRA_NAV_ROUTE)
-            ?: routeForShortcutAction(intent.action)
+        dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveIntent(intent)?.let { route ->
+            pendingNavRoute = route
+        }
     }
 
     override fun onStart() {
@@ -414,16 +426,20 @@ fun PepinilloApp(
     authExpiredEvent: dev.creapolis.pepinillo.core.network.AuthExpiredEvent? = null,
     onboardingCompleted: Boolean = true,
     onRateClick: () -> Unit = {},
+    onStartFocusOnTask: (String) -> Unit = {},
 ) {
     val navController = rememberNavController()
 
-    // Deep routes (launcher shortcuts, widget taps) must read the persisted onboarding
-    // flag — not the composable state, which starts optimistically true before prefs
-    // load — so a fresh install can never be pushed past onboarding (#727).
+    // Deep routes (external pepinillo:// URIs, widgets, notifications, launcher shortcuts)
+    // wait for persisted onboarding to finish — never pushing a fresh install past
+    // onboarding (#727) — and still land + consume once onboarding completes (#1072 S1).
     LaunchedEffect(initialNavRoute) {
         val route = initialNavRoute ?: return@LaunchedEffect
-        if (!prefsRepository.preferences.first().onboardingCompleted) return@LaunchedEffect
-        navController.navigate(route) { launchSingleTop = true }
+        prefsRepository.preferences.first { it.onboardingCompleted }
+        navController.currentBackStackEntryFlow
+            .map { it.destination.route }
+            .first { it != null && it != "onboarding" && it != "email-verification/cold-start" }
+        navigateToPendingRoute(navController, route)
         onNavRouteConsumed()
     }
 
@@ -579,6 +595,38 @@ fun PepinilloApp(
                         taskId = backStackEntry.arguments?.getString("taskId"),
                     )
                 }
+            }
+            composable(
+                route = dev.creapolis.pepinillo.platform.DeepLinkRouter.ROUTE_TASK_DETAIL_PATTERN,
+                enterTransition = NavigationTransitions.detailEnter(detailDur),
+                popExitTransition = NavigationTransitions.detailPopExit(detailDur),
+            ) { backStackEntry ->
+                val taskId = backStackEntry.arguments?.getString("taskId")?.takeIf { it.isNotBlank() }
+                if (taskId == null) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                    return@composable
+                }
+                val detailViewModel: dev.creapolis.pepinillo.feature.tasks.detail.TaskDetailViewModel =
+                    androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(key = taskId)
+                val uiState by detailViewModel.uiState.collectAsState()
+                LaunchedEffect(taskId) {
+                    detailViewModel.initialize(taskId)
+                }
+                LaunchedEffect(uiState.isLoading, uiState.task) {
+                    if (!uiState.isLoading && uiState.task == null) {
+                        navController.popBackStack()
+                    }
+                }
+                dev.creapolis.pepinillo.feature.tasks.detail.TaskDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToPaywall = { navController.navigate(MainActivity.ROUTE_PAYWALL) },
+                    onNavigateToAnalytics = { id -> navController.navigate("tasks/$id/analytics") },
+                    onStartFocusTask = { id ->
+                        onStartFocusOnTask(id)
+                        navigateToPendingRoute(navController, TopLevelDestination.Focus.route)
+                    },
+                    viewModel = detailViewModel,
+                )
             }
             composable(TopLevelDestination.Dashboard.route) {
                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
@@ -842,6 +890,25 @@ fun PepinilloApp(
             )
         } // Box
     } // CompositionLocalProvider
+}
+
+private fun navigateToPendingRoute(
+    navController: androidx.navigation.NavHostController,
+    route: String,
+) {
+    if (dev.creapolis.pepinillo.platform.DeepLinkRouter.isTopLevelRoute(route)) {
+        navController.navigate(route) {
+            popUpTo(TopLevelDestination.Focus.route) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    } else {
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+    }
 }
 
 /**
