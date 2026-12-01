@@ -194,8 +194,9 @@ data class FocusSessionState(
     val mode: String,
     /**
      * Outcome of the request: started, paused, skipped, already_running or
-     * already_paused. Authoritative; the mode/phase below are the snapshot
-     * observed when the request landed (the timer transitions asynchronously).
+     * already_paused. Authoritative; the mode and phase fields are the
+     * snapshot observed when the request landed (the timer transitions
+     * asynchronously).
      */
     val action: String,
     /** Current phase at request time: Work, ShortBreak or LongBreak. */
