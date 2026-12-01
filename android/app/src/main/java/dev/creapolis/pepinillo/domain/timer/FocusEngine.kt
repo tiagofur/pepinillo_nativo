@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import dev.creapolis.pepinillo.domain.tasks.FocusGaps
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -469,6 +470,7 @@ class FocusEngine @Inject constructor(
             pauseStartTime = 0L
         }
         val snapshot = _state.value
+        blockDurationOverrideMillis = null
         // Reset synchronously so a racing startJob cannot leave the timer Running.
         _state.value = FocusTimerState(
             mode = snapshot.mode,
@@ -487,9 +489,35 @@ class FocusEngine @Inject constructor(
         _state.update { it.copy(linkedTaskId = taskId) }
     }
 
+    /**
+     * Per-launch duration override for Time Block (#1031): «dónde cabe foco»
+     * launches clamp the block to the calendar gap (min(user duration, gap, 480)
+     * computed by the caller) instead of the configured timeBlockMinutes. The
+     * override applies to THIS start only and clears on stop/phase-complete so
+     * every later Blocks start returns to the user's configured duration.
+     */
+    @Volatile
+    private var blockDurationOverrideMillis: Long? = null
+
+    fun startBlockWithDuration(durationMinutes: Int) {
+        val clamped = durationMinutes.coerceIn(1, FocusGaps.MAX_BLOCK_MINUTES)
+        blockDurationOverrideMillis = clamped * 60_000L
+        // selectMode already stamped the configured duration into the state —
+        // this launch starts from the override, so restamp it now.
+        _state.update {
+            if (it.status != TimerStatus.Running && it.status != TimerStatus.Paused) {
+                it.copy(totalMillis = clamped * 60_000L)
+            } else {
+                it
+            }
+        }
+        start()
+    }
+
     private suspend fun onPhaseComplete() {
         if (!phaseCompleteMutex.tryLock()) return
         try {
+            blockDurationOverrideMillis = null
             val s = _state.value
 
             // Sound/haptic/notification feedback on phase completion
@@ -664,7 +692,8 @@ class FocusEngine @Inject constructor(
         mode == FocusMode.Pomodoro && phase == FocusPhase.Work -> prefs.pomodoroMinutes * 60 * 1000L
         mode == FocusMode.Pomodoro && phase == FocusPhase.ShortBreak -> prefs.shortBreakMinutes * 60 * 1000L
         mode == FocusMode.Pomodoro && phase == FocusPhase.LongBreak -> prefs.longBreakMinutes * 60 * 1000L
-        mode == FocusMode.Blocks -> prefs.timeBlockMinutes * 60 * 1000L
+        mode == FocusMode.Blocks -> blockDurationOverrideMillis
+            ?: prefs.timeBlockMinutes * 60 * 1000L
         else -> 0L
     }
 

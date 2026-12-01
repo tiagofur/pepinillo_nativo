@@ -33,7 +33,13 @@ class SystemCalendarReader @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
-    fun readDayEvents(nowMillis: Long): List<DayEvent> {
+    /**
+     * Today's visible instances, or NULL when the provider failed (round-1
+     * review + card dual review: a swallowed failure was indistinguishable
+     * from an honest empty day, leaving the brief's error state unreachable).
+     * An empty list is a real, granted, empty day.
+     */
+    fun readDayEvents(nowMillis: Long): List<DayEvent>? {
         if (!hasReadPermission()) return emptyList()
 
         val dayStart = startOfLocalDay(nowMillis)
@@ -68,11 +74,11 @@ class SystemCalendarReader @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            // S2: a provider failure must never break the Plan — but it must
-            // never be indistinguishable from "no events" either (round-1
-            // review P2): log before surfacing empty.
-            Log.w(TAG, "Calendar instances query failed; reporting an empty day", e)
-            return emptyList()
+            // S2: a provider failure must never break the Plan — but the
+            // caller must be able to tell it apart from an empty day (card
+            // dual review): log and signal with null.
+            Log.w(TAG, "Calendar instances query failed; signalling error", e)
+            return null
         }
         return events
     }

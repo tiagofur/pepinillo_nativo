@@ -223,6 +223,17 @@ fun TasksScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // ── FOCUS GAPS CARD (issue #1031, UX Brief): context before
+            // content — renders nothing for free users / denied / empty days.
+            if (uiState.selectedFilter == TaskFilter.Today) {
+                FocusGapsCard(
+                    tasks = filteredTasks.filter { !it.isCompleted },
+                    onLaunchTimeBlock = { taskId, gapMinutes ->
+                        viewModel.startFocusGapOnTask(taskId, gapMinutes)
+                    },
+                )
+            }
+
             // ── 2b. ENERGY SUGGESTION CHIP (issue #990) ──
             // Only on "Today" (S2): suggests the level for the current hour
             // (S1), hides when no candidate tasks exist (S3), tapping filters

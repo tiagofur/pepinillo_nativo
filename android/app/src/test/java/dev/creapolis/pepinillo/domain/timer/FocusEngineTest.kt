@@ -1973,4 +1973,21 @@ class FocusEngineTest {
         // No tick pulse should fire when the opt-in is off.
         coVerify(exactly = 0) { feedbackManager.onTimerTickPulse() }
     }
+
+    @Test
+    fun `startBlockWithDuration overrides the Blocks duration and clears on stop`() = runTest {
+        // Default prefs carry the configured timeBlockMinutes (UserPreferences default);
+        // the #1031 per-launch override must clamp THIS start to the gap duration.
+        engine.selectMode(FocusMode.Blocks)
+        engine.startBlockWithDuration(durationMinutes = 30)
+        advanceUntilIdle()
+        assertEquals(30 * 60 * 1000L, engine.state.value.totalMillis)
+
+        // stop clears the override: the next Blocks start returns to the configured duration.
+        engine.stop()
+        advanceUntilIdle()
+        engine.startBlockWithDuration(durationMinutes = 90)
+        advanceUntilIdle()
+        assertEquals(90 * 60 * 1000L, engine.state.value.totalMillis)
+    }
 }
