@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.BuildConfig
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 const val PRIVACY_URL = "https://creapolis.dev/privacy-policy/"
@@ -63,6 +64,7 @@ fun HelpSupportScreen(
     val emailSubject = stringResource(R.string.support_email_subject)
     Column(
         modifier = modifier
+            .pepinilloContentWidth()
             .fillMaxSize()
             .padding(horizontal = 24.dp),
     ) {
@@ -111,6 +113,7 @@ fun AboutScreen(
 ) {
     Column(
         modifier = modifier
+            .pepinilloContentWidth()
             .fillMaxSize()
             .padding(horizontal = 24.dp)
             .verticalScroll(rememberScrollState()),
@@ -189,6 +192,7 @@ fun ExportScreen(
 
     Column(
         modifier = modifier
+            .pepinilloContentWidth()
             .fillMaxSize()
             .padding(horizontal = 24.dp),
     ) {

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.domain.soundscape.Soundscape
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,7 +73,10 @@ fun SoundscapePickerSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier.padding(bottom = 24.dp),
+            modifier = Modifier
+                .pepinilloContentWidth()
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
         ) {
             // Title
             Row(

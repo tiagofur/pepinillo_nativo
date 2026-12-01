@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.tasks.model.Task
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +46,7 @@ fun TaskPickerDialog(
     ) {
         Column(
             modifier = Modifier
+                .pepinilloContentWidth()
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
         ) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 @Composable
@@ -59,6 +60,7 @@ fun ForgotPasswordScreen(
 
     Column(
         modifier = Modifier
+            .pepinilloContentWidth()
             .fillMaxSize()
             .padding(24.dp),
         verticalArrangement = Arrangement.Top,
