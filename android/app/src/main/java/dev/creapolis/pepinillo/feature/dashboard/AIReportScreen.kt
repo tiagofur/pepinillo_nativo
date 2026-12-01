@@ -1,6 +1,9 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +53,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.network.ReportInsight
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,14 +147,28 @@ fun AIReportScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        when {
-            state.isGenerating -> LoadingState()
-            state.errorRes != null && state.report == null -> ErrorState(
-                error = state.errorRes?.let { stringResource(it) } ?: "",
-                onRetry = { viewModel.retry() },
-            )
-            state.report != null -> ReportContent(state = state)
-            else -> LoadingState()
+        // S1 (#1069): the report branch is checked BEFORE generation state, so
+        // a regeneration keeps the old report on screen until the new one
+        // lands; content transitions (first load, error) fade in, snapping
+        // under Reduce Motion.
+        val reportReduceMotion = isReduceMotionEnabled()
+        Crossfade(
+            targetState = when {
+                state.report != null -> "report"
+                state.errorRes != null -> "error"
+                else -> "loading"
+            },
+            animationSpec = if (reportReduceMotion) snap() else tween(MotionScheme.DURATION_FADE),
+            label = "aiReportContent",
+        ) { content ->
+            when (content) {
+                "error" -> ErrorState(
+                    error = state.errorRes?.let { stringResource(it) } ?: "",
+                    onRetry = { viewModel.retry() },
+                )
+                "report" -> ReportContent(state = state)
+                else -> LoadingState()
+            }
         }
     }
 }
