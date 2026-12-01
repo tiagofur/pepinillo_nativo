@@ -104,13 +104,13 @@ class WeeklyRecapWorker @AssistedInject constructor(
     }
 
     private fun showRecapNotification(minutes: Int, sessionCount: Int) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_NAV_ROUTE, TopLevelDestination.Dashboard.route)
-        }
+        val intent = dev.creapolis.pepinillo.platform.DeepLinkRouter.buildAppRouteIntent(
+            context = context,
+            route = TopLevelDestination.Dashboard.route,
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            NOTIFICATION_ID,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

@@ -11,9 +11,9 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.action.clickable
@@ -128,7 +128,7 @@ private fun StatsContent() {
             .fillMaxSize()
             .background(GlanceTheme.colors.widgetBackground)
             .cornerRadius(24.dp)
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(actionStartActivity(WidgetNavIntents.openRoute(context, WidgetNavIntents.ROUTE_DASHBOARD))),
         contentAlignment = Alignment.Center,
     ) {
         Column(

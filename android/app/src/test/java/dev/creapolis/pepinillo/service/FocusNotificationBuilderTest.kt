@@ -128,4 +128,12 @@ class FocusNotificationBuilderTest {
         assertEquals("Session paused · Write tests", spec.subtitle)
         assertTrue(spec.showProgress)
     }
+
+    @Test
+    fun `open-app notification route targets Focus tab`() {
+        assertEquals(
+            dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route,
+            FocusNotificationBuilder.OPEN_APP_ROUTE,
+        )
+    }
 }

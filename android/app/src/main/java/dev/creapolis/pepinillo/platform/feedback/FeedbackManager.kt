@@ -118,11 +118,12 @@ class FeedbackManager @Inject constructor(
         val title = context.getString(titleRes)
         val text = context.getString(textRes)
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
+        val intent = dev.creapolis.pepinillo.platform.DeepLinkRouter.buildAppRouteIntent(
+            context = context,
+            route = dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route,
+        )
         val pendingIntent = PendingIntent.getActivity(
-            context, 0, intent,
+            context, COMPLETION_NOTIFICATION_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
