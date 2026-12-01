@@ -1,6 +1,9 @@
 package dev.creapolis.pepinillo.ui.theme
 
 import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -255,26 +258,45 @@ fun PepinilloTheme(
     val appTheme = AppTheme.named(enforcedThemeId)
     val useDynamicColor = dynamicColor && enforcedThemeId == "materialYou"
 
-    // Sprint 8 (#494): each custom theme now owns a full ColorScheme so the whole UI follows it,
-    // not only the focus-mode accents. MaterialYou keeps dynamic-color priority on API 31+.
-    val colorScheme = when {
-        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        enforcedThemeId == "forest" -> if (darkTheme) ForestDarkColorScheme else ForestLightColorScheme
-        enforcedThemeId == "ocean" -> if (darkTheme) OceanDarkColorScheme else OceanLightColorScheme
-        enforcedThemeId == "sunset" -> if (darkTheme) SunsetDarkColorScheme else SunsetLightColorScheme
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    // S4 (#1069): theme changes crossfade instead of snapping. The fade key is
+    // the theme identity (stable primitives), so plain recompositions never
+    // retrigger it — only a real dark/dynamic/theme flip does. Reduce Motion
+    // snaps instantly.
+    val reduceMotion = isReduceMotionEnabled()
+    val themeKey = Triple(
+        darkTheme,
+        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+        enforcedThemeId,
+    )
 
     CompositionLocalProvider(LocalAppTheme provides appTheme) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            shapes = PepinilloShapes,
-            content = content,
-        )
+        Crossfade(
+            targetState = themeKey,
+            animationSpec = if (reduceMotion) snap() else tween(MotionScheme.DURATION_COLOR),
+            label = "themeCrossfade",
+        ) { key ->
+            val (crossfadeDark, crossfadeDynamic, crossfadeThemeId) = key
+
+            // Sprint 8 (#494): each custom theme now owns a full ColorScheme so the whole UI follows it,
+            // not only the focus-mode accents. MaterialYou keeps dynamic-color priority on API 31+.
+            val colorScheme = when {
+                crossfadeDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                    val context = LocalContext.current
+                    if (crossfadeDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                }
+                crossfadeThemeId == "forest" -> if (crossfadeDark) ForestDarkColorScheme else ForestLightColorScheme
+                crossfadeThemeId == "ocean" -> if (crossfadeDark) OceanDarkColorScheme else OceanLightColorScheme
+                crossfadeThemeId == "sunset" -> if (crossfadeDark) SunsetDarkColorScheme else SunsetLightColorScheme
+                crossfadeDark -> DarkColorScheme
+                else -> LightColorScheme
+            }
+
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = Typography,
+                shapes = PepinilloShapes,
+                content = content,
+            )
+        }
     }
 }
