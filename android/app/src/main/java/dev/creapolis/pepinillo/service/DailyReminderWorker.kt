@@ -102,12 +102,13 @@ class DailyReminderWorker @AssistedInject constructor(
     }
 
     private fun showReminderNotification(streakDays: Int) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
+        val intent = dev.creapolis.pepinillo.platform.DeepLinkRouter.buildAppRouteIntent(
+            context = context,
+            route = dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route,
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            NOTIFICATION_ID,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

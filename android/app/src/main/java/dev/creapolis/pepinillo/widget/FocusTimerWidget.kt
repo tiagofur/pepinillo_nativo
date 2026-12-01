@@ -17,13 +17,13 @@ import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.action.actionStartService
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -265,7 +265,7 @@ private fun DashboardWidget(context: Context, state: TimerWidgetState, size: DpS
             .appWidgetBackground()
             .background(surfaceProvider)
             .cornerRadius(24.dp)
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(actionStartActivity(WidgetNavIntents.openRoute(context, WidgetNavIntents.ROUTE_FOCUS))),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // ── Left Side: Timer (Balanced 50% weight) ──

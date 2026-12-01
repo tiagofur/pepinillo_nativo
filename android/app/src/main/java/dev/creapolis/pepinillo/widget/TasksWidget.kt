@@ -13,13 +13,13 @@ import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -239,7 +239,7 @@ private fun TasksContent() {
             .background(GlanceTheme.colors.widgetBackground)
             .cornerRadius(24.dp)
             .padding(8.dp)
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(actionStartActivity(WidgetNavIntents.openRoute(context, WidgetNavIntents.ROUTE_PLAN))),
     ) {
         // Header row
         Row(
@@ -430,7 +430,7 @@ private fun EmptyState() {
             modifier = GlanceModifier
                 .background(GlanceTheme.colors.primary)
                 .cornerRadius(16.dp)
-                .clickable(actionStartActivity<MainActivity>())
+                .clickable(actionStartActivity(WidgetNavIntents.openRoute(context, WidgetNavIntents.ROUTE_PLAN)))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {

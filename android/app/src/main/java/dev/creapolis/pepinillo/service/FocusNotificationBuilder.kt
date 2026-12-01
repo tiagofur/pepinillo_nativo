@@ -33,6 +33,10 @@ data class FocusNotificationSpec(
 
 object FocusNotificationBuilder {
 
+    /** Canonical route opened when tapping the ongoing focus timer notification (#1072 S1). */
+    val OPEN_APP_ROUTE: String = dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route
+    private const val OPEN_APP_REQUEST_CODE = 10
+
     fun buildSpec(
         state: FocusTimerState,
         modeLabel: String,
@@ -81,11 +85,12 @@ object FocusNotificationBuilder {
     ): Notification {
         val openApp = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_IMMUTABLE,
+            OPEN_APP_REQUEST_CODE,
+            dev.creapolis.pepinillo.platform.DeepLinkRouter.buildAppRouteIntent(
+                context = context,
+                route = OPEN_APP_ROUTE,
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val phaseLabel = if (state.mode == FocusMode.Pomodoro &&

@@ -128,4 +128,16 @@ class FocusNotificationBuilderTest {
         assertEquals("Session paused · Write tests", spec.subtitle)
         assertTrue(spec.showProgress)
     }
+
+    @Test
+    fun `open-app notification route round-trips through the canonical focus deep link`() {
+        val route = FocusNotificationBuilder.OPEN_APP_ROUTE
+        assertTrue(dev.creapolis.pepinillo.platform.DeepLinkRouter.isTopLevelRoute(route))
+
+        val canonicalUri = dev.creapolis.pepinillo.platform.DeepLinkRouter.canonicalUriForRoute(route)
+        assertEquals(
+            dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route,
+            dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveUriString(canonicalUri),
+        )
+    }
 }
