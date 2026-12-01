@@ -3,6 +3,7 @@ package dev.creapolis.pepinillo.feature.paywall
 import android.app.Activity
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.auth.AuthStore
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.core.billing.ProductInfo
 import dev.creapolis.pepinillo.core.billing.PurchaseFlowResult
 import dev.creapolis.pepinillo.core.billing.PurchaseVerificationTarget
@@ -48,6 +49,12 @@ class PaywallViewModelTest {
 
     private val productsFlow = MutableStateFlow<List<ProductInfo>>(emptyList())
     private val subscriptionStateFlow = MutableStateFlow(SubscriptionState())
+    private val prefsRepo: dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository =
+        mockk(relaxed = true) {
+            every { preferences } returns MutableStateFlow(
+                dev.creapolis.pepinillo.data.local.preferences.UserPreferences(),
+            )
+        }
 
     private lateinit var viewModel: PaywallViewModel
     private lateinit var uiStateScope: CoroutineScope
@@ -63,6 +70,7 @@ class PaywallViewModelTest {
             apiClient = apiClient,
             authStore = authStore,
             userRepository = userRepository,
+            userPreferencesRepository = prefsRepo,
         )
 
         // uiState is stateIn(WhileSubscribed): without a subscriber it never leaves its
@@ -140,7 +148,8 @@ class PaywallViewModelTest {
         viewModel.restorePurchases()
         testDispatcher.scheduler.runCurrent()
 
-        assertTrue(viewModel.uiState.value.isPurchasing)
+        // Judges A/B round 1: restore carries its own in-flight flag.
+        assertTrue(viewModel.isRestoring.value)
 
         // Second restore call attempt
         viewModel.restorePurchases()

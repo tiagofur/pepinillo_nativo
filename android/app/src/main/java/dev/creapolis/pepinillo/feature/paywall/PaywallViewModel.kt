@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
+import kotlinx.coroutines.flow.map
 
 private const val TAG = "PaywallViewModel"
 
@@ -43,11 +45,24 @@ class PaywallViewModel @Inject constructor(
     private val apiClient: PepinilloApiClient,
     private val authStore: AuthStore,
     private val userRepository: UserRepository,
+    userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** Master vibration switch (S3 #1070): gates the failed-purchase haptic. */
+    val vibrationEnabled: StateFlow<Boolean> = userPreferencesRepository.preferences
+        .map { it.vibrationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+
 
     private val _selectedProductId = MutableStateFlow<String?>(null)
     private val _isPurchasing = MutableStateFlow(false)
+    private val _isRestoring = MutableStateFlow(false)
     private val _errorRes = MutableStateFlow<Int?>(null)
+
+    /** Restore-in-flight flag (judges A/B round 1): separate from purchasing
+     *  so only the button the user tapped spins. */
+    val isRestoring: StateFlow<Boolean> = _isRestoring.asStateFlow()
     // Shown after a successful GUEST purchase: without an account the
     // entitlement lives only in the anonymous RevenueCat ID. Creating an
     // account transfers it (RC alias) and the post-login reconcile syncs
@@ -103,7 +118,7 @@ class PaywallViewModel @Inject constructor(
     }
 
     fun purchase(activity: Activity) {
-        if (_isPurchasing.value) return
+        if (_isPurchasing.value || _isRestoring.value) return
         val selectedId = uiState.value.selectedProductId ?: return
         val product = uiState.value.products.find { it.productId == selectedId } ?: return
 
@@ -138,8 +153,8 @@ class PaywallViewModel @Inject constructor(
     }
 
     fun restorePurchases() {
-        if (_isPurchasing.value) return
-        _isPurchasing.value = true
+        if (_isPurchasing.value || _isRestoring.value) return
+        _isRestoring.value = true
         _errorRes.value = null
 
         viewModelScope.launch {
@@ -158,7 +173,7 @@ class PaywallViewModel @Inject constructor(
                     }
                 }
             } finally {
-                _isPurchasing.value = false
+                _isRestoring.value = false
             }
         }
     }

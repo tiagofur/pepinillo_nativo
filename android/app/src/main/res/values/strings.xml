@@ -270,12 +270,6 @@
     <string name="onboarding_welcome_desc">Your deep work companion. Focus better, achieve more, and discover your optimal productivity style.</string>
     <string name="onboarding_modes_title">4 Focus Modes</string>
     <string name="onboarding_modes_desc">Pomodoro, Flow, Time Blocks, and Stopwatch. Find the technique that works best for you.</string>
-    <string name="onboarding_everywhere_title">Focus Everywhere</string>
-    <string name="onboarding_everywhere_desc">Sync your tasks and sessions across all your devices with Everywhere/AI+. Never lose your streak.</string>
-    <string name="onboarding_tasks_title">Smart Task Management</string>
-    <string name="onboarding_tasks_desc">Organize tasks by energy level and priority. Link them to focus sessions to track progress.</string>
-    <string name="onboarding_widgets_title">Widgets &amp; Notifications</string>
-    <string name="onboarding_widgets_desc">Control your timer from the home screen, lock screen, or notification panel.</string>
     <string name="onboarding_ready_title">Ready to Focus!</string>
     <string name="onboarding_ready_desc">Track your progress with detailed analytics. Let\'s start your first focus session.</string>
     <string name="btn_skip">Skip</string>
@@ -432,8 +426,8 @@
     <string name="feature_cloud_sync_desc">Sync across all your devices</string>
     <string name="feature_ai_reports">AI Focus Reports</string>
     <string name="feature_ai_reports_desc">Monthly productivity insights</string>
-    <string name="feature_vps_backup">VPS Backup</string>
-    <string name="feature_vps_backup_desc">Real-time secure backup</string>
+    <string name="feature_account_recovery">Account Recovery</string>
+    <string name="feature_account_recovery_desc">Restore access from any device</string>
     <string name="feature_pro_included">Pro Benefits</string>
     <string name="feature_pro_included_desc">Everything in Pepinillo+ included</string>
 

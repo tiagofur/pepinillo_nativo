@@ -50,6 +50,10 @@ import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 
 private data class OnboardingPage(
     val icon: ImageVector,
@@ -114,6 +118,7 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
     val isLastPage = pagerState.currentPage == pages.size - 1
 
+
     // Animate the full-bleed background across page transitions — gated behind Reduce motion
     // (super-review P2m): the colors snap instantly instead of tweening.
     val reduceMotion = isReduceMotionEnabled()
@@ -138,6 +143,31 @@ fun OnboardingScreen(
         )
     }
 
+    // S1 (#1070): a designed exit — the screen fades and its content scales
+    // down slightly before the app takes over, instead of the NavHost's
+    // default snap. Reduce Motion skips straight to navigation.
+    var exiting by remember { mutableStateOf(false) }
+    val exitDuration = if (reduceMotion) 0 else 220
+    val exitAlpha by animateFloatAsState(
+        targetValue = if (exiting) 0f else 1f,
+        animationSpec = tween(exitDuration),
+        label = "onboardingExitAlpha",
+    )
+    val exitScale by animateFloatAsState(
+        targetValue = if (exiting) 0.96f else 1f,
+        animationSpec = tween(exitDuration),
+        label = "onboardingExitScale",
+    )
+    fun beginExit() {
+        if (!exiting) exiting = true
+    }
+    LaunchedEffect(exiting) {
+        if (exiting) {
+            delay(exitDuration.toLong())
+            onComplete()
+        }
+    }
+
     // Persist page changes
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
@@ -148,13 +178,18 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = exitAlpha }
             .background(animatedBg),
     ) {
         Column(
             modifier = Modifier
                 .pepinilloContentWidth()
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(24.dp)
+                .graphicsLayer {
+                    scaleX = exitScale
+                    scaleY = exitScale
+                },
         ) {
             // Skip button — dark pill backing for WCAG contrast on any background color
             Row(
@@ -168,7 +203,7 @@ fun OnboardingScreen(
                             .background(Color.Black.copy(alpha = 0.18f))
                             .padding(horizontal = 4.dp),
                     ) {
-                        TextButton(onClick = onComplete) {
+                        TextButton(onClick = { beginExit() }) {
                             Text(
                                 text = stringResource(R.string.btn_skip),
                                 color = animatedContent,
@@ -232,15 +267,22 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 repeat(pages.size) { index ->
-                    val dotColor = if (index == pagerState.currentPage) {
-                        animatedContent
-                    } else {
-                        animatedContent.copy(alpha = 0.35f)
-                    }
+                    // S1 (#1070): dots animate color and size instead of snapping.
+                    val isSelected = index == pagerState.currentPage
+                    val dotColor by animateColorAsState(
+                        targetValue = if (isSelected) animatedContent else animatedContent.copy(alpha = 0.35f),
+                        animationSpec = tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE),
+                        label = "onboardingDotColor$index",
+                    )
+                    val dotSize by animateDpAsState(
+                        targetValue = if (isSelected) 10.dp else 8.dp,
+                        animationSpec = tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE),
+                        label = "onboardingDotSize$index",
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
-                            .size(if (index == pagerState.currentPage) 10.dp else 8.dp)
+                            .size(dotSize)
                             .clip(CircleShape)
                             .background(dotColor),
                     )
@@ -253,7 +295,7 @@ fun OnboardingScreen(
             Button(
                 onClick = {
                     if (isLastPage) {
-                        onComplete()
+                        beginExit()
                     } else {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     }

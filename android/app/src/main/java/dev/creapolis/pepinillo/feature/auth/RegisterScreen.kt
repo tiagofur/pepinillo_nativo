@@ -189,6 +189,7 @@ fun RegisterScreen(
         ) {
             if (uiState.isLoading) {
                 CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp,
                 )

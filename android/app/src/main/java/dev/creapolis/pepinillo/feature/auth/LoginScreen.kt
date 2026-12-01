@@ -54,6 +54,18 @@ import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.auth.components.DataMergeDialog
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import dev.creapolis.pepinillo.ui.theme.MotionScheme
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun LoginScreen(
@@ -127,6 +139,16 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
+        // S2 (#1070): the field border and the error row animate instead of
+        // snapping; the eye tints as it toggles.
+        val hasError = uiState.error != null
+        val loginReduceMotion = isReduceMotionEnabled()
+        val passwordBorderColor by animateColorAsState(
+            targetValue = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            animationSpec = if (loginReduceMotion) snap() else tween(MotionScheme.DURATION_FADE),
+            label = "loginFieldBorder",
+        )  // focused reads it directly; unfocused falls back to outline without error
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = PepinilloShapeTokens.card,
@@ -140,6 +162,10 @@ fun LoginScreen(
                     label = { Text(stringResource(R.string.auth_label_email)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = passwordBorderColor,
+                        unfocusedBorderColor = if (hasError) passwordBorderColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = PepinilloShapeTokens.textField,
                 )
@@ -154,11 +180,21 @@ fun LoginScreen(
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { viewModel.login(email, password) }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = passwordBorderColor,
+                        unfocusedBorderColor = if (hasError) passwordBorderColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline,
+                    ),
                     trailingIcon = {
+                        val eyeTint by animateColorAsState(
+                            targetValue = if (passwordVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = if (loginReduceMotion) snap() else tween(MotionScheme.DURATION_FADE),
+                            label = "loginEyeTint",
+                        )
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                 contentDescription = stringResource(R.string.cd_toggle_password),
+                                tint = eyeTint,
                             )
                         }
                     },
@@ -168,13 +204,27 @@ fun LoginScreen(
             }
         }
 
-        if (uiState.error != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = uiState.error!!,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+        var lastError by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(uiState.error) {
+            uiState.error?.let { lastError = it }
+        }
+        AnimatedVisibility(
+            visible = uiState.error != null,
+            enter = if (loginReduceMotion) fadeIn(snap()) else expandVertically() + fadeIn(tween(MotionScheme.DURATION_FADE)),
+            exit = if (loginReduceMotion) fadeOut(snap()) else shrinkVertically() + fadeOut(tween(MotionScheme.DURATION_FADE)),
+        ) {
+            // Judges A/B round 1: Spacer and Text are direct children of the
+            // AnimatedVisibilityScope — without a Column they overlap at (0, 0).
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = lastError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -189,6 +239,7 @@ fun LoginScreen(
         ) {
             if (uiState.isLoading) {
                 CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp,
                 )

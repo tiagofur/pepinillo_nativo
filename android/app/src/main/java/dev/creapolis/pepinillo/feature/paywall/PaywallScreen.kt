@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.Widgets
@@ -69,6 +68,12 @@ import dev.creapolis.pepinillo.core.billing.PepinilloProducts
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material.icons.rounded.AccountCircle
+import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 @Composable
 fun PaywallScreen(
@@ -80,6 +85,27 @@ fun PaywallScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val activity = context as? Activity
+
+    val haptic = LocalHapticFeedback.current
+    val vibrationEnabled by viewModel.vibrationEnabled.collectAsState()
+    val isRestoring by viewModel.isRestoring.collectAsState()
+
+    // S3 (#1070): a FAILED purchase or restore pulses — the text alone gave no
+    // signal. Guarded so Pending never vibrates, config changes don't re-fire,
+    // and a repeated identical error still does (judges A/B round 1).
+    var hapticFiredForRes by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(uiState.errorRes) {
+        val error = uiState.errorRes
+        if (error == null) {
+            // Error cleared (next attempt started): re-arm the haptic.
+            hapticFiredForRes = null
+        } else if (error != dev.creapolis.pepinillo.R.string.paywall_purchase_pending &&
+            hapticFiredForRes != error
+        ) {
+            hapticFiredForRes = error
+            PepinilloHaptics.onTaskComplete(haptic, vibrationEnabled)
+        }
+    }
 
     LaunchedEffect(uiState.shouldAutoDismiss, uiState.showCreateAccountNudge) {
         // The guest nudge takes over the screen: don't auto-dismiss under it.
@@ -181,7 +207,7 @@ fun PaywallScreen(
             features = listOf(
                 Triple(Icons.Rounded.CloudSync, stringResource(R.string.feature_cloud_sync), stringResource(R.string.feature_cloud_sync_desc)),
                 Triple(Icons.Rounded.AutoAwesome, stringResource(R.string.feature_ai_reports), stringResource(R.string.feature_ai_reports_desc)),
-                Triple(Icons.Rounded.Sync, stringResource(R.string.feature_vps_backup), stringResource(R.string.feature_vps_backup_desc)),
+                Triple(Icons.Rounded.AccountCircle, stringResource(R.string.feature_account_recovery), stringResource(R.string.feature_account_recovery_desc)),
                 Triple(Icons.Rounded.Star, stringResource(R.string.feature_pro_included), stringResource(R.string.feature_pro_included_desc)),
             ),
         )
@@ -291,7 +317,7 @@ fun PaywallScreen(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp),
             shape = PepinilloShapeTokens.button,
-            enabled = uiState.selectedProductId != null && !uiState.isPurchasing,
+            enabled = uiState.selectedProductId != null && !uiState.isPurchasing && !isRestoring,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
             ),
@@ -333,14 +359,24 @@ fun PaywallScreen(
         // ── RESTORE ──
         TextButton(
             onClick = { viewModel.restorePurchases() },
-            enabled = !uiState.isPurchasing,
+            enabled = !uiState.isPurchasing && !isRestoring,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
-            Text(
-                text = stringResource(R.string.paywall_btn_restore),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // S3 (#1070): the restore button spins with its own flag (judges
+            // A/B round 1 — a shared flag spun both buttons at once).
+            if (isRestoring) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.paywall_btn_restore),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
