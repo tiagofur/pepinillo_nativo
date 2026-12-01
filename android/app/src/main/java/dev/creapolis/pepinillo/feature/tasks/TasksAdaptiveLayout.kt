@@ -3,10 +3,14 @@ package dev.creapolis.pepinillo.feature.tasks
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -116,10 +120,13 @@ private fun DetailPlaceholder() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "📋",
-                style = MaterialTheme.typography.displayMedium,
-            )
+            // S7 (#1069): Material icon instead of an emoji glyph.
+            Icon(
+                    imageVector = Icons.Rounded.Assignment,
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        )
             Text(
                 text = stringResource(R.string.select_task_to_view_details),
                 style = MaterialTheme.typography.bodyLarge,

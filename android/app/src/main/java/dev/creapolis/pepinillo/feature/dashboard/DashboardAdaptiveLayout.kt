@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -25,6 +26,9 @@ import androidx.window.core.layout.WindowWidthSizeClass.Companion.MEDIUM
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.calendar.CalendarScreen
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 
 /**
  * Adaptive wrapper around [DashboardScreen] for the Dashboard tab (Sprint 7, #493).
@@ -106,10 +110,13 @@ private fun DashboardDetailPlaceholder() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "📊",
-                style = MaterialTheme.typography.displayMedium,
-            )
+            // S7 (#1069): Material icon instead of an emoji glyph.
+            Icon(
+                    imageVector = Icons.Rounded.BarChart,
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        )
             Text(
                 text = stringResource(R.string.select_dashboard_detail),
                 style = MaterialTheme.typography.bodyLarge,

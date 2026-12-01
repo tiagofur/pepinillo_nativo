@@ -114,4 +114,8 @@
     <string name="diag_stats_today">%1$d ses / %2$d min</string>
     <string name="diag_streak">Racha: %1$d · Completadas: %2$d</string>
     <string name="diag_checklist">Checklist rápido:\n1) Corta BT/WiFi del teléfono\n2) Lanza un comando en el reloj\n3) Re-conecta\n4) Verifica cola=0</string>
+    <string name="wear_privacy_title">Privacidad</string>
+    <string name="wear_metrics_opt_in_title">Compartir métricas anónimas</string>
+    <string name="wear_metrics_opt_in_consent">Comparte métricas de uso anónimas y agregadas para mejorar Pepinillo: cuántas sesiones de enfoque se completan y en qué modos, minutos totales de enfoque y descanso, y tareas creadas y completadas. Nunca se comparte el contenido de tus tareas, tus horarios individuales ni ningún dato identificable. Puedes cambiarlo cuando quieras.</string>
+    <string name="wear_metrics_opt_in_requires_account">Requiere cuenta con sincronización</string>
 </resources>

@@ -937,4 +937,12 @@
     <string name="rc_link_btn_continue">Continuar</string>
     <string name="energy_suggestion_chip">Filtrar por %1$s (sugerido ahora)</string>
     <string name="energy_show_all">Mostrar todo</string>
+    <string name="settings_privacy_title">Privacidad</string>
+    <string name="settings_metrics_opt_in_title">Compartir métricas anónimas</string>
+    <string name="settings_metrics_opt_in_consent">Comparte métricas de uso anónimas y agregadas para mejorar Pepinillo: cuántas sesiones de enfoque se completan y en qué modos, minutos totales de enfoque y descanso, y tareas creadas y completadas. Nunca se comparte el contenido de tus tareas, tus horarios individuales ni ningún dato identificable. Puedes cambiarlo cuando quieras.</string>
+    <string name="settings_metrics_opt_in_requires_account">Requiere cuenta con sincronización</string>
+    <string name="metrics_opt_in_error_generic">No se pudo actualizar tu preferencia de privacidad. Inténtalo de nuevo.</string>
+    <string name="msg_subtask_add_failed">No se pudo añadir la subtarea</string>
+    <string name="msg_subtask_update_failed">No se pudo actualizar la subtarea</string>
+    <string name="msg_subtask_delete_failed">No se pudo eliminar la subtarea</string>
 </resources>

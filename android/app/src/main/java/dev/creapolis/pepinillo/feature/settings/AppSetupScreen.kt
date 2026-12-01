@@ -340,7 +340,7 @@ private fun StatusBadge(
         } else {
             MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
         },
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "badgeBg",
     )
     val textColor by animateColorAsState(
@@ -349,7 +349,7 @@ private fun StatusBadge(
         } else {
             MaterialTheme.colorScheme.error
         },
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "badgeText",
     )
 

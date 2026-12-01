@@ -45,6 +45,17 @@ import dev.creapolis.pepinillo.feature.dashboard.model.WeeklyReportData
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import kotlin.math.abs
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
+import dev.creapolis.pepinillo.ui.theme.MotionScheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,9 +70,19 @@ fun WeeklyReviewSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
+    // S2 (#1069): sheet content fades in on open — instant under Reduce Motion.
+    val sheetReduceMotion = isReduceMotionEnabled()
+    var contentVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { contentVisible = true }
+    val sheetAlpha by animateFloatAsState(
+        targetValue = if (contentVisible) 1f else 0f,
+        animationSpec = if (sheetReduceMotion) snap() else tween(MotionScheme.DURATION_FADE),
+        label = "weeklySheetAlpha",
+    )
         Column(
             modifier = Modifier
                 .pepinilloContentWidth()
+                .graphicsLayer { alpha = sheetAlpha }
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
@@ -334,19 +355,6 @@ private fun modeEmoji(mode: String): String = when (mode) {
     "Blocks" -> "\uD83D\uDCE6"
     "Chrono" -> "\u23F1\uFE0F"
     else -> "\uD83C\uDFAF"
-}
-
-@Composable
-private fun formatMinutes(totalMinutes: Int, hasSessions: Boolean = false): String {
-    if (totalMinutes == 0 && hasSessions) return stringResource(R.string.duration_under_minute)
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) {
-        pluralStringResource(R.plurals.duration_hours, hours, hours) + " " +
-            pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    } else {
-        pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    }
 }
 
 /**

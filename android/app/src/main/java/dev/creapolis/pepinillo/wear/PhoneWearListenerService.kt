@@ -10,6 +10,7 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.WearableListenerService
 import dagger.hilt.android.AndroidEntryPoint
 import dev.creapolis.pepinillo.core.auth.AuthStore
+import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.network.UpdateProfileRequest
 import dev.creapolis.pepinillo.data.repository.SessionRepository
@@ -218,7 +219,7 @@ class PhoneWearListenerService : WearableListenerService() {
                             sessions,
                             isLoggedIn = false,
                             metricsOptIn = false,
-                            metricsOptInError = "Requiere cuenta con sincronización",
+                            metricsOptInError = getString(R.string.settings_metrics_opt_in_requires_account),
                         )
                         return@launch
                     }
@@ -242,7 +243,7 @@ class PhoneWearListenerService : WearableListenerService() {
                                 sessions,
                                 isLoggedIn = true,
                                 metricsOptIn = previousOptIn,
-                                metricsOptInError = "No se pudo actualizar tu preferencia de privacidad. Inténtalo de nuevo.",
+                                metricsOptInError = getString(R.string.metrics_opt_in_error_generic),
                             )
                         }
                 }
