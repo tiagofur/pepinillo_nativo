@@ -40,6 +40,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import dev.creapolis.pepinillo.ui.theme.MotionScheme
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 
 @Composable
 fun ForgotPasswordScreen(
@@ -82,22 +92,43 @@ fun ForgotPasswordScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        when (uiState.step) {
-            is ForgotPasswordStep.EnterEmail -> EnterEmailStep(
-                uiState = uiState,
-                onEmailChange = viewModel::onEmailChange,
-                onSendCode = viewModel::sendCode,
-            )
-            is ForgotPasswordStep.EnterCode -> EnterCodeStep(
-                uiState = uiState,
-                onCodeChange = viewModel::onCodeChange,
-                onNewPasswordChange = viewModel::onNewPasswordChange,
-                onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
-                onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
-                onToggleConfirmPasswordVisibility = viewModel::toggleConfirmPasswordVisibility,
-                onResetPassword = viewModel::resetPassword,
-                onResendCode = viewModel::resendCode,
-            )
+        // S2 (#1070): the reset steps slide directionally (email -> code)
+        // instead of swapping in place, snapping under Reduce Motion.
+        val forgotReduceMotion = isReduceMotionEnabled()
+        AnimatedContent(
+            targetState = uiState.step,
+            transitionSpec = {
+                val forward = targetState is ForgotPasswordStep.EnterCode
+                if (forgotReduceMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    (slideInHorizontally(tween(MotionScheme.DURATION_ONBOARDING)) { full ->
+                        if (forward) full / 3 else -full / 3
+                    } + fadeIn(tween(MotionScheme.DURATION_FADE))) togetherWith
+                        (slideOutHorizontally(tween(MotionScheme.DURATION_ONBOARDING)) { full ->
+                            if (forward) -full / 3 else full / 3
+                        } + fadeOut(tween(MotionScheme.DURATION_FADE)))
+                }
+            },
+            label = "forgotStep",
+        ) { step ->
+            when (step) {
+                is ForgotPasswordStep.EnterEmail -> EnterEmailStep(
+                    uiState = uiState,
+                    onEmailChange = viewModel::onEmailChange,
+                    onSendCode = viewModel::sendCode,
+                )
+                is ForgotPasswordStep.EnterCode -> EnterCodeStep(
+                    uiState = uiState,
+                    onCodeChange = viewModel::onCodeChange,
+                    onNewPasswordChange = viewModel::onNewPasswordChange,
+                    onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+                    onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
+                    onToggleConfirmPasswordVisibility = viewModel::toggleConfirmPasswordVisibility,
+                    onResetPassword = viewModel::resetPassword,
+                    onResendCode = viewModel::resendCode,
+                )
+            }
         }
     }
 }
