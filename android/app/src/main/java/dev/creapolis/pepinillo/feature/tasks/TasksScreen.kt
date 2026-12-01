@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -320,6 +321,12 @@ fun TasksScreen(
                         // can't fire on a stale snapshot (e.g. un-completing on the Completed tab).
                         val currentTask by rememberUpdatedState(task)
                         val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
+                        // #1067: the celebration keeps the completed row mounted, so a
+                        // continued drag can re-cross the swipe threshold and re-confirm
+                        // the gesture — the second confirm would toggle the row straight
+                        // back (caught live in QA). Consume the first confirm; re-arm only
+                        // when the row is back at rest.
+                        var swipeToggleArmed by remember { mutableStateOf(true) }
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 when (value) {
@@ -330,10 +337,13 @@ fun TasksScreen(
                                     SwipeToDismissBoxValue.StartToEnd -> {
                                         // #1065 S5: only completing celebrates; un-completing
                                         // (Completed tab) stays silent, same as the checkbox.
-                                        if (!currentTask.isCompleted) {
-                                            PepinilloHaptics.onTaskComplete(haptic, currentVibrationEnabled)
+                                        if (swipeToggleArmed) {
+                                            swipeToggleArmed = false
+                                            if (!currentTask.isCompleted) {
+                                                PepinilloHaptics.onTaskComplete(haptic, currentVibrationEnabled)
+                                            }
+                                            viewModel.toggleTaskCompletion(currentTask.id)
                                         }
-                                        viewModel.toggleTaskCompletion(currentTask.id)
                                         // Don't dismiss — keep the row visible (now toggled to completed).
                                         false
                                     }
@@ -341,6 +351,16 @@ fun TasksScreen(
                                 }
                             },
                         )
+                        LaunchedEffect(dismissState) {
+                            snapshotFlow { dismissState.progress }
+                                .collect { progress ->
+                                    if (progress <= 0.01f &&
+                                        dismissState.targetValue == SwipeToDismissBoxValue.Settled
+                                    ) {
+                                        swipeToggleArmed = true
+                                    }
+                                }
+                        }
 
                         SwipeToDismissBox(
                             state = dismissState,
