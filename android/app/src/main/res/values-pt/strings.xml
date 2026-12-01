@@ -960,4 +960,11 @@
     <string name="quick_capture_save_failed">O Pepinillo não pôde salvar a tarefa. Tente novamente.</string>
     <string name="quick_capture_cd_date_on">Data sugerida: %s. Toque para remover.</string>
     <string name="quick_capture_cd_date_off">Sugestão de data removida. Toque para adicionar %s.</string>
+    <string name="focus_gaps_header">Onde cabe foco hoje</string>
+    <string name="focus_gaps_connect">Conectar agenda</string>
+    <string name="focus_gaps_error">Não foi possível ler sua agenda.</string>
+    <string name="focus_gaps_retry">Tentar novamente</string>
+    <string name="focus_gaps_sheet_title">Iniciar um Time Block (%1$s, %2$s) com:</string>
+    <string name="focus_gaps_chip_label">%1$s · %2$s</string>
+    <string name="focus_gaps_chip_cd">Intervalo livre das %1$s às %2$s, %3$s minutos. Toque para escolher uma tarefa.</string>
 </resources>

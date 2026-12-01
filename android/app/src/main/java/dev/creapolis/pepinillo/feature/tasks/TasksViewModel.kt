@@ -18,6 +18,7 @@ import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
 import dev.creapolis.pepinillo.domain.tasks.NaturalDateParser
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
+import dev.creapolis.pepinillo.feature.focus.FocusMode
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_TITLE_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.Task
@@ -406,6 +407,23 @@ class TasksViewModel @Inject constructor(
 
         viewModelScope.launch {
             WidgetTaskStateManager.updateLinkedTaskId(context, taskId)
+        }
+    }
+
+    /**
+     * «Dónde cabe foco hoy» launch (issue #1031, UX Brief): links the picked
+     * task, switches to the user's Time Block mode (Pro card only — the gate
+     * lives in FocusGapsViewModel) and starts, mirroring [startFocusOnTask].
+     * Duration = the user's configured timeBlockMinutes; clamping to the gap
+     * is a documented follow-up (the sheet shows what will actually start).
+     */
+    fun startFocusGapOnTask(taskId: String) {
+        focusEngine.linkTask(taskId)
+        viewModelScope.launch {
+            focusEngine.selectMode(FocusMode.Blocks)
+            focusEngine.start()
+            WidgetTaskStateManager.updateLinkedTaskId(context, taskId)
+            _successMessage.value = R.string.msg_task_linked
         }
     }
 
