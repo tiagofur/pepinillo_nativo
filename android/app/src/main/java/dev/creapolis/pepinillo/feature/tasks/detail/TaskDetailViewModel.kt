@@ -1,9 +1,12 @@
 package dev.creapolis.pepinillo.feature.tasks.detail
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.creapolis.pepinillo.data.local.entity.FocusSessionEntity
+import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
@@ -66,6 +69,7 @@ data class TaskDetailUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TaskDetailViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val taskRepository: TaskRepository,
     private val featureGate: FeatureGate,
     private val prefsRepo: UserPreferencesRepository,
@@ -142,7 +146,7 @@ class TaskDetailViewModel @Inject constructor(
             updateMutex.withLock {
                 val latest = taskRepository.getTaskById(taskId) ?: return@withLock
                 taskRepository.updateTask(transform(latest)).onFailure {
-                    _errorEvent.emit("Failed to update task")
+                    _errorEvent.emit(context.getString(R.string.msg_task_update_failed))
                 }
             }
         }
@@ -192,7 +196,7 @@ class TaskDetailViewModel @Inject constructor(
     fun toggleCompletion() {
         viewModelScope.launch {
             taskRepository.toggleCompletion(currentTaskId).onFailure {
-                _errorEvent.emit("Failed to update task")
+                _errorEvent.emit(context.getString(R.string.msg_task_update_failed))
             }
         }
     }
@@ -207,20 +211,20 @@ class TaskDetailViewModel @Inject constructor(
         }
         viewModelScope.launch {
             taskRepository.addSubtask(currentTaskId, title.trim()).onFailure {
-                _errorEvent.emit("Failed to add subtask")
+                _errorEvent.emit(context.getString(R.string.msg_subtask_add_failed))
             }
         }
     }
 
     fun toggleSubtask(subtaskId: String) = viewModelScope.launch {
         taskRepository.toggleSubtask(subtaskId).onFailure {
-            _errorEvent.emit("Failed to update subtask")
+            _errorEvent.emit(context.getString(R.string.msg_subtask_update_failed))
         }
     }
 
     fun deleteSubtask(subtaskId: String) = viewModelScope.launch {
         taskRepository.deleteSubtask(subtaskId).onFailure {
-            _errorEvent.emit("Failed to delete subtask")
+            _errorEvent.emit(context.getString(R.string.msg_subtask_delete_failed))
         }
     }
 
@@ -242,7 +246,7 @@ class TaskDetailViewModel @Inject constructor(
                 }
                 .onFailure {
                     _showDeleteDialog.value = false
-                    _errorEvent.emit("Failed to delete task")
+                    _errorEvent.emit(context.getString(R.string.msg_task_delete_failed))
                 }
         }
     }

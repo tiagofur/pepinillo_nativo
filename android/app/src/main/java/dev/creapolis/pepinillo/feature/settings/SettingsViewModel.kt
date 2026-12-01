@@ -1,6 +1,7 @@
 package dev.creapolis.pepinillo.feature.settings
 
 import android.content.Context
+import dev.creapolis.pepinillo.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
@@ -35,9 +36,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-private const val METRICS_OPT_IN_ERROR_MESSAGE =
-    "No se pudo actualizar tu preferencia de privacidad. Inténtalo de nuevo."
 
 data class SettingsUiState(
     val pomodoroMinutes: Int = 25,
@@ -228,7 +226,7 @@ class SettingsViewModel @Inject constructor(
                 .onFailure {
                     _metricsOptIn.value = previous
                     _isUpdatingMetricsOptIn.value = false
-                    _metricsOptInError.value = METRICS_OPT_IN_ERROR_MESSAGE
+                    _metricsOptInError.value = context.getString(R.string.metrics_opt_in_error_generic)
                 }
         }
     }

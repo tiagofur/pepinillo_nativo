@@ -28,11 +28,6 @@ import dev.creapolis.pepinillo.data.WearTask
 import dev.creapolis.pepinillo.data.WearTimerState
 import kotlinx.coroutines.launch
 
-private const val WEAR_PRIVACY_HEADER = "Privacidad"
-private const val WEAR_METRICS_OPT_IN_LABEL = "Compartir métricas anónimas"
-private const val WEAR_METRICS_OPT_IN_CONSENT_COPY =
-    "Comparte métricas de uso anónimas y agregadas para mejorar Pepinillo: cuántas sesiones de enfoque se completan y en qué modos, minutos totales de enfoque y descanso, y tareas creadas y completadas. Nunca se comparte el contenido de tus tareas, tus horarios individuales ni ningún dato identificable. Puedes cambiarlo cuando quieras."
-private const val WEAR_METRICS_REQUIRES_ACCOUNT_HINT = "Requiere cuenta con sincronización"
 
 @Composable
 fun DiagnosticsScreen(
@@ -79,7 +74,7 @@ fun DiagnosticsScreen(
         item {
             ListHeader {
                 Text(
-                    text = WEAR_PRIVACY_HEADER,
+                    text = stringResource(R.string.wear_privacy_title),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -92,7 +87,7 @@ fun DiagnosticsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 label = {
                     Text(
-                        text = WEAR_METRICS_OPT_IN_LABEL,
+                        text = stringResource(R.string.wear_metrics_opt_in_title),
                         style = MaterialTheme.typography.labelMedium,
                     )
                 },
@@ -101,7 +96,7 @@ fun DiagnosticsScreen(
         if (!isLoggedIn) {
             item {
                 Text(
-                    text = WEAR_METRICS_REQUIRES_ACCOUNT_HINT,
+                    text = stringResource(R.string.wear_metrics_opt_in_requires_account),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -120,7 +115,7 @@ fun DiagnosticsScreen(
         }
         item {
             Text(
-                text = WEAR_METRICS_OPT_IN_CONSENT_COPY,
+                text = stringResource(R.string.wear_metrics_opt_in_consent),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

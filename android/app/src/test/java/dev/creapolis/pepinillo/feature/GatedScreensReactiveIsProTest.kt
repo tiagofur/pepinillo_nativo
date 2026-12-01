@@ -27,6 +27,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import android.content.Context
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GatedScreensReactiveIsProTest {
@@ -61,7 +64,8 @@ class GatedScreensReactiveIsProTest {
     fun `ExportViewModel reflects purchase mid-session without recreation`() {
         val focusSessionDao = mockk<FocusSessionDao>(relaxed = true)
         val taskDao = mockk<TaskDao>(relaxed = true)
-        val vm = ExportViewModel(focusSessionDao, taskDao, featureGate)
+        // prefsRepo is a UserPreferencesRepository mock with preferences stubbed in setUp.
+        val vm = ExportViewModel(focusSessionDao, taskDao, featureGate, prefsRepo)
 
         assertFalse("Initially free tier", vm.uiState.value.isPro)
 
@@ -91,7 +95,7 @@ class GatedScreensReactiveIsProTest {
             every { getSubtasksForTask(any()) } returns flowOf(emptyList())
             every { getSessionsForTask(any()) } returns flowOf(emptyList())
         }
-        val vm = TaskDetailViewModel(taskRepository, featureGate, prefsRepo)
+        val vm = TaskDetailViewModel(mockk<Context>(relaxed = true), taskRepository, featureGate, prefsRepo)
         vm.initialize("task-1")
 
         val job = testDispatcher.scheduler.runCurrent().let {

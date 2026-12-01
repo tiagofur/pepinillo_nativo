@@ -101,7 +101,6 @@ import dev.creapolis.pepinillo.ui.theme.ThemeMode
 
 private const val PRIVACY_POLICY_URL = "https://creapolis.dev/privacy-policy/"
 private const val TERMS_OF_USE_URL = "https://creapolis.dev/terms-of-use/"
-private const val PRIVACY_SECTION_TITLE = "Privacidad"
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -837,7 +836,7 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── PRIVACY SECTION ──
-        SectionHeader(icon = Icons.Rounded.Lock, title = PRIVACY_SECTION_TITLE)
+        SectionHeader(icon = Icons.Rounded.Lock, title = stringResource(R.string.settings_privacy_title))
         Spacer(modifier = Modifier.height(12.dp))
 
         PrivacyConsentSection(

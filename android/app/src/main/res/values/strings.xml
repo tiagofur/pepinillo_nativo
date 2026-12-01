@@ -935,4 +935,12 @@
     <string name="rc_link_btn_continue">Continue</string>
     <string name="energy_suggestion_chip">Filter by %1$s (suggested now)</string>
     <string name="energy_show_all">Show all</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_metrics_opt_in_title">Share anonymous metrics</string>
+    <string name="settings_metrics_opt_in_consent">Share anonymous, aggregated usage metrics to improve Pepinillo: how many focus sessions complete and in which modes, total focus and break minutes, and tasks created and completed. The content of your tasks, your individual schedules, or any identifiable data is never shared. You can change this anytime.</string>
+    <string name="settings_metrics_opt_in_requires_account">Requires an account with sync</string>
+    <string name="metrics_opt_in_error_generic">Couldn&#8217;t update your privacy preference. Try again.</string>
+    <string name="msg_subtask_add_failed">Failed to add subtask</string>
+    <string name="msg_subtask_update_failed">Failed to update subtask</string>
+    <string name="msg_subtask_delete_failed">Failed to delete subtask</string>
 </resources>

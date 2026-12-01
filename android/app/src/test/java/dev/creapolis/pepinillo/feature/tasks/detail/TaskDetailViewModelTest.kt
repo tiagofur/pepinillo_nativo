@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.tasks.detail
 
+import android.content.Context
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
@@ -57,6 +58,7 @@ class TaskDetailViewModelTest {
         coEvery { taskRepository.getSessionsForTask(any()) } returns sessionsFlow
 
         viewModel = TaskDetailViewModel(
+            context = mockk<Context>(relaxed = true),
             taskRepository = taskRepository,
             featureGate = featureGate,
             prefsRepo = prefsRepo,

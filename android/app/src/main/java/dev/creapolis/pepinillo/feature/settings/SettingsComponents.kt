@@ -137,12 +137,8 @@ internal fun NavigationRow(
     }
 }
 
-private const val METRICS_OPT_IN_TITLE = "Compartir métricas anónimas"
 
-private const val METRICS_OPT_IN_CONSENT_COPY =
-    "Comparte métricas de uso anónimas y agregadas para mejorar Pepinillo: cuántas sesiones de enfoque se completan y en qué modos, minutos totales de enfoque y descanso, y tareas creadas y completadas. Nunca se comparte el contenido de tus tareas, tus horarios individuales ni ningún dato identificable. Puedes cambiarlo cuando quieras."
 
-private const val METRICS_OPT_IN_REQUIRES_ACCOUNT_HINT = "Requiere cuenta con sincronización"
 
 @Composable
 internal fun PrivacyConsentSection(
@@ -161,7 +157,7 @@ internal fun PrivacyConsentSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = METRICS_OPT_IN_TITLE,
+                    text = stringResource(R.string.settings_metrics_opt_in_title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (uiState.isLoggedIn) {
                         MaterialTheme.colorScheme.onSurface
@@ -183,7 +179,7 @@ internal fun PrivacyConsentSection(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = METRICS_OPT_IN_CONSENT_COPY,
+                text = stringResource(R.string.settings_metrics_opt_in_consent),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -198,7 +194,7 @@ internal fun PrivacyConsentSection(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = METRICS_OPT_IN_REQUIRES_ACCOUNT_HINT,
+                        text = stringResource(R.string.settings_metrics_opt_in_requires_account),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -116,4 +116,8 @@
     <string name="diag_stats_today">%1$d ses / %2$d min</string>
     <string name="diag_streak">Streak: %1$d · Completed: %2$d</string>
     <string name="diag_checklist">Quick checklist:\n1) Turn off phone BT/WiFi\n2) Run a command on watch\n3) Reconnect\n4) Verify queue=0</string>
+    <string name="wear_privacy_title">Privacy</string>
+    <string name="wear_metrics_opt_in_title">Share anonymous metrics</string>
+    <string name="wear_metrics_opt_in_consent">Share anonymous, aggregated usage metrics to improve Pepinillo: how many focus sessions complete and in which modes, total focus and break minutes, and tasks created and completed. The content of your tasks, your individual schedules, or any identifiable data is never shared. You can change this anytime.</string>
+    <string name="wear_metrics_opt_in_requires_account">Requires an account with sync</string>
 </resources>
