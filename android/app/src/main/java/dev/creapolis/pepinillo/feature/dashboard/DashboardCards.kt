@@ -70,7 +70,7 @@ internal fun PeriodPicker(
                     isLocked -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                     else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 },
-                animationSpec = MotionScheme.standardSpring(),
+                animationSpec = MotionScheme.standardSpringAware(),
                 label = "periodBg",
             )
             val textColor by animateColorAsState(
@@ -79,7 +79,7 @@ internal fun PeriodPicker(
                     isLocked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                animationSpec = MotionScheme.standardSpring(),
+                animationSpec = MotionScheme.standardSpringAware(),
                 label = "periodText",
             )
             Row(

@@ -334,7 +334,7 @@ internal fun OptionPill(
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         },
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "optionPillBg",
     )
     val textColor by animateColorAsState(
@@ -343,7 +343,7 @@ internal fun OptionPill(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "optionPillText",
     )
 
@@ -370,12 +370,12 @@ internal fun ThemeCard(
 ) {
     val borderColor by animateColorAsState(
         targetValue = if (isSelected) theme.pomodoroColor else MaterialTheme.colorScheme.outlineVariant,
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "themeBorder",
     )
     val backgroundColor by animateColorAsState(
         targetValue = if (isSelected) theme.pomodoroColor.copy(alpha = 0.08f) else Color.Transparent,
-        animationSpec = MotionScheme.standardSpring(),
+        animationSpec = MotionScheme.standardSpringAware(),
         label = "themeBg",
     )
 

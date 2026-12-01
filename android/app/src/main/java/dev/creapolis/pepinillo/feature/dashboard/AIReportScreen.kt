@@ -118,13 +118,13 @@ fun AIReportScreen(
                 val bgColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    animationSpec = MotionScheme.standardSpring(),
+                    animationSpec = MotionScheme.standardSpringAware(),
                     label = "periodBg",
                 )
                 val textColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = MotionScheme.standardSpring(),
+                    animationSpec = MotionScheme.standardSpringAware(),
                     label = "periodText",
                 )
                 Box(
