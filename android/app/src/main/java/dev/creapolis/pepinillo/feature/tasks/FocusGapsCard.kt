@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
@@ -96,6 +97,9 @@ fun FocusGapsCard(
     val context = LocalContext.current
 
     var settingsFallback by rememberSaveable { mutableStateOf(false) }
+    // Play data policy: a prominent in-app disclosure must precede the system
+    // permission dialog — the CTA opens this disclosure first (#1031 follow-up).
+    var showDisclosure by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -118,7 +122,7 @@ fun FocusGapsCard(
     }
 
     val connectCalendar: () -> Unit = {
-        if (settingsFallback) openAppSettings() else permissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+        if (settingsFallback) openAppSettings() else showDisclosure = true
     }
 
     AnimatedVisibility(
@@ -298,6 +302,31 @@ fun FocusGapsCard(
                 }
             }
         }
+    }
+
+
+    // Prominent disclosure — hoisted to the card's top level so it composes in
+    // ANY state (the CTA lives in NeedsPermission; a dialog inside the Ready
+    // AnimatedVisibility would never enter composition — round-1 review P1).
+    if (showDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showDisclosure = false },
+            title = { Text(stringResource(R.string.focus_gaps_disclosure_title)) },
+            text = { Text(stringResource(R.string.focus_gaps_disclosure_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDisclosure = false
+                    permissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                }) {
+                    Text(stringResource(R.string.focus_gaps_disclosure_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisclosure = false }) {
+                    Text(stringResource(R.string.focus_gaps_disclosure_decline))
+                }
+            },
+        )
     }
 }
 

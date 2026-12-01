@@ -960,4 +960,8 @@
     <string name="focus_gaps_sheet_title">Start a Time Block (%1$s, %2$s) with:</string>
     <string name="focus_gaps_chip_label">%1$s · %2$s</string>
     <string name="focus_gaps_chip_cd">Free gap from %1$s to %2$s, %3$s minutes. Double tap to choose a task.</string>
+    <string name="focus_gaps_disclosure_title">Your calendar, just for focus</string>
+    <string name="focus_gaps_disclosure_body">Pepinillo reads today\'s events from your calendar to find free focus gaps. The read is local on your device: your events are never uploaded to any server or shared, and Pepinillo never writes to your calendar.</string>
+    <string name="focus_gaps_disclosure_continue">Continue</string>
+    <string name="focus_gaps_disclosure_decline">Not now</string>
 </resources>
