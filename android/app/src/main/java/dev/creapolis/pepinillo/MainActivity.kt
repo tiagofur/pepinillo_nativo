@@ -103,6 +103,7 @@ import dev.creapolis.pepinillo.feature.tasks.TaskAnalyticsScreen
 import dev.creapolis.pepinillo.feature.tasks.TasksAdaptiveLayout
 import dev.creapolis.pepinillo.navigation.NavigationTransitions
 import dev.creapolis.pepinillo.navigation.TopLevelDestination
+import dev.creapolis.pepinillo.platform.navigateToPendingRoute
 import dev.creapolis.pepinillo.ui.components.LocalNavAnimatedVisibilityScope
 import dev.creapolis.pepinillo.ui.components.LocalSharedTransitionScope
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
@@ -198,8 +199,12 @@ class MainActivity : ComponentActivity() {
             ),
         )
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) {
-            pendingNavRoute = dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveIntent(intent)
+        // A deep link consumed while waiting at the onboarding/auth gate must survive
+        // recreation (rotation, process death) — otherwise it is silently dropped (#1072).
+        pendingNavRoute = if (savedInstanceState != null) {
+            savedInstanceState.getString(EXTRA_NAV_ROUTE)
+        } else {
+            dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveIntent(intent)
         }
         var isAppReady by mutableStateOf(value = false)
 
@@ -317,6 +322,11 @@ class MainActivity : ComponentActivity() {
         dev.creapolis.pepinillo.platform.DeepLinkRouter.resolveIntent(intent)?.let { route ->
             pendingNavRoute = route
         }
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingNavRoute?.let { outState.putString(EXTRA_NAV_ROUTE, it) }
     }
 
     override fun onStart() {
@@ -438,8 +448,14 @@ fun PepinilloApp(
         prefsRepository.preferences.first { it.onboardingCompleted }
         navController.currentBackStackEntryFlow
             .map { it.destination.route }
-            .first { it != null && it != "onboarding" && it != "email-verification/cold-start" }
-        navigateToPendingRoute(navController, route)
+            .first { route ->
+                route != null &&
+                    route != "onboarding" &&
+                    route != "login" &&
+                    route != "register" &&
+                    !route.startsWith("email-verification/")
+            }
+        navController.navigateToPendingRoute(route)
         onNavRouteConsumed()
     }
 
@@ -623,7 +639,7 @@ fun PepinilloApp(
                     onNavigateToAnalytics = { id -> navController.navigate("tasks/$id/analytics") },
                     onStartFocusTask = { id ->
                         onStartFocusOnTask(id)
-                        navigateToPendingRoute(navController, TopLevelDestination.Focus.route)
+                        navController.navigateToPendingRoute(TopLevelDestination.Focus.route)
                     },
                     viewModel = detailViewModel,
                 )
@@ -890,25 +906,6 @@ fun PepinilloApp(
             )
         } // Box
     } // CompositionLocalProvider
-}
-
-private fun navigateToPendingRoute(
-    navController: androidx.navigation.NavHostController,
-    route: String,
-) {
-    if (dev.creapolis.pepinillo.platform.DeepLinkRouter.isTopLevelRoute(route)) {
-        navController.navigate(route) {
-            popUpTo(TopLevelDestination.Focus.route) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    } else {
-        navController.navigate(route) {
-            launchSingleTop = true
-        }
-    }
 }
 
 /**

@@ -46,9 +46,6 @@ object DeepLinkRouter {
         return "$TASK_DETAIL_PREFIX${encodePathSegment(trimmed)}"
     }
 
-    fun taskUri(taskId: String): String =
-        "$SCHEME://$HOST_TASK/${encodePathSegment(taskId.trim())}"
-
     fun resolve(scheme: String?, host: String?, pathSegments: List<String>): String? {
         if (!SCHEME.equals(scheme, ignoreCase = true)) return null
         val normalizedHost = host?.lowercase() ?: return null
@@ -95,6 +92,12 @@ object DeepLinkRouter {
         return false
     }
 
+    /**
+     * Single precedence policy for incoming intents: canonical deep-link URI first,
+     * then the validated [MainActivity.EXTRA_NAV_ROUTE] extra, then launcher-shortcut
+     * actions. [resolveIntent] is the production entry point; the explicit-argument
+     * form stays public so tests can pin the precedence rules.
+     */
     fun resolvePendingRoute(
         dataUriString: String?,
         extraRoute: String?,
@@ -111,15 +114,11 @@ object DeepLinkRouter {
 
     fun resolveIntent(intent: Intent?): String? {
         if (intent == null) return null
-        val data = intent.data
-        if (data != null) {
-            return resolve(data)
-        }
-        val extraRoute = intent.getStringExtra(MainActivity.EXTRA_NAV_ROUTE)
-        if (extraRoute != null) {
-            return extraRoute.takeIf(::isAllowedPendingRoute)
-        }
-        return MainActivity.routeForShortcutAction(intent.action)
+        return resolvePendingRoute(
+            dataUriString = intent.data?.toString(),
+            extraRoute = intent.getStringExtra(MainActivity.EXTRA_NAV_ROUTE),
+            shortcutAction = intent.action,
+        )
     }
 
     fun canonicalUriForRoute(route: String): String? = when {
