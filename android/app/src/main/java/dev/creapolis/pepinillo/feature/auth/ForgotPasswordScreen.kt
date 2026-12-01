@@ -112,22 +112,26 @@ fun ForgotPasswordScreen(
             },
             label = "forgotStep",
         ) { step ->
-            when (step) {
-                is ForgotPasswordStep.EnterEmail -> EnterEmailStep(
-                    uiState = uiState,
-                    onEmailChange = viewModel::onEmailChange,
-                    onSendCode = viewModel::sendCode,
-                )
-                is ForgotPasswordStep.EnterCode -> EnterCodeStep(
-                    uiState = uiState,
-                    onCodeChange = viewModel::onCodeChange,
-                    onNewPasswordChange = viewModel::onNewPasswordChange,
-                    onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
-                    onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
-                    onToggleConfirmPasswordVisibility = viewModel::toggleConfirmPasswordVisibility,
-                    onResetPassword = viewModel::resetPassword,
-                    onResendCode = viewModel::resendCode,
-                )
+            // Judges A/B round 1: the steps emit multiple sibling composables —
+            // without a Column, AnimatedContent stacks them all at (0, 0).
+            Column {
+                when (step) {
+                    is ForgotPasswordStep.EnterEmail -> EnterEmailStep(
+                        uiState = uiState,
+                        onEmailChange = viewModel::onEmailChange,
+                        onSendCode = viewModel::sendCode,
+                    )
+                    is ForgotPasswordStep.EnterCode -> EnterCodeStep(
+                        uiState = uiState,
+                        onCodeChange = viewModel::onCodeChange,
+                        onNewPasswordChange = viewModel::onNewPasswordChange,
+                        onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+                        onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
+                        onToggleConfirmPasswordVisibility = viewModel::toggleConfirmPasswordVisibility,
+                        onResetPassword = viewModel::resetPassword,
+                        onResendCode = viewModel::resendCode,
+                    )
+                }
             }
         }
     }

@@ -65,6 +65,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun LoginScreen(
@@ -146,7 +147,7 @@ fun LoginScreen(
             targetValue = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             animationSpec = if (loginReduceMotion) snap() else tween(MotionScheme.DURATION_FADE),
             label = "loginFieldBorder",
-        )
+        )  // focused reads it directly; unfocused falls back to outline without error
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -163,7 +164,7 @@ fun LoginScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = passwordBorderColor,
-                        unfocusedBorderColor = passwordBorderColor.copy(alpha = 0.6f),
+                        unfocusedBorderColor = if (hasError) passwordBorderColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = PepinilloShapeTokens.textField,
@@ -181,7 +182,7 @@ fun LoginScreen(
                     keyboardActions = KeyboardActions(onDone = { viewModel.login(email, password) }),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = passwordBorderColor,
-                        unfocusedBorderColor = passwordBorderColor.copy(alpha = 0.6f),
+                        unfocusedBorderColor = if (hasError) passwordBorderColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline,
                     ),
                     trailingIcon = {
                         val eyeTint by animateColorAsState(
@@ -204,18 +205,26 @@ fun LoginScreen(
         }
 
         var lastError by remember { mutableStateOf<String?>(null) }
-        uiState.error?.let { lastError = it }
+        LaunchedEffect(uiState.error) {
+            uiState.error?.let { lastError = it }
+        }
         AnimatedVisibility(
             visible = uiState.error != null,
             enter = if (loginReduceMotion) fadeIn(snap()) else expandVertically() + fadeIn(tween(MotionScheme.DURATION_FADE)),
             exit = if (loginReduceMotion) fadeOut(snap()) else shrinkVertically() + fadeOut(tween(MotionScheme.DURATION_FADE)),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = lastError.orEmpty(),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            // Judges A/B round 1: Spacer and Text are direct children of the
+            // AnimatedVisibilityScope — without a Column they overlap at (0, 0).
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = lastError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

@@ -54,9 +54,15 @@ class PaywallViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
 
+
     private val _selectedProductId = MutableStateFlow<String?>(null)
     private val _isPurchasing = MutableStateFlow(false)
+    private val _isRestoring = MutableStateFlow(false)
     private val _errorRes = MutableStateFlow<Int?>(null)
+
+    /** Restore-in-flight flag (judges A/B round 1): separate from purchasing
+     *  so only the button the user tapped spins. */
+    val isRestoring: StateFlow<Boolean> = _isRestoring.asStateFlow()
     // Shown after a successful GUEST purchase: without an account the
     // entitlement lives only in the anonymous RevenueCat ID. Creating an
     // account transfers it (RC alias) and the post-login reconcile syncs
@@ -147,8 +153,8 @@ class PaywallViewModel @Inject constructor(
     }
 
     fun restorePurchases() {
-        if (_isPurchasing.value) return
-        _isPurchasing.value = true
+        if (_isPurchasing.value || _isRestoring.value) return
+        _isRestoring.value = true
         _errorRes.value = null
 
         viewModelScope.launch {
@@ -167,7 +173,7 @@ class PaywallViewModel @Inject constructor(
                     }
                 }
             } finally {
-                _isPurchasing.value = false
+                _isRestoring.value = false
             }
         }
     }

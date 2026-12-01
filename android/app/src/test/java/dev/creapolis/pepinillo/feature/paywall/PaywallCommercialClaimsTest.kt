@@ -39,12 +39,19 @@ class PaywallCommercialClaimsTest {
     /** name → raw value for the strings the paywall renders. */
     private fun paywallStrings(file: File): Map<String, String> {
         val source = file.readText()
-        val regex = Regex("""<string name="((?:feature|paywall|settings_tier)_[^"]+)">([^<]*)</string>""")
-        return regex.findAll(source).associate { it.groupValues[1] to it.groupValues[2] }
+        // Tolerant to extra XML attributes and to tier_name_* keys (the
+        // Pepinillo+ tier title rendered by PaywallScreen).
+        val regex = Regex("""<string\b[^>]*name="((?:feature|paywall|settings_tier|tier_name)_[^"]+)"[^>]*>([^<]*)</string>""")
+        return regex.findAll(source).associate { it.groupValues[1] to decodeEscapes(it.groupValues[2]) }
     }
 
+    private fun decodeEscapes(value: String): String =
+        Regex("\\\\u([0-9a-fA-F]{4})").replace(value) { match ->
+            match.groupValues[1].toInt(16).toChar().toString()
+        }
+
     private fun lowercasedWords(value: String): Set<String> =
-        value.lowercase().split(Regex("[^a-z0-9áéíóúüñ+]+")).filter { it.isNotBlank() }.toSet()
+        value.lowercase().split(Regex("[^a-z0-9áéíóúüñãõâêôçàÀÃÕÂÊÔÇÁÉÍÓÚÜÑ]+")).filter { it.isNotBlank() }.toSet()
 
     @Test
     fun `production paywall copy excludes undelivered value in every locale`() {
@@ -71,7 +78,7 @@ class PaywallCommercialClaimsTest {
     }
 
     @Test
-    fun `everywhere tier lists exactly the three PRD claims in every locale`() {
+    fun `everywhere tier lists the three PRD claims in every locale`() {
         val everywhereClaimKeys = setOf(
             "feature_cloud_sync", // pepinilloCloudSync — backend sync (LWW)
             "feature_account_recovery", // accountRecovery — recovery by account

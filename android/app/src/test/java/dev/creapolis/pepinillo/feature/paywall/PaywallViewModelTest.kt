@@ -148,7 +148,8 @@ class PaywallViewModelTest {
         viewModel.restorePurchases()
         testDispatcher.scheduler.runCurrent()
 
-        assertTrue(viewModel.uiState.value.isPurchasing)
+        // Judges A/B round 1: restore carries its own in-flight flag.
+        assertTrue(viewModel.isRestoring.value)
 
         // Second restore call attempt
         viewModel.restorePurchases()

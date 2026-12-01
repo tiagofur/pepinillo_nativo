@@ -178,8 +178,8 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(animatedBg)
-            .graphicsLayer { alpha = exitAlpha },
+            .graphicsLayer { alpha = exitAlpha }
+            .background(animatedBg),
     ) {
         Column(
             modifier = Modifier
