@@ -502,6 +502,15 @@ class FocusEngine @Inject constructor(
     fun startBlockWithDuration(durationMinutes: Int) {
         val clamped = durationMinutes.coerceIn(1, FocusGaps.MAX_BLOCK_MINUTES)
         blockDurationOverrideMillis = clamped * 60_000L
+        // selectMode already stamped the configured duration into the state —
+        // this launch starts from the override, so restamp it now.
+        _state.update {
+            if (it.status != TimerStatus.Running && it.status != TimerStatus.Paused) {
+                it.copy(totalMillis = clamped * 60_000L)
+            } else {
+                it
+            }
+        }
         start()
     }
 
