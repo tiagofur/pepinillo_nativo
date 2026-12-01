@@ -556,6 +556,8 @@
     <string name="sort_time">Time</string>
     <string name="sort_energy">Energy</string>
     <string name="sort_newest">Newest</string>
+    <string name="cd_drag_reorder_task">Reorder %1$s</string>
+    <string name="tasks_reorder_requires_custom_sort">Sorted by %1$s · Switch to Custom to drag and reorder</string>
     <string name="cd_mark_complete">Mark %1$s complete</string>
     <string name="cd_mark_incomplete">Mark %1$s incomplete</string>
     <string name="task_detail_subtasks">Subtasks</string>

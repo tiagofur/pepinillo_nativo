@@ -26,7 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -66,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -275,6 +277,46 @@ fun TasksScreen(
 
             // ── 3. TASK LIST ──
             val energy = uiState.energyFilter
+            val dragEnabled = uiState.selectedSort == TaskSortOption.Custom &&
+                uiState.selectedFilter != TaskFilter.Completed
+            val lazyListState = rememberLazyListState()
+            val reduceMotion = isReduceMotionEnabled()
+            val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
+            val dragElevationPx = with(LocalDensity.current) { 8.dp.toPx() }
+            val (dragState, handleSwap) = rememberTaskDragReorderState(
+                filteredTasks = filteredTasks,
+                lazyListState = lazyListState,
+                vibrationEnabled = uiState.vibrationEnabled,
+                resetKey = Triple(uiState.selectedFilter, uiState.selectedSort, uiState.energyFilter),
+            )
+
+            // #1071 S2: explain why drag-to-reorder is disabled under non-Custom sorts.
+            if (!dragEnabled && uiState.selectedFilter != TaskFilter.Completed && filteredTasks.any { !it.isCompleted }) {
+                val sortLabel = stringResource(uiState.selectedSort.labelRes())
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable { viewModel.selectSort(TaskSortOption.Custom) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Sort,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.tasks_reorder_requires_custom_sort, sortLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             if (filteredTasks.isEmpty() && !uiState.isLoading) {
                 if (energy != null) {
                     // #1067 S5: an active energy filter with no matches gets its
@@ -305,22 +347,24 @@ fun TasksScreen(
                     )
                 }
             } else {
+                val itemShape = MaterialTheme.shapes.medium
                 LazyColumn(
+                    state = lazyListState,
                     modifier = Modifier
                         .weight(1f)
                         .imeNestedScroll(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    itemsIndexed(
-                        items = filteredTasks,
-                        key = { _, task -> task.id },
-                    ) { _, task ->
+                    items(
+                        items = dragState.displayTasks,
+                        key = { task -> task.id },
+                    ) { task ->
                         // Swipe EndToStart = delete, StartToEnd = complete (standard task-app gestures).
                         // Review r1 (P1): confirmValueChange is captured once per row — read the
                         // LIVE task/preference through rememberUpdatedState so the success haptic
                         // can't fire on a stale snapshot (e.g. un-completing on the Completed tab).
                         val currentTask by rememberUpdatedState(task)
-                        val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
+                        val isDragged = dragState.draggedTaskId == task.id
                         // #1067: the celebration keeps the completed row mounted, so a
                         // continued drag can re-cross the swipe threshold and re-confirm
                         // the gesture — the second confirm would toggle the row straight
@@ -362,8 +406,19 @@ fun TasksScreen(
                                 }
                         }
 
+                        val rowContainerModifier = taskReorderContainerModifier(
+                            isDragged = isDragged,
+                            reduceMotion = reduceMotion,
+                            dragOffsetY = { dragState.draggedOffsetY },
+                            dragElevationPx = dragElevationPx,
+                            shape = itemShape,
+                        )
+
                         SwipeToDismissBox(
                             state = dismissState,
+                            modifier = rowContainerModifier,
+                            enableDismissFromStartToEnd = !dragState.isDragging,
+                            enableDismissFromEndToStart = !dragState.isDragging,
                             backgroundContent = {
                                 val isCompleteSwipe = dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                                 val bgColor = if (isCompleteSwipe) {
@@ -392,6 +447,20 @@ fun TasksScreen(
                                 }
                             },
                         ) {
+                        val handleModifier = if (dragEnabled && !task.isCompleted) {
+                            Modifier.taskDragHandleGesture(
+                                taskId = task.id,
+                                dragEnabled = dragEnabled,
+                                dragState = dragState,
+                                lazyListState = lazyListState,
+                                onSwap = handleSwap,
+                                isVibrationEnabled = { currentVibrationEnabled },
+                                haptic = haptic,
+                                onCommitOrder = viewModel::reorderTasks,
+                            )
+                        } else {
+                            null
+                        }
                         TaskItem(
                             task = task,
                             subtaskProgress = uiState.subtaskProgressMap[task.id],
@@ -415,10 +484,11 @@ fun TasksScreen(
                                 viewModel.startFocusOnTask(task.id)
                                 onStartFocusTask()
                             },
-                            modifier = Modifier.animateItem(),
                             // Shared-bounds anchor keyed by task id; the TaskAnalyticsScreen
                             // title uses the same key so the row title morphs into it (#489).
                             titleModifier = rememberSharedBoundsModifier("task-analytics-${task.id}"),
+                            isDragging = isDragged,
+                            dragHandleModifier = handleModifier,
                         )
                         } // SwipeToDismissBox
                     }
@@ -659,20 +729,25 @@ private fun SortButton(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            TaskSortOption.entries.filterNot { it == TaskSortOption.Custom }.forEach { option ->
-                val label = when (option) {
-                    TaskSortOption.Custom -> stringResource(R.string.sort_custom)
-                    TaskSortOption.Priority -> stringResource(R.string.sort_priority)
-                    TaskSortOption.DueDate -> stringResource(R.string.sort_time)
-                    TaskSortOption.Energy -> stringResource(R.string.sort_energy)
-                    TaskSortOption.Newest -> stringResource(R.string.sort_newest)
-                }
+            TaskSortOption.entries.forEach { option ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            label,
+                            stringResource(option.labelRes()),
                             fontWeight = if (selectedSort == option) FontWeight.Bold else FontWeight.Normal,
                         )
+                    },
+                    trailingIcon = if (selectedSort == option) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        null
                     },
                     onClick = {
                         onSortSelected(option)
@@ -794,6 +869,14 @@ private fun EmptyTasksState(
             }
         }
     }
+}
+
+private fun TaskSortOption.labelRes(): Int = when (this) {
+    TaskSortOption.Custom -> R.string.sort_custom
+    TaskSortOption.Priority -> R.string.sort_priority
+    TaskSortOption.DueDate -> R.string.sort_time
+    TaskSortOption.Energy -> R.string.sort_energy
+    TaskSortOption.Newest -> R.string.sort_newest
 }
 
 private fun TaskFilter.labelRes(): Int = when (this) {

@@ -761,6 +761,8 @@
     <string name="sort_time">Tempo</string>
     <string name="sort_energy">Energia</string>
     <string name="sort_newest">Mais recentes</string>
+    <string name="cd_drag_reorder_task">Reordenar %1$s</string>
+    <string name="tasks_reorder_requires_custom_sort">Ordenado por %1$s · Mude para Personalizado para arrastar e reordenar</string>
 
     <!-- Task Detail & Accessibility -->
     <string name="task_detail_subtasks">Subtarefas</string>

@@ -2,9 +2,11 @@ package dev.creapolis.pepinillo.feature.tasks.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
 import java.util.Calendar
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.Battery3Bar
 import androidx.compose.material.icons.filled.Battery1Bar
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Today
@@ -90,6 +93,9 @@ fun TaskItem(
      * (key `task-analytics-${task.id}`) that morphs into the TaskAnalyticsScreen title (#489).
      */
     titleModifier: Modifier = Modifier,
+    isDragging: Boolean = false,
+    /** Non-null when Custom sort is active on an active row (#1071). Attached to the inner handle. */
+    dragHandleModifier: Modifier? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -127,6 +133,9 @@ fun TaskItem(
 
     val cdMarkIncomplete = stringResource(R.string.cd_mark_incomplete, task.title)
     val cdMarkComplete = stringResource(R.string.cd_mark_complete, task.title)
+    val cdDragReorder = stringResource(R.string.cd_drag_reorder_task, task.title)
+    val reduceMotion = isReduceMotionEnabled()
+    val showDragHandle = dragHandleModifier != null && !task.isCompleted
     val isDueToday = task.dueDate != null && isDueTodayMs(task.dueDate, todayNorm)
 
     val isOverdue = task.dueDate != null && isBeforeTodayMs(task.dueDate, todayNorm)
@@ -153,13 +162,14 @@ fun TaskItem(
 
     val rowBorderColor by animateColorAsState(
         targetValue = when {
+            isDragging -> MaterialTheme.colorScheme.primary
             task.isCompleted -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
             isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
             isDueToday -> DomainColors.DueToday.copy(alpha = 0.35f)
             isScheduledToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         },
-        animationSpec = tween(MotionScheme.DURATION_COLOR_SLOW),
+        animationSpec = if (reduceMotion) snap() else tween(MotionScheme.DURATION_COLOR_SLOW),
         label = "taskRowBorder",
     )
 
@@ -194,7 +204,7 @@ fun TaskItem(
                 .fillMaxHeight()
                 .padding(
                     start = if (priorityColor != null && !task.isCompleted) 12.dp else 16.dp,
-                    end = 16.dp,
+                    end = if (showDragHandle) 4.dp else 16.dp,
                     top = 12.dp,
                     bottom = 12.dp
                 ),
@@ -324,6 +334,25 @@ fun TaskItem(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(R.string.btn_start_focus),
                         tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (showDragHandle) {
+                Box(
+                    modifier = dragHandleModifier
+                        .size(48.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = cdDragReorder },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragHandle,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = if (isDragging) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        },
                     )
                 }
             }

@@ -546,4 +546,94 @@ class TasksViewModelTest {
         assertEquals(false, updated.captured.scheduledForToday)
         assertNull("the undo window closes", viewModel.parsedDateUndoEvent.value)
     }
+
+    // ── Drag-to-reorder (#1071 S1/S2/S4) ──
+
+    @Test
+    fun `reorderTasks persists new ID order in Custom sort and updates list order`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 0, createdAt = 1L)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 1, createdAt = 2L)
+        val c = Task(id = "c", title = "C", scheduledForToday = true, sortOrder = 2, createdAt = 3L)
+        tasksFlow.value = listOf(a, b, c)
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.success(Unit)
+        startUiCollector()
+        viewModel.selectSort(TaskSortOption.Custom)
+        runCurrent()
+
+        viewModel.reorderTasks(listOf("c", "a", "b"))
+        runCurrent()
+
+        coVerify(exactly = 1) { taskRepository.reorderTasks(listOf("c" to 0, "a" to 1, "b" to 2)) }
+        tasksFlow.value = listOf(a.copy(sortOrder = 1), b.copy(sortOrder = 2), c.copy(sortOrder = 0))
+        runCurrent()
+        assertEquals(listOf("c", "a", "b"), viewModel.uiState.value.filteredTasks.map { it.id })
+    }
+
+    @Test
+    fun `reorderTasks is ignored outside Custom sort or on Completed filter`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 0)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 1)
+        tasksFlow.value = listOf(a, b)
+
+        // Default sort is Newest — must ignore.
+        viewModel.reorderTasks(listOf("b", "a"))
+        runCurrent()
+
+        // Custom sort on Completed tab — must ignore.
+        viewModel.selectSort(TaskSortOption.Custom)
+        viewModel.selectFilter(TaskFilter.Completed)
+        viewModel.reorderTasks(listOf("b", "a"))
+        runCurrent()
+
+        coVerify(exactly = 0) { taskRepository.reorderTasks(any()) }
+    }
+
+    @Test
+    fun `reorderTasks filters stale or completed IDs and normalizes duplicate sort orders`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 0)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 0)
+        val done = Task(id = "done", title = "Done", scheduledForToday = true, isCompleted = true, sortOrder = 0)
+        tasksFlow.value = listOf(a, b, done)
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.success(Unit)
+        viewModel.selectSort(TaskSortOption.Custom)
+
+        viewModel.reorderTasks(listOf("b", "deleted-by-sync", "done", "a", "b"))
+        runCurrent()
+
+        coVerify(exactly = 1) { taskRepository.reorderTasks(listOf("b" to 0, "a" to 1)) }
+    }
+
+    @Test
+    fun `reorderTasks emits error event when repository fails`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 0)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 1)
+        tasksFlow.value = listOf(a, b)
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.failure(RuntimeException("db"))
+        viewModel.selectSort(TaskSortOption.Custom)
+
+        val received = mutableListOf<Int>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+            viewModel.errorEvent.collect { received.add(it) }
+        }
+        viewModel.reorderTasks(listOf("b", "a"))
+        testDispatcher.scheduler.runCurrent()
+        collectJob.cancel()
+        assertEquals(listOf(dev.creapolis.pepinillo.R.string.msg_task_reorder_failed), received)
+    }
+
+    @Test
+    fun `reorderTasks reuses distinct non-contiguous sort order slots to preserve filtered neighbors`() = runTest {
+        val a = Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 10)
+        val hidden = Task(id = "hidden", title = "Hidden", scheduledForToday = true, sortOrder = 15)
+        val b = Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 20)
+        val c = Task(id = "c", title = "C", scheduledForToday = true, sortOrder = 30)
+        tasksFlow.value = listOf(a, hidden, b, c)
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.success(Unit)
+        viewModel.selectSort(TaskSortOption.Custom)
+
+        viewModel.reorderTasks(listOf("c", "a", "b"))
+        testDispatcher.scheduler.runCurrent()
+
+        coVerify(exactly = 1) { taskRepository.reorderTasks(listOf("c" to 10, "a" to 20, "b" to 30)) }
+    }
 }
