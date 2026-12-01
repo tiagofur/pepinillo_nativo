@@ -2,6 +2,7 @@ package dev.creapolis.pepinillo.ui.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -28,7 +29,17 @@ val PepinilloContentMaxWidth: Dp = 600.dp
  */
 fun Modifier.pepinilloContentWidth(max: Dp = PepinilloContentMaxWidth): Modifier = layout { measurable, constraints ->
     val capped = if (constraints.hasBoundedWidth) {
-        constraints.copy(maxWidth = constraints.maxWidth.coerceAtMost(max.roundToPx()))
+        // Loosen min width the way `widthIn(max)` does: capping must allow the
+        // content to be NARROWER than the parent. A `copy(maxWidth = …)` kept
+        // the parent's minWidth and crashed (`maxWidth must be >= minWidth`)
+        // on hosts that impose one — caught live on the Pixel Fold emulator,
+        // whose shared-transition lookahead passes measure with min > 0.
+        Constraints(
+            minWidth = 0,
+            maxWidth = constraints.maxWidth.coerceAtMost(max.roundToPx()),
+            minHeight = constraints.minHeight,
+            maxHeight = constraints.maxHeight,
+        )
     } else {
         constraints
     }
