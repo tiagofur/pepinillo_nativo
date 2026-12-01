@@ -59,10 +59,12 @@
 ### Ecosistema Android
 - **Deep links (`pepinillo://focus`, `plan`, `dashboard`, `task/{id}`)** declarados
   en el Manifest con `singleTop`, consumo de ruta pendiente tras onboarding y
-  back stack limpio; **Glance widgets** (Focus → Focus, Tasks → Plan,
-  DailyStats → Dashboard), notificación persistente FGS con cronómetro y
-  notificaciones de fase/recordatorio/resumen enrutadas a su pantalla,
-  **Tiles** (Focus, Tasks Pro) y **Complications** (SHORT_TEXT,
+  back stack limpio; **tile de Quick Settings** en el teléfono (estado
+  parado/en marcha/pausado; iniciar, pausar y parar con el mismo gate de
+  funciones que la app, enrutado por el FGS); **Glance widgets** (Focus →
+  Focus, Tasks → Plan, DailyStats → Dashboard), notificación persistente FGS
+  con cronómetro y notificaciones de fase/recordatorio/resumen enrutadas a su
+  pantalla, **Tiles** (Focus, Tasks Pro) y **Complications** (SHORT_TEXT,
   LONG_TEXT, RANGED_VALUE) en Wear OS, **Google Play In-App Review** tras 3
   sesiones con never-prompt-again, sonidos/paisajes (8 soundscapes), PiP
   automático al salir de la app con timer corriendo.

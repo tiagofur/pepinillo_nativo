@@ -7,6 +7,7 @@
     <string name="widget_stats_name">Estad\u00edsticas Diarias</string>
     <string name="widget_stats_description">Mira tus estad\u00edsticas de enfoque de un vistazo</string>
     <string name="widget_tasks_name">Tareas</string>
+    <string name="tile_focus_label">Enfoque</string>
     <string name="widget_tasks_description">Mira y completa tus tareas activas desde la pantalla de inicio</string>
 
     <!-- Focus Screen -->
