@@ -23,8 +23,9 @@ import org.junit.Test
  * foreground service keeps the timer alive, applies the app's own mode gating,
  * and restores the engine before acting (#808). `skipPhase` engine semantics are
  * iOS-parity: only break phases can be skipped. The dispatch seam captures
- * (serviceAction, modeExtra) pairs so tests stay JVM-pure (android.content.Intent
- * is stubbed in unit tests).
+ * (serviceAction, modeExtra) pairs so tests stay JVM-pure — android.content.Intent
+ * is never constructed here (the production bridge that builds it is covered by
+ * the live service-intent run recorded in the slice's verification evidence).
  */
 class FocusControlFunctionTest {
 
@@ -194,7 +195,7 @@ class FocusControlFunctionTest {
     }
 
     @Test
-    fun `skip while paused asks the agent to resume first`() {
+    fun `skip while paused during a break asks the agent to resume first`() {
         givenEngine(TimerStatus.Paused, phase = FocusPhase.ShortBreak)
 
         val result = buildFunction().skip()
@@ -202,6 +203,36 @@ class FocusControlFunctionTest {
         assertTrue(dispatched.isEmpty())
         assertEquals(
             FocusControlFunction.RejectionReason.RESUME_BEFORE_SKIP,
+            (result as FocusControlFunction.Result.Rejected).reason,
+        )
+    }
+
+    @Test
+    fun `skip while paused during work rejects once - work can never be skipped`() {
+        givenEngine(TimerStatus.Paused, phase = FocusPhase.Work)
+
+        val result = buildFunction().skip()
+
+        assertTrue(dispatched.isEmpty())
+        assertEquals(
+            FocusControlFunction.RejectionReason.ONLY_BREAKS_SKIPPABLE,
+            (result as FocusControlFunction.Result.Rejected).reason,
+        )
+    }
+
+    @Test
+    fun `denied foreground-service start surfaces as an agent-actionable rejection`() {
+        givenEngine(TimerStatus.Idle, mode = FocusMode.Pomodoro)
+        val context = mockk<Context>(relaxed = true)
+        val function = FocusControlFunction(context, engine) { _, _ ->
+            throw IllegalStateException("ForegroundServiceStartNotAllowedException")
+        }
+
+        val result = function.start()
+
+        assertTrue(result is FocusControlFunction.Result.Rejected)
+        assertEquals(
+            FocusControlFunction.RejectionReason.FGS_START_UNAVAILABLE,
             (result as FocusControlFunction.Result.Rejected).reason,
         )
     }

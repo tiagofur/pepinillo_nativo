@@ -84,13 +84,16 @@ abstract class BaseTaskAppFunctionService : AppFunctionService() {
      * paused timer — e.g. "start a focus session in Pepinillo". Starting while
      * already running is a harmless no-op; starting while paused or between
      * phases resumes where the user left off. The session runs in the mode the
-     * user last selected (Pomodoro, Flow, Blocks or Stopwatch); the free plan
-     * always runs Pomodoro.
+     * user last selected — Pomodoro, Flow, Blocks or Chrono (the Stopwatch
+     * mode). The free plan runs Pomodoro and Chrono; if the selected mode
+     * needs Pepinillo+ (Flow or Blocks), the session starts as Pomodoro
+     * instead.
      *
      * @return The resulting control state, with [FocusSessionState.action]
      *   telling the agent what happened ("started" or "already_running").
-     *   Status and phase are the snapshot observed when the request landed —
-     *   the timer transitions asynchronously.
+     *   Mode and phase are the snapshot observed when the request landed —
+     *   the timer transitions asynchronously, and the effective mode may have
+     *   fallen back to Pomodoro on the free plan.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun startFocus(): FocusSessionState = withContext(Dispatchers.IO) {
@@ -163,6 +166,9 @@ abstract class BaseTaskAppFunctionService : AppFunctionService() {
                 "Only breaks can be skipped. To leave the work phase early, pauseFocus or stop in the app."
             FocusControlFunction.RejectionReason.RESUME_BEFORE_SKIP ->
                 "The session is paused. Use startFocus to resume before skipping the break."
+            FocusControlFunction.RejectionReason.FGS_START_UNAVAILABLE ->
+                "Pepinillo could not start its background timer right now. " +
+                    "Ask the user to open Pepinillo and start the session there."
         }
 }
 
@@ -180,11 +186,15 @@ data class CreatedTask(
 /** The focus timer's control state, exposed to the calling agent. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class FocusSessionState(
-    /** Timer mode: Pomodoro, Flow, Blocks or Stopwatch (the free plan runs Pomodoro). */
+    /**
+     * Timer mode observed at request time: Pomodoro, Flow, Blocks or Chrono
+     * (Chrono is the Stopwatch mode). On the free plan the effective session
+     * may fall back to Pomodoro when the selected mode requires Pepinillo+.
+     */
     val mode: String,
     /**
      * Outcome of the request: started, paused, skipped, already_running or
-     * already_paused. Authoritative; the status/phase below are the snapshot
+     * already_paused. Authoritative; the mode/phase below are the snapshot
      * observed when the request landed (the timer transitions asynchronously).
      */
     val action: String,

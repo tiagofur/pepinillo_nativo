@@ -70,6 +70,7 @@ class FocusControlFunction @Inject constructor(
         NOTHING_TO_PAUSE,
         ONLY_BREAKS_SKIPPABLE,
         RESUME_BEFORE_SKIP,
+        FGS_START_UNAVAILABLE,
     }
 
     fun start(): Result = applyDecision(decideStart(currentState()))
@@ -111,18 +112,26 @@ class FocusControlFunction @Inject constructor(
         when {
             state.status == TimerStatus.Idle ->
                 Decision(serviceAction = null, rejection = RejectionReason.NO_ACTIVE_SESSION)
+            // Work phases can NEVER be skipped (engine no-op, iOS parity) — check
+            // before Paused so a paused work phase rejects once and accurately
+            // instead of sending the agent through a doomed resume-then-reject.
+            state.phase == FocusPhase.Work ->
+                Decision(serviceAction = null, rejection = RejectionReason.ONLY_BREAKS_SKIPPABLE)
             state.status == TimerStatus.Paused ->
                 Decision(serviceAction = null, rejection = RejectionReason.RESUME_BEFORE_SKIP)
-            state.phase == FocusPhase.Work ->
-                // Engine skipPhase is a no-op during work (iOS parity): surface
-                // that rule to the agent instead of dispatching a dead intent.
-                Decision(serviceAction = null, rejection = RejectionReason.ONLY_BREAKS_SKIPPABLE)
             else -> Decision(FocusTimerService.ACTION_SKIP, action = "skipped")
         }
 
     private fun applyDecision(decision: Decision): Result {
         decision.rejection?.let { return Result.Rejected(it) }
-        decision.serviceAction?.let { dispatchControl(it, decision.modeExtra) }
-        return Result.Applied(decision.action, currentState())
+        return try {
+            decision.serviceAction?.let { dispatchControl(it, decision.modeExtra) }
+            Result.Applied(decision.action, currentState())
+        } catch (e: Exception) {
+            // A background FGS start can be denied (ForegroundServiceStartNotAllowedException)
+            // when the platform has not allow-listed this invocation path — surface an
+            // agent-actionable rejection instead of an AppFunctionAppUnknownException.
+            Result.Rejected(RejectionReason.FGS_START_UNAVAILABLE)
+        }
     }
 }
