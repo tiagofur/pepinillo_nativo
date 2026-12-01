@@ -50,6 +50,10 @@ import dev.creapolis.pepinillo.BuildConfig
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.creapolis.pepinillo.ui.haptics.PepinilloHaptics
 
 const val PRIVACY_URL = "https://creapolis.dev/privacy-policy/"
 const val TERMS_URL = "https://creapolis.dev/terms-of-use/"
@@ -188,7 +192,16 @@ fun ExportScreen(
     onNavigateToPaywall: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val vibrationEnabled by viewModel.vibrationEnabled.collectAsState()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+
+    // S6 (#1069): success haptic when the export completes (file written).
+    LaunchedEffect(uiState.exportSuccess) {
+        if (uiState.exportSuccess == true) {
+            PepinilloHaptics.onTaskComplete(haptic, vibrationEnabled)
+        }
+    }
 
     Column(
         modifier = modifier

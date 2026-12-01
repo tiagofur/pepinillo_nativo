@@ -7,13 +7,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.creapolis.pepinillo.core.billing.FeatureGate
+import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.local.dao.FocusSessionDao
 import dev.creapolis.pepinillo.data.local.dao.TaskDao
 import dev.creapolis.pepinillo.data.repository.SessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,7 +49,14 @@ class ExportViewModel @Inject constructor(
     private val focusSessionDao: FocusSessionDao,
     private val taskDao: TaskDao,
     private val featureGate: FeatureGate,
+    userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** Master vibration switch (S6 #1069): gates the export-completed haptic. */
+    val vibrationEnabled: StateFlow<Boolean> = userPreferencesRepository.preferences
+        .map { it.vibrationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
 
     private val _uiState = MutableStateFlow(ExportUiState(isPro = featureGate.isPro))
     val uiState: StateFlow<ExportUiState> = _uiState.asStateFlow()
