@@ -3,7 +3,9 @@ package dev.creapolis.pepinillo.platform
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.CalendarContract
+import android.util.Log
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.creapolis.pepinillo.domain.tasks.DayEvent
@@ -34,13 +36,7 @@ class SystemCalendarReader @Inject constructor(
     fun readDayEvents(nowMillis: Long): List<DayEvent> {
         if (!hasReadPermission()) return emptyList()
 
-        val dayStart = Calendar.getInstance().apply {
-            timeInMillis = nowMillis
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val dayStart = startOfLocalDay(nowMillis)
         val dayEnd = dayStart + 24 * 60 * 60_000L
 
         val projection = arrayOf(
@@ -50,8 +46,12 @@ class SystemCalendarReader @Inject constructor(
         )
         val events = mutableListOf<DayEvent>()
         try {
+            // The Instances provider only registers instances/when/{begin}/{end} —
+            // the range MUST travel as path segments (AOSP queryInternal reads
+            // them unconditionally; a bare CONTENT_URI throws on device, which a
+            // catch-all would mask as "no events" — round-1 review P1).
             context.contentResolver.query(
-                CalendarContract.Instances.CONTENT_URI,
+                Uri.parse(dayInstancesUriString(dayStart, dayEnd)),
                 projection,
                 "${CalendarContract.Instances.BEGIN} <= ? AND ${CalendarContract.Instances.END} >= ?",
                 arrayOf(dayEnd.toString(), dayStart.toString()),
@@ -68,10 +68,37 @@ class SystemCalendarReader @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            // S2: a provider failure must never break the Plan — the card's
-            // error state handles the messaging (UX Brief), this returns empty.
+            // S2: a provider failure must never break the Plan — but it must
+            // never be indistinguishable from "no events" either (round-1
+            // review P2): log before surfacing empty.
+            Log.w(TAG, "Calendar instances query failed; reporting an empty day", e)
             return emptyList()
         }
         return events
+    }
+
+    internal fun startOfLocalDay(nowMillis: Long): Long = Calendar.getInstance().apply {
+        timeInMillis = nowMillis
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    companion object {
+        private const val TAG = "SystemCalendarReader"
+
+        // Canonical CalendarProvider authority — a compile-time constant, so the
+        // prefix (and this whole function) stays JVM-testable without Robolectric.
+        private const val INSTANCES_WHEN_PREFIX =
+            "content://${CalendarContract.AUTHORITY}/instances/when"
+
+        /**
+         * `content://com.android.calendar/instances/when/{begin}/{end}` — the
+         * 4-segment form the AOSP provider actually serves (round-1 review P1).
+         * Pure/JVM-visible so the URI contract has a regression test.
+         */
+        fun dayInstancesUriString(dayStart: Long, dayEnd: Long): String =
+            "$INSTANCES_WHEN_PREFIX/$dayStart/$dayEnd"
     }
 }

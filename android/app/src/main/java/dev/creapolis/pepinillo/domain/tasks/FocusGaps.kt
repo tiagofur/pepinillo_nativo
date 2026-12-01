@@ -8,8 +8,8 @@ import java.util.Calendar
  * caller maps system-provider instances into the lightweight [DayEvent], so
  * the whole rule is testable against
  * contracts/fixtures/focus-gaps-cases-992.json (FocusGapsFixtureTest) without
- * a database or a provider — the same file the iOS (#992) and web suites
- * decode, closing the #992 Apple-round parity in Android.
+ * a database or a provider — the same file the iOS suite decodes (the web
+ * suite follows, sister issue), closing the #992 Apple-round parity in Android.
  */
 data class DayEvent(
     val start: Long,

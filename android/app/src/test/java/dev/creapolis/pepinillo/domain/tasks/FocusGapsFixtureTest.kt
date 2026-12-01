@@ -15,11 +15,11 @@ import java.util.Calendar
 /**
  * Issue #1031 (S1): the «Huecos de hoy» engine asserted against the shared
  * case table versioned in the repo (contracts/fixtures/focus-gaps-cases-992.json)
- * — the same file the iOS (FocusGapsTests, #992) and web suites decode, closing
- * the #992 Apple-round parity in Android. fixedNow is built in the LOCAL
- * timezone of the test runner from the fixture components (2026-11-27 is a
- * Friday); events and expected gaps are minute offsets from the start of that
- * fixed day.
+ * — the same file the iOS suite decodes (and the web suite will, sister issue),
+ * closing the #992 Apple-round parity in Android. fixedNow is built in the
+ * LOCAL timezone of the test runner from the fixture components (2026-11-27 is
+ * a Friday); events and expected gaps are minute offsets from the start of
+ * that fixed day.
  */
 class FocusGapsFixtureTest {
 
@@ -64,6 +64,11 @@ class FocusGapsFixtureTest {
         val cases = fixture["cases"]!!.jsonArray
         val now = fixedNowMillis()
         val dayStart = startOfFixedDay()
+        // The shared table owns the knobs too (round-1 review P2): the iOS
+        // harness passes minimumGapMinutes/maxShown from the fixture — Android
+        // must honor them the same way or a future fixture edit diverges.
+        val minimumGapMinutes = fixture["minimumGapMinutes"]!!.jsonPrimitive.int
+        val maxShown = fixture["maxShown"]!!.jsonPrimitive.int
         var ran = 0
 
         for (case in cases) {
@@ -82,7 +87,12 @@ class FocusGapsFixtureTest {
                 (go["startMin"]!!.jsonPrimitive.int * 60_000L) to (go["endMin"]!!.jsonPrimitive.int * 60_000L)
             }
 
-            val gaps = FocusGaps.computeGaps(events = events, now = now)
+            val gaps = FocusGaps.computeGaps(
+                events = events,
+                now = now,
+                minimumGapMinutes = minimumGapMinutes,
+                maxShown = maxShown,
+            )
             // The engine returns absolute epochs; the fixture speaks in minute
             // offsets from the start of the fixed day — convert for comparison.
             assertEquals(
