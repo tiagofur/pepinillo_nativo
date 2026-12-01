@@ -336,19 +336,6 @@ private fun modeEmoji(mode: String): String = when (mode) {
     else -> "\uD83C\uDFAF"
 }
 
-@Composable
-private fun formatMinutes(totalMinutes: Int, hasSessions: Boolean = false): String {
-    if (totalMinutes == 0 && hasSessions) return stringResource(R.string.duration_under_minute)
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) {
-        pluralStringResource(R.plurals.duration_hours, hours, hours) + " " +
-            pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    } else {
-        pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    }
-}
-
 /**
  * Emotional "wrap-up" headline that composes a sentence from the data — the difference
  * between a stat-list and a Spotify-Wrapped-style moment. Shows the focus-time trend sentence
