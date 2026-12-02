@@ -497,6 +497,120 @@ class MigrationTest {
         migrated.close()
     }
 
+    // ── MIGRATION_15_16: rebuild users without orphaned birthDate (#1082) ──
+
+    @Test
+    fun migrate15To16_matchesExportedSchema() {
+        helper.createDatabase(dbName, 15).close()
+        helper.runMigrationsAndValidate(
+            dbName,
+            16,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_15_16,
+        ).close()
+    }
+
+    /**
+     * Auto-repair proof for the published 3.1.0 cohort (#1082 S2): a device
+     * that ran the pre-#1081 MIGRATION_12_13 arrives at v15 with an orphaned
+     * `birthDate` column in `users`. After MIGRATION_15_16 the table matches
+     * `16.json`, `birthDate` is gone, and every declared user column survives.
+     */
+    @Test
+    fun migration15To16_dropsOrphanBirthDateAndPreservesUserData() {
+        val db = helper.createDatabase(dbName, 15)
+        // Recreate the exact drift left by the published 3.1.0 MIGRATION_12_13.
+        db.execSQL("ALTER TABLE users ADD COLUMN birthDate TEXT")
+        db.execSQL(
+            "INSERT INTO users (id, email, name, imageUrl, birthDate, subscriptionTier, " +
+                "subscriptionExpiresAt, emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt) " +
+                "VALUES ('user-1', 'tiago@pepinillo.app', 'Tiago', 'https://img/u1.png', '1990-05-15', " +
+                "'pepinillo_plus', '2027-01-01T00:00:00Z', 1, 42, '2026-01-01T00:00:00Z', " +
+                "'2026-11-30T12:00:00Z', 1700000000000)",
+        )
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            16,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_15_16,
+        )
+        val columns = tableColumnNames(migrated, "users")
+        assertTrue("orphaned birthDate column must be dropped", "birthDate" !in columns)
+
+        migrated.query(
+            "SELECT id, email, name, imageUrl, subscriptionTier, subscriptionExpiresAt, " +
+                "emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt " +
+                "FROM users WHERE id = 'user-1'",
+        ).use { cursor ->
+            assertTrue("user row must survive the rebuild", cursor.moveToFirst())
+            assertEquals("user-1", cursor.getString(0))
+            assertEquals("tiago@pepinillo.app", cursor.getString(1))
+            assertEquals("Tiago", cursor.getString(2))
+            assertEquals("https://img/u1.png", cursor.getString(3))
+            assertEquals("pepinillo_plus", cursor.getString(4))
+            assertEquals("2027-01-01T00:00:00Z", cursor.getString(5))
+            assertEquals(1, cursor.getInt(6))
+            assertEquals(42, cursor.getInt(7))
+            assertEquals("2026-01-01T00:00:00Z", cursor.getString(8))
+            assertEquals("2026-11-30T12:00:00Z", cursor.getString(9))
+            assertEquals(1700000000000L, cursor.getLong(10))
+        }
+        migrated.close()
+    }
+
+    /**
+     * Exact upgrade chain run by a live 3.1.0 device updating to 3.2.0 (#1082 S2):
+     * v14 (with orphaned `users.birthDate` + legacy scheduled task) → v15 → v16.
+     */
+    @Test
+    fun migrate14To16_publishedCohortChain_repairsOrphanColumnAndBackfillsToday() {
+        val db = helper.createDatabase(dbName, 14)
+        db.execSQL("ALTER TABLE users ADD COLUMN birthDate TEXT")
+        db.execSQL(
+            "INSERT INTO users (id, email, name, imageUrl, birthDate, subscriptionTier, " +
+                "subscriptionExpiresAt, emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt) " +
+                "VALUES ('cohort-user', 'u@pepinillo.app', 'Ana', NULL, '1995-03-20', " +
+                "'free', NULL, 1, 0, '2026-06-01T00:00:00Z', '2026-11-12T00:00:00Z', 1700000000000)",
+        )
+        db.execSQL(taskRow("cohort-task", 1_700_000_000_000L, null, scheduledForToday = 1))
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            16,
+            /* validateDroppedTables = */ true,
+            PepinilloDatabase.MIGRATION_14_15,
+            PepinilloDatabase.MIGRATION_15_16,
+        )
+        assertTrue("orphaned birthDate column must be dropped", "birthDate" !in tableColumnNames(migrated, "users"))
+        migrated.query("SELECT email, name FROM users WHERE id = 'cohort-user'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("u@pepinillo.app", cursor.getString(0))
+            assertEquals("Ana", cursor.getString(1))
+        }
+        assertEquals(startOfToday(), plannedDateOf(migrated, "cohort-task"))
+        migrated.close()
+    }
+
+    @Test
+    fun migration15To16_declaresCorrectEndpoints() {
+        assertEquals(15, PepinilloDatabase.MIGRATION_15_16.startVersion)
+        assertEquals(16, PepinilloDatabase.MIGRATION_15_16.endVersion)
+    }
+
+    private fun tableColumnNames(db: androidx.sqlite.db.SupportSQLiteDatabase, table: String): Set<String> {
+        val names = mutableSetOf<String>()
+        db.query("PRAGMA table_info($table)").use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                names.add(cursor.getString(nameIdx))
+            }
+        }
+        return names
+    }
+
     /** Minimal `tasks` row valid from v11 on; every NOT NULL column without a default is set. */
     private fun taskRow(
         id: String,
