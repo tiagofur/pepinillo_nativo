@@ -13,7 +13,7 @@
 | **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, v1.1.0 build 5) | SwiftData `SchemaV6` (`PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
 | **watchOS** | Activa, companion completo (timer/tasks/dashboard) | Compartida con iOS vía `WatchConnectivityClient` (ticks 1 Hz) | scheme `Pepinillo Dev` (embed watch) |
 | **macOS (`PepinilloMac`)** | Activa, App Store (menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV6` compartido; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
-| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; `main` lleva v3.1.0 build 31, aún sin publicar — #1074) | Room v15 (7 entidades, `schemas/` 8–15) | `./gradlew :app:assembleDebug` |
+| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; 3.1.0 publicada, `main` lleva v3.2.0 build 32 lista para envío — #1074) | Room v16 (7 entidades, `schemas/` 8–16; auto-reparación `users.birthDate` #1082) | `./gradlew :app:assembleDebug` |
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
 | **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000015`) | `go test ./...`, `deploy.yml` |
 | **Web (`web/`)** | **SHIPPED + PARIDAD MAC** (epic #809 cerrado + issue #871: PWA `app.pepinillo.app` + landing `pepinillo.app`; design system idéntico a PepinilloMac — tokens AppTheme.classic, sidebar Reminders con filtros de Plan, toolbars por panel, ring de Foco con malla ambiente y PhaseColors, menús contextuales, Panel = Mac Today; móvil con gramática Mac táctil) | IndexedDB (`idb`) | `pnpm test` / `make test-web` |
@@ -68,7 +68,10 @@
   **AppFunctions para Gemini**
   (#912 + #1072 S3: `createTask`, `startFocus`, `pauseFocus`, `skipPhase` con
   metadata del agente y guardas en tests; requieren Android 16+ y
-  Connected Apps); **Glance widgets** (Focus →
+  Connected Apps); **«Dónde cabe foco hoy»** (#1031: lectura local
+  `READ_CALENDAR` con divulgación prominente previa, motor compartido de huecos
+  ≥25 min, tarjeta M3 Expressive en Plan/Today solo Pepinillo+ y lanzamiento de
+  Time Block recortado al hueco); **Glance widgets** (Focus →
   Focus, Tasks → Plan, DailyStats → Dashboard), notificación persistente FGS
   con cronómetro y notificaciones de fase/recordatorio/resumen enrutadas a su
   pantalla, **Tiles** (Focus, Tasks Pro) y **Complications** (SHORT_TEXT,
