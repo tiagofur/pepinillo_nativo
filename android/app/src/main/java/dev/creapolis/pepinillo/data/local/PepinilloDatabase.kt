@@ -30,7 +30,7 @@ import dev.creapolis.pepinillo.data.local.entity.UserEntity
         UserEntity::class,
         PreferenceSyncEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 
@@ -142,6 +142,48 @@ abstract class PepinilloDatabase : RoomDatabase() {
                     "UPDATE tasks SET planned_date = ? WHERE scheduled_for_today = 1 AND planned_date IS NULL",
                     arrayOf<Any>(todayStart),
                 )
+            }
+        }
+
+        /**
+         * 15 → 16 (#1082): rebuild `users` without the orphaned `birthDate`
+         * column. The published 3.1.0 cohort (versionCodes 30/31, pre-#1081
+         * amendment) carries the original `MIGRATION_12_13`, which created the
+         * table WITH `birthDate`; Room never revalidates tables in production,
+         * so every device that updates lands on v15 with the physical schema
+         * diverging from the declared one forever. Same rebuild pattern as the
+         * amended 12 → 13: the INSERT names its columns explicitly, so the
+         * orphan `birthDate` (if present) is simply not copied.
+         */
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS users_new (
+                        id TEXT NOT NULL,
+                        email TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        imageUrl TEXT,
+                        subscriptionTier TEXT NOT NULL,
+                        subscriptionExpiresAt TEXT,
+                        emailVerified INTEGER NOT NULL,
+                        aiCreditsBalance INTEGER NOT NULL,
+                        createdAt TEXT NOT NULL,
+                        updatedAt TEXT NOT NULL,
+                        cachedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO users_new
+                        (id, email, name, imageUrl, subscriptionTier, subscriptionExpiresAt,
+                         emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt)
+                    SELECT
+                        id, email, name, imageUrl, subscriptionTier, subscriptionExpiresAt,
+                         emailVerified, aiCreditsBalance, createdAt, updatedAt, cachedAt
+                    FROM users
+                """.trimIndent())
+                db.execSQL("DROP TABLE users")
+                db.execSQL("ALTER TABLE users_new RENAME TO users")
             }
         }
 

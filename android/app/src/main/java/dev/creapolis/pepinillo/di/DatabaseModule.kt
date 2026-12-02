@@ -44,6 +44,7 @@ object DatabaseModule {
                 PepinilloDatabase.MIGRATION_12_13,
                 PepinilloDatabase.MIGRATION_13_14,
                 PepinilloDatabase.MIGRATION_14_15,
+                PepinilloDatabase.MIGRATION_15_16,
             )
 
             .build()
