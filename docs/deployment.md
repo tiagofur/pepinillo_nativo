@@ -34,7 +34,8 @@ en prod compose. Variables críticas del runtime en `backend/.env.production`
 ## 2. Releases de clientes
 
 ### iOS / iPadOS / watchOS / macOS
-- Versionado en `ios/project.yml` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`).
+- Versionado en `ios/project.yml` (`MARKETING_VERSION: "1.3.0"`,
+  `CURRENT_PROJECT_VERSION: "16"`).
 - Pipeline por CLI (upload `xcodebuild` + API key p8) documentado en memoria de
   proyecto; screenshots en `ios/apple_store/` y guías vivas en `ios/docs/`
   (`launch-checklist.md`, `app-store-listing.md` — este último protegido por
@@ -121,9 +122,9 @@ El deploy web es estático por rsync, no Docker.
 
 | Registro | Valor |
 | :--- | :--- |
-| `A @ (pepinillo.app)` | `74.208.234.244` (hoy apunta a `74.208.236.21`, nginx ajeno — corregir) |
-| `A app.pepinillo.app` | `74.208.234.244` (hoy no existe) |
-| `A api.pepinillo.app` | `74.208.234.244` (hoy no existe) |
+| `A @ (pepinillo.app)` | `74.208.234.244` |
+| `A app.pepinillo.app` | `74.208.234.244` |
+| `A api.pepinillo.app` | `74.208.234.244` |
 
 **Creación de sitios (una vez, Plesk CLI por ssh como root):**
 

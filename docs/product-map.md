@@ -1,6 +1,6 @@
 # Mapa de producto — qué existe hoy
 
-**Última reconciliación**: 2026-11-10 (fuente ejecutable: código + tests +
+**Última reconciliación**: 2026-12-04 (fuente ejecutable: código + tests +
 `contracts/openapi.yaml`). Distingue siempre **implemented today** de
 **target/visión** (`docs/prd-v2.md`).
 
@@ -10,12 +10,12 @@
 
 | Plataforma | Estado | Base local | Build |
 | :--- | :--- | :--- | :--- |
-| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, v1.1.0 build 5) | SwiftData `SchemaV6` (`PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
+| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, v1.3.0 build 16) | SwiftData `SchemaV6` (`PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
 | **watchOS** | Activa, companion completo (timer/tasks/dashboard) | Compartida con iOS vía `WatchConnectivityClient` (ticks 1 Hz) | scheme `Pepinillo Dev` (embed watch) |
-| **macOS (`PepinilloMac`)** | Activa, App Store (menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV6` compartido; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
+| **macOS (`PepinilloMac`)** | Activa, App Store (`com.pepinillo.app`, v1.3.0 build 16; menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV6` compartido; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
 | **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; 3.1.0 publicada, `main` lleva v3.2.0 build 32 lista para envío — #1074) | Room v16 (7 entidades, `schemas/` 8–16; auto-reparación `users.birthDate` #1082) | `./gradlew :app:assembleDebug` |
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
-| **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000015`) | `go test ./...`, `deploy.yml` |
+| **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000021`) | `go test ./...`, `deploy.yml` |
 | **Web (`web/`)** | **SHIPPED + PARIDAD MAC** (epic #809 cerrado + issue #871: PWA `app.pepinillo.app` + landing `pepinillo.app`; design system idéntico a PepinilloMac — tokens AppTheme.classic, sidebar Reminders con filtros de Plan, toolbars por panel, ring de Foco con malla ambiente y PhaseColors, menús contextuales, Panel = Mac Today; móvil con gramática Mac táctil) | IndexedDB (`idb`) | `pnpm test` / `make test-web` |
 | **Windows (`windows/`)** | **EN PAUSA** (W0–W15 mergeados; falta smoke #575 + Partner Center #568) | — | `windows-build.yml` |
 
@@ -47,9 +47,14 @@
 
 ### Ecosistema Apple
 - Widgets Home/Lock (iOS), **Live Activity + Dynamic Island**, **Control Center**
-  (iOS 18+), **App Intents/Siri** (start/pause/skip), Spotlight (iOS + macOS con
-  deep-link `pepinillo://task/`), **HealthKit** (Mindful Minutes, write-only),
-  Dashboard/Statistics macOS (⌘4, 7D/30D/Year).
+  (iOS 18+), **Share Extension** (`PepinilloShareExtension`), **App Intents/Siri**
+  (start/pause/skip), Spotlight (iOS + macOS con deep-link `pepinillo://task/`),
+  **HealthKit** (Mindful Minutes, write-only), Dashboard/Statistics macOS (⌘4,
+  7D/30D/Year).
+- Paridad de retención, fechas naturales y huecos de foco (#732–#735, #991,
+  #992, #994): recordatorio diario con racha real, Home Screen quick actions,
+  celebración de récord de racha, resumen semanal notificado, fechas naturales en
+  captura rápida y tarjeta de huecos de calendario.
 - **macOS nativo**: `NSStatusItem` + `NSPopover` (1 Hz `MacPresencePulse`),
   estilos de menú (Countdown/Time only/Icon only), atajos globales
   (`⌃⌥Space`, `⌃⌥T` Quick Capture, `⌃⌥→`, `⌃⌥X`, `⌃⌥P`), Dock menu + badge +
@@ -86,7 +91,6 @@
   fallback, haptic "award") y **resumen semanal notificado** (domingo 18:00,
   WorkManager en cascada, dedup 6 días, deep-link al Dashboard). Políticas
   Play vigentes: targetSdk 36 + Billing Library 8.3.0 (vía RevenueCat 10.30.1).
-  Paridad iOS pendiente: **#732–#735** (`status:new`).
 
 ### Sincronización y cuentas
 - **Offline-first**: todo funciona sin cuenta; sync es opcional y premium.
@@ -131,10 +135,6 @@
 - Test iOS en cuarentena: `spotlightTaskDeepLinkOpensTaskDetail`
   (`@Test(.disabled())`, TCA 1.26, issue #634).
 - CI iOS ejecuta solo subconjuntos `-only-testing:` (fast/full); no toda la
-  suite de 923 tests corre en cada PR.
-- Widget iPad en macOS 27 crashea (issue #674, abierto).
-- Paridad iOS del paquete de retención Android pendiente (#732 racha en
-  recordatorio, #733 quick actions, #734 celebración de récord, #735 recap
-  semanal — todos `status:new`).
+  suite de 1,098 tests corre en cada PR.
 - Errores HTTP aún no RFC 9457 (envolvente `{"error": ...}` vigente; objetivo
   en `ADR-0003` para endpoints nuevos).

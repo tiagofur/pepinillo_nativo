@@ -86,7 +86,7 @@ un PRD antiguo, y registra la discrepancia en la fuente de verdad apropiada.
   (`Pomodoro`, `Flowtime`, `TimeBlock`, `Stopwatch`), sesiones o tareas mantiene
   paridad funcional entre iOS, watchOS, macOS, Android, Wear OS y Web.
 - **Offline-first y sync LWW:** los clientes operan 100% offline (SwiftData
-  `SchemaV6` en Apple; Room v15 en Android). La sync cloud
+  `SchemaV6` en Apple; Room v16 en Android). La sync cloud
   (`POST /api/v1/sync/initial-upload`, `GET /api/v1/sync/full`,
   `POST /api/v1/sync/sessions`, `POST /api/v1/tasks/sync`) resuelve
   **Last-Write-Wins** con el reloj del servidor y requiere `everywhere_plus`.
@@ -121,7 +121,7 @@ ios/          → App nativa iOS (`App/`, `Features/`, `Domain/`, `Shared/`), `P
                 `PepinilloMac` (`Mac/`: menu bar AppKit, Notch panel, Quick Capture, Spotlight, Dock arc),
                 Widgets, Live Activities, Control Center y App Intents (Swift 6 + TCA + SwiftData SchemaV6).
 android/      → App nativa Android (`:app`) y reloj Wear OS (`:wear` con Tiles, Complications y Data Layer)
-                en Kotlin + Jetpack Compose + Hilt + Room v15 + Glance.
+                en Kotlin + Jetpack Compose + Hilt + Room v16 + Glance.
 backend/      → API REST/WebSocket en Go 1.24 (Fiber v2, hexagonal `internal/domain`, `ports`,
                 `services`, `adapters`, PostgreSQL 16 + GORM, Redis 7) + sidecar Python `ml_service/`.
 contracts/    → Especificación OpenAPI 3.1 (`openapi.yaml`), reglas Spectral y breaking changes.
@@ -132,9 +132,11 @@ scripts/      → Guardrails (`factory_preflight.py`, `factory_handoff.py`, `che
                 `check_secrets.py`, `setup-labels.sh`).
 odd/tasks/    → Artefactos de ejecución por issue (`<issue>-<slug>.md`).
 progress/     → Estado vivo de sesión (`current.md`) y bitácora (`history.md`).
-web/          → App web PWA + landing + guías para `pepinillo.app` (epic #809; Svelte 5 +
+web/          → App web PWA para `app.pepinillo.app` (epic #809; Svelte 5 +
                 SvelteKit 2 + IndexedDB offline-first, sync LWW, Stripe en backend Go).
                 Touch-first, diseño híbrido familiar Apple/Android.
+landing/      → Sitio marketing (`/`) + guías (`/guides*`) para `pepinillo.app`
+                (SvelteKit 2 + adapter-static).
 windows/      → [EN PAUSA] Cliente de escritorio (C# / .NET / WinUI 3).
 ```
 

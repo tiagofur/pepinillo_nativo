@@ -1,7 +1,8 @@
-# Pepinillo Web — `pepinillo.app`
+# Pepinillo Web — `app.pepinillo.app`
 
-App web completa (PWA) + landing + guías para el dominio **pepinillo.app**.
-Epic #809 · Reconstrucción total a partir de W1.
+App web completa (PWA) para el dominio **`app.pepinillo.app`** (split PR #869,
+epic #809 cerrado; landing y guías viven en `landing/` para
+**`pepinillo.app`**).
 
 - SvelteKit 2 + Svelte 5 (runes) + TypeScript strict
 - `adapter-static` (landing/guías prerender + SPA fallback para la app)
@@ -14,12 +15,12 @@ Epic #809 · Reconstrucción total a partir de W1.
 pnpm install
 pnpm dev        # http://localhost:5173
 pnpm test       # suite unit (núcleo domain + gates + sync)
-pnpm build      # build estático en build/
+pnpm build      # build estático en build/ (fallback SPA: app.html)
 pnpm check      # svelte-check
 ```
 
 Env (opcional, para W5 auth/sync): copiar `env.example` → `.env` y apuntar
-`PUBLIC_API_BASE_URL` al API Go (prod: `https://api.ppn.creapolis.dev`).
+`PUBLIC_API_BASE_URL` al API Go (`https://api.ppn.creapolis.dev` o `https://api.pepinillo.app`).
 
 ## Estructura
 
@@ -29,7 +30,7 @@ src/lib/domain/     → lógica pura (motor de foco, gates, inteligencia) — te
 src/lib/data/       → IndexedDB (idb.ts), apiClient, sync LWW
 src/lib/i18n/       → catálogos es/en/pt + wrapper reactivo
 src/lib/stores/     → AppStore (runes): prefs, sesión, ticker, título
-src/routes/         → / landing · (app)/focus|plan|dashboard|account
+src/routes/         → / stub → /focus · (app)/focus|plan|dashboard|account · /upgrade · /guides redirect
 static/             → manifest, sw.js (offline shell), iconos, robots
 ```
 
