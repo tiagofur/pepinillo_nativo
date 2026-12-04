@@ -26,5 +26,5 @@
 -keep class androidx.wear.protolayout.** { *; }
 -dontwarn androidx.wear.protolayout.**
 
-# ── Disable Ad ID (Firebase/Google Play Services) ──
+# ── Disable Ad ID (Google Play Services) ──
 -dontwarn com.google.android.gms.ads.identifier.**
