@@ -10,10 +10,12 @@ macOS: [`docs/macos-design-contract.md`](docs/macos-design-contract.md).
 
 - `Pepinillo.xcodeproj` **se genera** con `xcodegen generate` (está en
   `.gitignore`). Nunca editar el `.xcodeproj` a mano ni commitearlo.
-- **8 targets**: `Pepinillo` (iOS 17+), `PepinilloMac` (macOS 15+),
-  `PepinilloWidgetExtension`, `PepinilloWidgetMacExtension`, `PepinilloWatch`
-  (watchOS 10+), `PepinilloWatchWidgetExtension`, `PepinilloControlCenter`
-  (iOS 18+), `PepinilloTests`.
+- **11 targets** (`MARKETING_VERSION: "1.3.0"`,
+  `CURRENT_PROJECT_VERSION: "16"`): `Pepinillo` (iOS 17+), `PepinilloMac`
+  (macOS 15+), `PepinilloWidgetExtension`, `PepinilloShareExtension`,
+  `PepinilloWidgetMacExtension`, `PepinilloWatch` (watchOS 10+),
+  `PepinilloWatchWidgetExtension`, `PepinilloControlCenter` (iOS 18+),
+  `PepinilloTests`, `PepinilloUITests`, `PepinilloWatchUITests`.
 - **6 schemes**: `Pepinillo Dev/Staging/Production` (test target `PepinilloTests`)
   y `PepinilloMac Dev/Staging/Production` (sin test target; la lógica Mac se
   prueba en el simulador iOS).
@@ -71,7 +73,7 @@ xcodebuild -scheme "Pepinillo Dev" -destination 'platform=iOS Simulator,name=iPh
 xcodebuild -scheme "PepinilloMac Dev" -destination 'platform=macOS' build
 ```
 
-- Tests: Swift Testing (923 `@Test`, 95 suites). Suites que tocan
+- Tests: Swift Testing (1,098 `@Test`, 120 suites). Suites que tocan
   `AppGroupDefaults` usan `.serialized` + `AppGroupDefaultsSerialTrait`.
 - CI ejecuta subconjuntos `-only-testing:` (fast/full); local puedes correr la
   suite completa. Cuarentena conocida:

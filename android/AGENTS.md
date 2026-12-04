@@ -9,19 +9,18 @@ Mapa rápido para agentes que tocan `android/**`. Arquitectura completa:
 
 - Módulos: `:app` (phone/tablet/foldable — `applicationId
   dev.creapolis.pepinillo`, `compileSdk 37`, `minSdk 29`, `targetSdk 36`,
-  `versionName 3.1.0`, `versionCode 31`) y `:wear` (Wear OS — `minSdk 26`,
-  `targetSdk 36`, `versionCode 10031`).
+  `versionName 3.2.0`, `versionCode 32`) y `:wear` (Wear OS — `minSdk 26`,
+  `targetSdk 36`, `versionCode 10032`, `versionName 3.2.0`).
 - Catálogo de versiones: `gradle/libs.versions.toml` (AGP, Kotlin, Compose BOM,
   Hilt, Room, Ktor, RevenueCat, Wear Compose/Tiles, Glance, WorkManager,
   Play Review). Gradle 9.6.1, toolchain JVM 21, target JVM 17.
-- `android/app/google-services.json` es un **dummy trackeado** (`project_id` falso):
-  nunca lo sobrescribas con credenciales reales ni commitees una versión real.
-  `local.properties` y la firma de release (`key.properties` + `pepinillo.jks`) son
-  locales y los ignora `android/.gitignore` (#1064); los plugins Firebase se
-  aplican condicionalmente.
-- Room: version 15, `exportSchema = true` (schemas en `app/schemas/`),
-  migraciones `MIGRATION_1_2..MIGRATION_14_15` — toda nueva migración añade
-  schema JSON exportado.
+- Firebase no se usa en Android (sin `google-services.json` ni plugins/SDKs de
+  Firebase). `local.properties` y la firma de release (`key.properties` +
+  `pepinillo.jks`) son locales y los ignora `android/.gitignore` (#1064).
+- Room: version 16, `exportSchema = true` (schemas en `app/schemas/`),
+  migraciones `MIGRATION_1_2..MIGRATION_15_16` (incluye auto-reparación `15→16`
+  para `users.birthDate` #1082) — toda nueva migración añade schema JSON
+  exportado.
 
 ## Arquitectura `:app`
 
@@ -31,21 +30,28 @@ Paquete base `dev.creapolis.pepinillo`:
   `billing/` (`SubscriptionManager`, `SubscriptionMapper` con gracia 3 días,
   `SubscriptionState`, `FeatureGate` con `FREE_TASK_LIMIT=3`),
   `identity/`, `network/` (Ktor+OkHttp, refresh automático), `result/`.
-- `data/`: Room (7 entidades: Task, FocusSession, DailyStats, Subtask,
+- `data/`: Room v16 (7 entidades: Task, FocusSession, DailyStats, Subtask,
   ProductivityReport, User, PreferenceSync), DataStore, `sync/` (`SyncEngine`
   serializado con `SyncLock`, `SettingsSyncEngine` (17 claves),
   `InitialSyncManager` download-then-swap, `SyncWebSocketClient`
   (`Sec-WebSocket-Protocol: bearer, <jwt>`), `SyncWorker` 15 min).
 - `domain/`: `timer/FocusEngine` (4 Hz, estados `Idle/Running/Paused/
   WaitingForNext`), `report/` (remote → on-device stub → template),
-  `soundscape/` (8 paisajes), `streak/`, `tasks/`.
+  `soundscape/` (8 paisajes), `streak/`, `tasks/` (incl. `NaturalDateParser`,
+  motor de huecos de calendario).
 - `feature/`: shell `Focus / Plan / Dashboard / More`
   (`NavigationSuiteScaffold`, `ListDetailPaneScaffold` adaptativo en Tasks y
-  Dashboard), `FocusMode` = `Pomodoro`/`Flow`/`Blocks`/`Chrono`, paywall,
-  auth (merge vs wipe), onboarding, `InAppReviewManager` (3 sesiones).
+  Dashboard), `FocusMode` = `Pomodoro`/`Flow`/`Blocks`/`Chrono`, drag-to-reorder
+  en Plan, `FocusGapsCard` (`READ_CALENDAR` + divulgación prominente previa,
+  Pepinillo+), paywall, auth (merge vs wipe), onboarding, `InAppReviewManager`
+  (3 sesiones).
+- `platform/` + `appfunctions/`: deep links `pepinillo://*`, Share
+  `QuickCaptureActivity` (`ACTION_SEND` text/plain), Gemini AppFunctions
+  (`createTask`, `startFocus`, `pauseFocus`, `skipPhase` para Android 16+).
 - `widget/`: Glance (FocusTimer, Tasks, DailyStats) + `FocusTimerRecovery`.
 - `service/`: `FocusTimerService` (FGS `specialUse` + recovery prefs),
-  recordatorios diarios, BootCompletedReceiver.
+  `FocusTileService` (Quick Settings tile), recordatorios diarios,
+  BootCompletedReceiver.
 - PiP automático en `onUserLeaveHint` con timer `Running`.
 
 ## Arquitectura `:wear` (Wear OS)

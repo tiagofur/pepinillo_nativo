@@ -7,14 +7,6 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.serialization)
-    id("com.google.gms.google-services") apply false
-    id("com.google.firebase.crashlytics") apply false
-}
-
-val hasGoogleServices = file("google-services.json").exists()
-if (hasGoogleServices) {
-    pluginManager.apply("com.google.gms.google-services")
-    pluginManager.apply("com.google.firebase.crashlytics")
 }
 
 val localProperties = Properties().apply {
@@ -153,12 +145,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.compose.material.icons.extended)
-
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.crashlytics)
-    implementation(libs.firebase.messaging)
 
     // Room
     implementation(libs.androidx.room.runtime)

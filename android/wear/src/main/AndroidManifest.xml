@@ -24,14 +24,6 @@
             android:name="com.google.android.gms.wearable.capability"
             android:resource="@xml/wear" />
 
-        <meta-data
-            android:name="google_analytics_adid_collection_enabled"
-            android:value="false" />
-
-        <meta-data
-            android:name="google_analytics_default_allow_ad_personalization_signals"
-            android:value="false" />
-
         <activity
             android:name=".presentation.MainActivity"
             android:theme="@style/Theme.App.Starting"
