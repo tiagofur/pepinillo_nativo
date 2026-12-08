@@ -15,6 +15,7 @@ import dev.creapolis.pepinillo.domain.timer.TimerStatus
 import dev.creapolis.pepinillo.util.InAppReviewManager
 import dev.creapolis.pepinillo.domain.soundscape.Soundscape
 import dev.creapolis.pepinillo.domain.soundscape.SoundscapeManager
+import dev.creapolis.pepinillo.domain.soundscape.SoundscapeSelection
 import dev.creapolis.pepinillo.platform.feedback.FeedbackManager
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
 import dev.creapolis.pepinillo.widget.WidgetTaskStateManager
@@ -122,6 +123,7 @@ class FocusViewModelTest {
     private lateinit var featureGate: FeatureGate
     private lateinit var soundscapeManager: SoundscapeManager
     private lateinit var inAppReviewManager: InAppReviewManager
+    private lateinit var soundscapeSelection: SoundscapeSelection
 
     private val prefsFlow = MutableStateFlow(UserPreferences())
 
@@ -186,6 +188,7 @@ class FocusViewModelTest {
 
         // Soundscape manager
         soundscapeManager = mockk(relaxed = true)
+        soundscapeSelection = SoundscapeSelection()
 
         // Subscription / FeatureGate -- default: FREE
         subscriptionStateFlow = MutableStateFlow(SubscriptionState(tier = SubscriptionTier.FREE))
@@ -215,6 +218,7 @@ class FocusViewModelTest {
             soundscapeManager = soundscapeManager,
             feedbackManager = feedbackManager,
             inAppReviewManager = inAppReviewManager,
+            soundscapeSelection = soundscapeSelection,
         )
 
     }
@@ -350,6 +354,7 @@ class FocusViewModelTest {
             soundscapeManager = soundscapeManager,
             feedbackManager = feedbackManager,
             inAppReviewManager = inAppReviewManager,
+            soundscapeSelection = soundscapeSelection,
         )
         backgroundScope.launch { localViewModel.uiState.collect {} }
         
@@ -697,6 +702,39 @@ class FocusViewModelTest {
         verify(exactly = 1) { soundscapeManager.play(Soundscape.OCEAN, any()) }
     }
 
+    /**
+     * Two FocusViewModels can be alive at once (nav destination + the activity-scoped one behind
+     * PiP). Both run the "play the selected soundscape while Running" collector, so the selection
+     * must be shared: a stale copy re-started the first soundscape on every tick, and switching to
+     * another sound or "None" seemed to do nothing.
+     */
+    @Test
+    fun `every FocusViewModel instance plays the latest soundscape choice`() = runTest {
+        val otherViewModel = FocusViewModel(
+            context = context,
+            focusEngine = engine,
+            sessionRepository = sessionRepository,
+            taskRepository = taskRepository,
+            prefsRepo = prefsRepo,
+            featureGate = featureGate,
+            soundscapeManager = soundscapeManager,
+            feedbackManager = feedbackManager,
+            inAppReviewManager = inAppReviewManager,
+            soundscapeSelection = soundscapeSelection,
+        )
+        every { soundscapeManager.currentSoundscape } returns null
+
+        otherViewModel.selectSoundscape(Soundscape.LOFI)
+        viewModel.selectSoundscape(Soundscape.RAIN)
+
+        engine.setStatusForTesting(TimerStatus.Running)
+        runCurrent()
+
+        verify(exactly = 0) { soundscapeManager.play(Soundscape.LOFI, any()) }
+        verify(atLeast = 1) { soundscapeManager.play(Soundscape.RAIN, any()) }
+        otherViewModel.viewModelScope.cancel()
+    }
+
     // ───────────── Super-review F1: a11y timer minute granularity ─────────────
 
     @Test
@@ -749,6 +787,7 @@ class FocusViewModelTest {
             soundscapeManager = soundscapeManager,
             feedbackManager = feedbackManager,
             inAppReviewManager = inAppReviewManager,
+            soundscapeSelection = soundscapeSelection,
         )
 
         // No collection yet: the very first values must already reflect the
