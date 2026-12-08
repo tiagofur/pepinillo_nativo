@@ -4,6 +4,13 @@
 // AVAudioEngine-based ambient audio manager.
 // Loops a single ambient track with smooth fade in/out transitions.
 // Runs on a dedicated actor to avoid data races.
+//
+// Actor methods suspend while they fade, so calls interleave (actor
+// reentrancy). Every command bumps `generation`; a fade or a deferred stop
+// that wakes up under a newer generation gives way, so the latest command
+// always wins — a stop() that is still fading out can no longer kill the
+// soundscape a later play() just started, and a play() fade-in can no longer
+// fight a later fade-out.
 
 import Foundation
 import AVFoundation
@@ -19,6 +26,8 @@ actor SoundscapeManager {
 
     nonisolated(unsafe) private(set) var currentSoundscape: Soundscape? = nil
     private var currentVolume: Float = 0.5
+    /// Bumped by every command; see the file header.
+    private var generation: UInt64 = 0
 
     private init() {}
 
@@ -29,9 +38,16 @@ actor SoundscapeManager {
             await stop()
             return
         }
+        generation &+= 1
+        let token = generation
         guard soundscape != currentSoundscape else {
-            // Already playing this soundscape — just update volume
-            await setVolume(volume)
+            // Already playing this soundscape (maybe mid fade-out) — ramp
+            // back to the requested level.
+            currentVolume = volume
+            if let engine = audioEngine {
+                await fadeVolume(from: engine.mainMixerNode.outputVolume, to: volume,
+                                 duration: 0.3, engine: engine, token: token)
+            }
             return
         }
 
@@ -68,33 +84,45 @@ actor SoundscapeManager {
             self.currentVolume = volume
 
             // Fade in
-            await fadeVolume(from: 0, to: volume, duration: 1.5, engine: engine)
+            await fadeVolume(from: 0, to: volume, duration: 1.5, engine: engine, token: token)
         } catch {
             stopEngine()
         }
     }
 
     func stop() async {
-        await fadeOut()
+        generation &+= 1
+        let token = generation
+        if let engine = audioEngine {
+            await fadeVolume(from: engine.mainMixerNode.outputVolume, to: 0,
+                             duration: 1.2, engine: engine, token: token)
+        }
+        // A newer command arrived while fading — it owns the engine now.
+        guard token == generation else { return }
         stopEngine()
-        currentSoundscape = nil
     }
 
     func setVolume(_ volume: Float) async {
         currentVolume = volume
+        // Not a new command: a volume ramp must not cancel a pending stop.
+        let token = generation
         if let engine = audioEngine {
             await fadeVolume(
                 from: engine.mainMixerNode.outputVolume,
                 to: volume,
                 duration: 0.3,
-                engine: engine
+                engine: engine,
+                token: token
             )
         }
     }
 
     func fadeOut() async {
+        generation &+= 1
+        let token = generation
         guard let engine = audioEngine else { return }
-        await fadeVolume(from: engine.mainMixerNode.outputVolume, to: 0, duration: 1.2, engine: engine)
+        await fadeVolume(from: engine.mainMixerNode.outputVolume, to: 0,
+                         duration: 1.2, engine: engine, token: token)
     }
 
     // MARK: - Private Helpers
@@ -139,11 +167,13 @@ actor SoundscapeManager {
     private func fadeVolume(from start: Float,
                              to end: Float,
                              duration: TimeInterval,
-                             engine: AVAudioEngine) async {
+                             engine: AVAudioEngine,
+                             token: UInt64) async {
         let steps = 30
         let stepDuration = duration / Double(steps)
         for i in 0...steps {
-            guard !Task.isCancelled else { break }
+            // A newer command (or a cancelled caller) takes over the mixer.
+            guard !Task.isCancelled, token == generation, engine === audioEngine else { break }
             let t = Float(i) / Float(steps)
             let volume = start + (end - start) * t
             engine.mainMixerNode.outputVolume = max(0, min(1, volume))

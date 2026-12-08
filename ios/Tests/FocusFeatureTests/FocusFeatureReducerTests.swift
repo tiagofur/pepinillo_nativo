@@ -487,15 +487,75 @@ struct FocusFeatureReducerTests {
 
     @Test func soundscapeSelectedWhileIdleIsRememberedWithoutPlaying() async {
         let played = LockIsolated<[Soundscape]>([])
+        let stops = LockIsolated(0)
         let store = TestStore(initialState: FocusFeature.State()) {
+            FocusFeature()
+        } withDependencies: {
+            $0.soundscapeClient.play = { soundscape, _ in played.withValue { $0.append(soundscape) } }
+            $0.soundscapeClient.stop = { stops.withValue { $0 += 1 } }
+        }
+
+        await store.send(.soundscapeSelected(.forest)) { $0.selectedSoundscape = .forest }
+        await store.finish()
+
+        #expect(played.value.isEmpty)
+        // Silences a picker preview that may still be looping (the "first
+        // sound keeps playing" bug).
+        #expect(stops.value == 1)
+    }
+
+    @Test func soundscapeSwitchDuringASessionPlaysTheNewChoice() async {
+        let played = LockIsolated<[Soundscape]>([])
+        let stops = LockIsolated(0)
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.selectedSoundscape = .rain
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.soundscapeClient.play = { soundscape, _ in played.withValue { $0.append(soundscape) } }
+            $0.soundscapeClient.stop = { stops.withValue { $0 += 1 } }
+        }
+
+        await store.send(.soundscapeSelected(.forest)) { $0.selectedSoundscape = .forest }
+        await store.send(.soundscapeSelected(.none)) { $0.selectedSoundscape = .none }
+        await store.finish()
+
+        #expect(played.value == [.forest])
+        #expect(stops.value == 1)
+    }
+
+    @Test func soundscapePreviewEndedRestoresTheSessionSoundscape() async {
+        let played = LockIsolated<[Soundscape]>([])
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.selectedSoundscape = .rain
+
+        let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
             $0.soundscapeClient.play = { soundscape, _ in played.withValue { $0.append(soundscape) } }
         }
 
-        await store.send(.soundscapeSelected(.forest)) { $0.selectedSoundscape = .forest }
+        await store.send(.soundscapePreviewEnded)
+        await store.finish()
 
-        #expect(played.value.isEmpty)
+        #expect(played.value == [.rain])
+    }
+
+    @Test func soundscapePreviewEndedWhileIdleStopsTheAudio() async {
+        let stops = LockIsolated(0)
+        let store = TestStore(initialState: FocusFeature.State()) {
+            FocusFeature()
+        } withDependencies: {
+            $0.soundscapeClient.stop = { stops.withValue { $0 += 1 } }
+        }
+
+        await store.send(.soundscapePreviewEnded)
+        await store.finish()
+
+        #expect(stops.value == 1)
     }
 
     // MARK: - Custom Duration

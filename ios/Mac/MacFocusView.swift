@@ -376,7 +376,8 @@ struct MacFocusView: View {
                 isProUser: store.isProUser,
                 onSelect: { store.send(.soundscapeSelected($0)) },
                 onVolumeChange: { store.send(.soundscapeVolumeChanged($0)) },
-                onNeedsPro: { store.send(.paywallTapped) }
+                onNeedsPro: { store.send(.paywallTapped) },
+                onPreviewEnded: { store.send(.soundscapePreviewEnded) }
             )
         }
     }

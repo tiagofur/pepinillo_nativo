@@ -132,6 +132,11 @@ struct FocusFeature {
         case soundscapePickerTapped
         case soundscapePickerDismissed
         case soundscapeSelected(Soundscape)
+        /// The picker played a preview and is done with it (preview ended,
+        /// stopped or the picker closed): bring the audio back in line with
+        /// the session — the selected soundscape while running, silence
+        /// otherwise.
+        case soundscapePreviewEnded
         case soundscapeVolumeChanged(Float)
 
         // Engine events (dispatched from the observation effect)
@@ -1331,13 +1336,10 @@ struct FocusFeature {
             case .soundscapeSelected(let soundscape):
                 state.selectedSoundscape = soundscape
                 state.showSoundscapePicker = false
-                if state.isRunning {
-                    let volume = state.soundscapeVolume
-                    return .run { [soundscapeClient] _ in
-                        await soundscapeClient.play(soundscape, volume)
-                    }
-                }
-                return .none
+                return syncSoundscapeAudio(state)
+
+            case .soundscapePreviewEnded:
+                return syncSoundscapeAudio(state)
 
             case .soundscapeVolumeChanged(let volume):
                 state.soundscapeVolume = max(0, min(1, volume))
@@ -1479,6 +1481,23 @@ struct FocusFeature {
     }
 
     // MARK: - Helpers
+
+    /// Makes the speakers match the selection: the selected soundscape while a
+    /// session runs, silence otherwise. Stopping while idle matters — a picker
+    /// preview may still be looping, and without it that first soundscape
+    /// kept playing no matter what was picked next (or "None").
+    private func syncSoundscapeAudio(_ state: State) -> Effect<Action> {
+        if state.isRunning && state.selectedSoundscape != .none {
+            let soundscape = state.selectedSoundscape
+            let volume = state.soundscapeVolume
+            return .run { [soundscapeClient] _ in
+                await soundscapeClient.play(soundscape, volume)
+            }
+        }
+        return .run { [soundscapeClient] _ in
+            await soundscapeClient.stop()
+        }
+    }
 
     private func updateIdleDisplay(_ state: inout State) {
         let strategy = state.selectedMode.strategy
