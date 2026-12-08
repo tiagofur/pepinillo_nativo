@@ -14,10 +14,14 @@ struct SoundscapePickerView: View {
     let isProUser: Bool
     let onSelect: (Soundscape) -> Void
     let onNeedsPro: () -> Void
+    /// A preview finished, was stopped, or the sheet closed after one: the
+    /// reducer puts the audio back in line with the session (it owns
+    /// playback; the picker never stops the engine itself).
+    let onPreviewEnded: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var previewingSoundscape: Soundscape?
     @State private var previewTask: Task<Void, Never>?
-    @State private var soundscapeWasSelected = false
+    @State private var didPreview = false
 
     // Group soundscapes
     private let free: [Soundscape] = [.none, .rain, .forest, .cafe, .whiteNoise]
@@ -35,7 +39,6 @@ struct SoundscapePickerView: View {
                             isLocked: false,
                             onTap: {
                                 HapticManager.selection()
-                                soundscapeWasSelected = true
                                 onSelect(soundscape)
                                 dismiss()
                             },
@@ -55,7 +58,6 @@ struct SoundscapePickerView: View {
                             isLocked: !isProUser,
                             onTap: {
                                 HapticManager.selection()
-                                soundscapeWasSelected = true
                                 if isProUser {
                                     onSelect(soundscape)
                                     dismiss()
@@ -94,13 +96,13 @@ struct SoundscapePickerView: View {
                 previewTask?.cancel()
                 previewTask = nil
                 previewingSoundscape = nil
-                if !soundscapeWasSelected {
-                    // Dismissed without selecting — stop preview audio
-                    Task { await SoundscapeManager.shared.stop() }
+                // A preview may still be looping. Before, picking a soundscape
+                // while idle left it playing forever, so every later choice
+                // (or "None") seemed ignored. The reducer reconciles instead.
+                if didPreview {
+                    didPreview = false
+                    onPreviewEnded()
                 }
-                // When soundscapeWasSelected, TCA's .soundscapeSelected effect will
-                // call soundscapeClient.play() if the session is running, which stops
-                // the preview internally. If not running, we leave audio silent until Start.
             }
         }
     }
@@ -110,17 +112,17 @@ struct SoundscapePickerView: View {
         if previewingSoundscape == soundscape {
             stopPreview()
         } else {
+            previewTask?.cancel()
             previewingSoundscape = soundscape
+            didPreview = true
             previewTask = Task {
                 await SoundscapeManager.shared.play(soundscape, volume: 0.5)
                 try? await Task.sleep(for: .seconds(3))
-                // Guard against cancellation to avoid fading out a soundscape
-                // that was already started by the session after task cancellation.
+                // Cancelled = a newer preview, a stop or the sheet closing
+                // took over; it handles the audio.
                 guard !Task.isCancelled else { return }
-                if previewingSoundscape == soundscape {
-                    await SoundscapeManager.shared.fadeOut()
-                    await MainActor.run { previewingSoundscape = nil }
-                }
+                previewingSoundscape = nil
+                onPreviewEnded()
             }
         }
     }
@@ -129,7 +131,7 @@ struct SoundscapePickerView: View {
         previewTask?.cancel()
         previewTask = nil
         previewingSoundscape = nil
-        Task { await SoundscapeManager.shared.stop() }
+        onPreviewEnded()
     }
 }
 
@@ -208,10 +210,13 @@ struct MacSoundscapePopover: View {
     let onSelect: (Soundscape) -> Void
     let onVolumeChange: (Float) -> Void
     let onNeedsPro: () -> Void
+    /// Same contract as the iOS sheet: the reducer reconciles the audio.
+    let onPreviewEnded: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var previewingSoundscape: Soundscape?
     @State private var previewTask: Task<Void, Never>?
+    @State private var didPreview = false
 
     private let free: [Soundscape] = [.none, .rain, .forest, .cafe, .whiteNoise]
     private let pro: [Soundscape] = [.ocean, .fireplace, .binaural, .lofi]
@@ -275,9 +280,10 @@ struct MacSoundscapePopover: View {
         .onDisappear {
             previewTask?.cancel()
             previewTask = nil
-            if previewingSoundscape != nil {
-                previewingSoundscape = nil
-                Task { await SoundscapeManager.shared.stop() }
+            previewingSoundscape = nil
+            if didPreview {
+                didPreview = false
+                onPreviewEnded()
             }
         }
     }
@@ -293,7 +299,12 @@ struct MacSoundscapePopover: View {
                     onNeedsPro()
                     dismiss()
                 } else {
-                    stopPreview()
+                    // Only drop the preview UI: the selection effect decides
+                    // what plays. A direct stop() here raced the reducer's
+                    // play() and could silence the new choice.
+                    previewTask?.cancel()
+                    previewTask = nil
+                    previewingSoundscape = nil
                     onSelect(soundscape)
                 }
             },
@@ -308,13 +319,14 @@ struct MacSoundscapePopover: View {
         }
         previewTask?.cancel()
         previewingSoundscape = soundscape
+        didPreview = true
         let level = volume
         previewTask = Task {
             await SoundscapeManager.shared.play(soundscape, volume: level)
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
-            await SoundscapeManager.shared.fadeOut()
             previewingSoundscape = nil
+            onPreviewEnded()
         }
     }
 
@@ -323,7 +335,7 @@ struct MacSoundscapePopover: View {
         previewTask?.cancel()
         previewTask = nil
         previewingSoundscape = nil
-        Task { await SoundscapeManager.shared.stop() }
+        onPreviewEnded()
     }
 }
 
@@ -352,6 +364,7 @@ private struct NonExclusiveGestureContainer: NSViewRepresentable {
         currentSoundscape: .rain,
         isProUser: false,
         onSelect: { _ in },
-        onNeedsPro: {}
+        onNeedsPro: {},
+        onPreviewEnded: {}
     )
 }

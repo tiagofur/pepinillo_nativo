@@ -21,6 +21,7 @@ import dev.creapolis.pepinillo.domain.streak.StreakRecordCelebration
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.domain.soundscape.Soundscape
 import dev.creapolis.pepinillo.domain.soundscape.SoundscapeManager
+import dev.creapolis.pepinillo.domain.soundscape.SoundscapeSelection
 import dev.creapolis.pepinillo.platform.feedback.FeedbackManager
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.domain.timer.FocusPhase
@@ -138,6 +139,7 @@ class FocusViewModel @Inject constructor(
     private val soundscapeManager: SoundscapeManager,
     private val feedbackManager: FeedbackManager,
     private val inAppReviewManager: InAppReviewManager,
+    private val soundscapeSelection: SoundscapeSelection,
 ) : ViewModel() {
 
     /** #1066 S3: the halfway banner stays visible at least this long. */
@@ -185,8 +187,9 @@ class FocusViewModel @Inject constructor(
     // streak day / session count / personal best; one at a time).
     private val _milestoneCelebration = MutableStateFlow<Milestone?>(null)
     val milestoneCelebration: StateFlow<Milestone?> = _milestoneCelebration.asStateFlow()
-    private val _selectedSoundscape = MutableStateFlow<Soundscape?>(null)
-    private val _soundscapeVolume = MutableStateFlow(0.5f)
+    // Shared across FocusViewModel instances (nav destination + PiP) — see SoundscapeSelection.
+    private val _selectedSoundscape = soundscapeSelection.selected
+    private val _soundscapeVolume = soundscapeSelection.volume
     private val _showSoundscapePicker = MutableStateFlow(false)
     private val _showBatteryWarningDialog = MutableStateFlow(false)
     private var _lastCompletedSessionId: String? = null
@@ -298,7 +301,12 @@ class FocusViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            if (soundscapeSelection.restoredFromPreferences) return@launch
             val prefs = prefsRepo.preferences.first()
+            // Re-check after suspending: another instance may have restored (or the user
+            // picked) meanwhile — never overwrite a newer choice with the persisted one.
+            if (soundscapeSelection.restoredFromPreferences) return@launch
+            soundscapeSelection.restoredFromPreferences = true
             val restoredSoundscape = prefs.selectedSoundscape?.let { name ->
                 Soundscape.entries.find { it.name == name }
             }
@@ -807,6 +815,7 @@ class FocusViewModel @Inject constructor(
     }
 
     fun selectSoundscape(soundscape: Soundscape?) {
+        soundscapeSelection.restoredFromPreferences = true
         _selectedSoundscape.value = soundscape
         _showSoundscapePicker.value = false
 
@@ -827,6 +836,7 @@ class FocusViewModel @Inject constructor(
 
     fun setSoundscapeVolume(volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
+        soundscapeSelection.restoredFromPreferences = true
         _soundscapeVolume.value = clamped
         viewModelScope.launch {
             prefsRepo.updateSoundscapeVolume(clamped)

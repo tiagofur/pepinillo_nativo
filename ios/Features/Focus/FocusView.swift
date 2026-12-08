@@ -109,7 +109,8 @@ struct FocusView: View {
                 currentSoundscape: store.selectedSoundscape,
                 isProUser: store.isProUser,
                 onSelect: { store.send(.soundscapeSelected($0)) },
-                onNeedsPro: { store.send(.paywallTapped) }
+                onNeedsPro: { store.send(.paywallTapped) },
+                onPreviewEnded: { store.send(.soundscapePreviewEnded) }
             )
             .presentationDetents([.medium])
             .focusMacSheetFrame(width: 440, height: 560)

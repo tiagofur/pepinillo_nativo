@@ -67,9 +67,15 @@ class SoundscapePickerViewModel @Inject constructor(
     }
 
     fun stopPreview() {
+        val previewing = _uiState.value.previewingSoundscape
         previewJob?.cancel()
         previewJob = null
-        soundscapeManager.stop()
+        // Only silence audio this picker started. The sheet calls this on dispose,
+        // right after a selection may have started the session soundscape — an
+        // unconditional stop() cut the new choice off.
+        if (previewing != null && soundscapeManager.currentSoundscape == previewing) {
+            soundscapeManager.stop()
+        }
         _uiState.value = _uiState.value.copy(previewingSoundscape = null)
     }
 
