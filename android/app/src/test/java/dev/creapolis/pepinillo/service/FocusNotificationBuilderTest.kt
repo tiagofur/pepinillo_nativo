@@ -7,6 +7,7 @@ import dev.creapolis.pepinillo.domain.timer.displayTime
 import dev.creapolis.pepinillo.feature.focus.FocusMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -127,6 +128,88 @@ class FocusNotificationBuilderTest {
         assertFalse(spec.showWhenInHeader)
         assertEquals("Session paused · Write tests", spec.subtitle)
         assertTrue(spec.showProgress)
+    }
+
+    @Test
+    fun `live update spec counts down on the wall clock and leaves the chip to the chronometer`() {
+        val total = 25 * 60 * 1000L
+        val elapsed = 10 * 60 * 1000L
+        val state = FocusTimerState(
+            mode = FocusMode.Pomodoro,
+            phase = FocusPhase.Work,
+            status = TimerStatus.Running,
+            elapsedMillis = elapsed,
+            totalMillis = total,
+        )
+        val nowWall = 1_800_000_000_000L
+
+        val spec = FocusNotificationBuilder.buildSpec(
+            state = state,
+            modeLabel = "Pomodoro",
+            phaseLabel = "Focus 1/4",
+            statusLabel = "Session in progress",
+            taskTitle = null,
+            nowElapsedRealtime = 500_000L,
+            nowWallClock = nowWall,
+        )
+
+        assertEquals(nowWall + (total - elapsed), spec.chronometerWhenWallClock)
+        assertTrue(spec.isCountDown)
+        assertNull("Running chip must show the live chronometer, not static text", spec.shortCriticalText)
+    }
+
+    @Test
+    fun `live update spec counts up from the session start in stopwatch modes`() {
+        val elapsed = 7 * 60 * 1000L
+        val state = FocusTimerState(
+            mode = FocusMode.Chrono,
+            phase = FocusPhase.Work,
+            status = TimerStatus.Running,
+            elapsedMillis = elapsed,
+            totalMillis = 0L,
+        )
+        val nowWall = 1_800_000_000_000L
+
+        val spec = FocusNotificationBuilder.buildSpec(
+            state = state,
+            modeLabel = "Chrono",
+            phaseLabel = "Focus",
+            statusLabel = "Session in progress",
+            taskTitle = null,
+            nowWallClock = nowWall,
+        )
+
+        assertEquals(nowWall - elapsed, spec.chronometerWhenWallClock)
+        assertFalse(spec.isCountDown)
+        assertNull(spec.shortCriticalText)
+    }
+
+    @Test
+    fun `live update spec shows the frozen time in the chip while paused`() {
+        val total = 25 * 60 * 1000L
+        val remaining = 14 * 60 * 1000L + 10 * 1000L
+        val state = FocusTimerState(
+            mode = FocusMode.Pomodoro,
+            phase = FocusPhase.Work,
+            status = TimerStatus.Paused,
+            elapsedMillis = total - remaining,
+            totalMillis = total,
+        )
+
+        val spec = FocusNotificationBuilder.buildSpec(
+            state = state,
+            modeLabel = "Pomodoro",
+            phaseLabel = "Focus 1/4",
+            statusLabel = "Session paused",
+            taskTitle = null,
+        )
+
+        assertEquals("14:10", spec.shortCriticalText)
+    }
+
+    @Test
+    fun `promotion extra key matches the platform EXTRA_REQUEST_PROMOTED_ONGOING value`() {
+        assertEquals("android.requestPromotedOngoing", FocusNotificationBuilder.EXTRA_REQUEST_PROMOTED_ONGOING)
     }
 
     @Test

@@ -2,6 +2,7 @@ package dev.creapolis.pepinillo.feature.settings
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -21,6 +22,8 @@ data class AppSetupUiState(
     val batteryOptimizationExcluded: Boolean = false,
     val exactAlarmsAllowed: Boolean = true,
     val showExactAlarmsRow: Boolean = false,
+    val liveUpdatesAllowed: Boolean = true,
+    val showLiveUpdatesRow: Boolean = false,
     val autoStartAcknowledged: Boolean = false,
     val showAutoStartRow: Boolean = false,
     val manufacturerName: String = "",
@@ -59,6 +62,12 @@ class AppSetupViewModel @Inject constructor(
             am.canScheduleExactAlarms()
         } else true
 
+        // Android 16+ Live Updates (status-bar chip for the running focus timer).
+        val showLiveUpdates = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
+        val liveUpdatesAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+        } else true
+
         val showAutoStart = ManufacturerUtils.hasKnownAutoStartSettings()
         val autoStartAcknowledged = prefs.getBoolean("autostart_acknowledged", false)
         val manufacturerName = ManufacturerUtils.getManufacturerDisplayName()
@@ -78,6 +87,11 @@ class AppSetupViewModel @Inject constructor(
             if (exactAlarmsAllowed) granted++
         }
 
+        if (showLiveUpdates) {
+            total++
+            if (liveUpdatesAllowed) granted++
+        }
+
         if (showAutoStart) {
             total++
             if (autoStartAcknowledged) granted++
@@ -88,6 +102,8 @@ class AppSetupViewModel @Inject constructor(
             batteryOptimizationExcluded = batteryExcluded,
             exactAlarmsAllowed = exactAlarmsAllowed,
             showExactAlarmsRow = showExactAlarms,
+            liveUpdatesAllowed = liveUpdatesAllowed,
+            showLiveUpdatesRow = showLiveUpdates,
             autoStartAcknowledged = autoStartAcknowledged,
             showAutoStartRow = showAutoStart,
             manufacturerName = manufacturerName,

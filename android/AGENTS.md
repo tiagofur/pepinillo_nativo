@@ -49,7 +49,9 @@ Paquete base `dev.creapolis.pepinillo`:
   `QuickCaptureActivity` (`ACTION_SEND` text/plain), Gemini AppFunctions
   (`createTask`, `startFocus`, `pauseFocus`, `skipPhase` para Android 16+).
 - `widget/`: Glance (FocusTimer, Tasks, DailyStats) + `FocusTimerRecovery`.
-- `service/`: `FocusTimerService` (FGS `specialUse` + recovery prefs),
+- `service/`: `FocusTimerService` (FGS `specialUse` + recovery prefs;
+  notificación promovida a Live Update con `ProgressStyle` en API 36+,
+  `DecoratedCustomViewStyle` en API 29–35),
   `FocusTileService` (Quick Settings tile), recordatorios diarios,
   BootCompletedReceiver.
 - PiP automático en `onUserLeaveHint` con timer `Running`.
