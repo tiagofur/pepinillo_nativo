@@ -336,6 +336,8 @@
     <string name="setup_btn_disable_restriction">Desativar restrição</string>
     <string name="setup_alarms">Alarmes precisos</string>
     <string name="setup_alarms_sub">Garante que os lembretes diários cheguem no horário programado exato</string>
+    <string name="setup_live_updates">Atualizações ao vivo</string>
+    <string name="setup_live_updates_sub">Mostra o timer ativo como um chip na barra de status e na tela de bloqueio</string>
     <string name="setup_btn_allow">Permitir</string>
     <string name="setup_autostart">Início automático</string>
     <string name="setup_autostart_sub">Permitir que o Pepinillo execute em segundo plano em dispositivos %1$s</string>

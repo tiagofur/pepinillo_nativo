@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PhonelinkSetup
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -231,7 +232,20 @@ fun AppSetupScreen(
                 )
             }
 
-            // 4. Auto-start (manufacturer-specific)
+            // 4. Live Updates (API 36+): status-bar chip for the running focus timer
+            if (uiState.showLiveUpdatesRow) {
+                SettingsDivider()
+                PermissionItemRow(
+                    icon = Icons.Rounded.Timer,
+                    title = stringResource(R.string.setup_live_updates),
+                    description = stringResource(R.string.setup_live_updates_sub),
+                    isGranted = uiState.liveUpdatesAllowed,
+                    actionLabel = stringResource(R.string.setup_btn_enable),
+                    onAction = { openLiveUpdatesSettings(context) },
+                )
+            }
+
+            // 5. Auto-start (manufacturer-specific)
             if (uiState.showAutoStartRow) {
                 SettingsDivider()
                 PermissionItemRow(
@@ -391,6 +405,22 @@ private fun openAppNotificationSettings(context: Context) {
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, context.getString(R.string.toast_notification_settings_error), Toast.LENGTH_SHORT).show()
     }
+}
+
+private fun openLiveUpdatesSettings(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                },
+            )
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Not every device ships the promotion screen; fall back to app notifications.
+        }
+    }
+    openAppNotificationSettings(context)
 }
 
 private fun openFallbackBatterySettings(context: Context) {

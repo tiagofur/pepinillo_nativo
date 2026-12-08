@@ -688,6 +688,8 @@
     <string name="setup_btn_disable_restriction">Disable restriction</string>
     <string name="setup_alarms">Exact alarms</string>
     <string name="setup_alarms_sub">Ensures daily reminders arrive at the exact scheduled time</string>
+    <string name="setup_live_updates">Live Updates</string>
+    <string name="setup_live_updates_sub">Shows the running timer as a chip in the status bar and on the lock screen</string>
     <string name="setup_btn_allow">Allow</string>
     <string name="setup_autostart">Auto-start</string>
     <string name="setup_autostart_sub">Allow Pepinillo to run in the background on %1$s devices</string>
