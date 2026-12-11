@@ -344,14 +344,14 @@ struct PaywallProductsErrorCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "wifi.exclamationmark")
+            Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
                 .foregroundStyle(.secondary)
 
             VStack(spacing: 4) {
-                Text(String(localized: "Unable to load subscription plans"))
+                Text(String(localized: "Couldn't load purchase options"))
                     .font(.headline)
-                Text(String(localized: "Please check your internet connection and try again."))
+                Text(String(localized: "Try again in a moment. If it keeps happening, check your connection or restart the app."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
