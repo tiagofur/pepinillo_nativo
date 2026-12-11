@@ -137,6 +137,18 @@ targets:
           - CloudKit
         com.apple.developer.healthkit: true
         com.apple.developer.siri: true
+    # Fail Release builds (and so every archive) that would ship without the
+    # RevenueCat key. Shared.xcconfig uses `#include? "Secrets.xcconfig"`, so a
+    # checkout without that gitignored file (e.g. a fresh worktree) otherwise
+    # archives silently with an empty key and the paywall can never load plans.
+    preBuildScripts:
+      - name: Verify release secrets
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "${CONFIGURATION}" = "Release" ] && [ -z "${REVENUECAT_API_KEY}" ]; then
+            echo "error: REVENUECAT_API_KEY is empty. Copy ios/Config/Secrets.xcconfig.template to ios/Config/Secrets.xcconfig (in this checkout) and fill in the key before archiving."
+            exit 1
+          fi
     sources:
       - path: App
       - path: Features
@@ -237,6 +249,18 @@ targets:
           - CFBundleURLName: com.pepinillo.app
             CFBundleURLSchemes:
               - pepinillo
+    # Fail Release builds (and so every archive) that would ship without the
+    # RevenueCat key. Shared.xcconfig uses `#include? "Secrets.xcconfig"`, so a
+    # checkout without that gitignored file (e.g. a fresh worktree) otherwise
+    # archives silently with an empty key and the paywall can never load plans.
+    preBuildScripts:
+      - name: Verify release secrets
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "${CONFIGURATION}" = "Release" ] && [ -z "${REVENUECAT_API_KEY}" ]; then
+            echo "error: REVENUECAT_API_KEY is empty. Copy ios/Config/Secrets.xcconfig.template to ios/Config/Secrets.xcconfig (in this checkout) and fill in the key before archiving."
+            exit 1
+          fi
     sources:
       - path: Mac
       - path: App/AppFeature.swift
