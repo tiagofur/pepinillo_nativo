@@ -159,6 +159,14 @@ struct PaywallFeature {
         Reduce { state, action in
             switch action {
             case .appeared:
+                // AppFeature sends .appeared when it raises the sheet and the
+                // view's .task sends it again on display: a fetch already in
+                // flight (loading with no products yet) covers both, so the
+                // second one must not start a parallel StoreKit/RevenueCat
+                // round-trip that later flips isLoading under the user.
+                if state.isLoading && state.products.isEmpty {
+                    return .none
+                }
                 state.isLoading = true
                 // Single sequential effect (not merged): deterministic action order
                 // (products → guest → entitlement). Three concurrent effects raced
