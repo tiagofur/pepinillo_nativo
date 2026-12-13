@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +47,7 @@ fun EditProfileSheet(
     onPhotoSelected: (android.net.Uri) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
-    var name by remember { mutableStateOf(uiState.user?.name ?: "") }
+    var name by rememberSaveable { mutableStateOf(uiState.user?.name ?: "") }
     
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()

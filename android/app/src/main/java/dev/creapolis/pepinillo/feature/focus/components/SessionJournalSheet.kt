@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,8 +65,10 @@ fun SessionJournalSheet(
     onRecordShown: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedRating by remember { mutableIntStateOf(0) }
-    var journalNote by remember { mutableStateOf("") }
+    var selectedRating by rememberSaveable { mutableIntStateOf(0) }
+    // Saveable: a font-size or language change, or process death while away,
+    // recreates the activity and used to wipe the reflection being typed.
+    var journalNote by rememberSaveable { mutableStateOf("") }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
