@@ -28,6 +28,9 @@ on:
           - auto
           - fast
           - full
+          # Every suite, no -only-testing filter: manual runs before risky
+          # changes (schema, persistence) where the subsets can miss a regression.
+          - all
 
 # Cancel stale runs on the same PR/branch — avoids stacking macOS jobs in queue.
 concurrency:
@@ -58,7 +61,7 @@ jobs:
     # simulator and fast-gate steps still enforce that). Main: allow
     # integration + timer suites. Budget stays 35/45 to tolerate cold runs
     # (first run after this change, runner image or Xcode bumps).
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 35 || 45 }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 35 || (github.event.inputs.suite == 'all' && 90 || 45) }}
 
     defaults:
       run:
@@ -220,6 +223,7 @@ jobs:
             -only-testing:PepinilloTests/PaywallFeatureTests \
             -only-testing:PepinilloTests/ServerDateParsingTests \
             -only-testing:PepinilloTests/CatalogCompletenessTests \
+            -only-testing:PepinilloTests/CloudKitSchemaTests \
             -only-testing:PepinilloTests/FocusFeatureReducerTests \
             -only-testing:PepinilloTests/AppGroupContainerTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
@@ -249,6 +253,7 @@ jobs:
             -only-testing:PepinilloTests/PersistenceServiceTests \
             -only-testing:PepinilloTests/ServerDateParsingTests \
             -only-testing:PepinilloTests/CatalogCompletenessTests \
+            -only-testing:PepinilloTests/CloudKitSchemaTests \
             -only-testing:PepinilloTests/PaywallFeatureTests \
             -only-testing:PepinilloTests/TaskPlanningTests \
             -only-testing:PepinilloTests/NaturalDateParserTests \
@@ -285,6 +290,25 @@ jobs:
             -only-testing:PepinilloTests/FocusFeatureReducerTests \
             -only-testing:PepinilloTests/SiriPauseResumeIntentTests \
             -only-testing:PepinilloTests/TaskListFeatureTests
+
+      - name: Run every suite (manual — all)
+        if: steps.suite.outputs.mode == 'all'
+        timeout-minutes: 60
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -scheme "Pepinillo Dev" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
+            -configuration Debug \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            -clonedSourcePackagesDirPath "$CLONED_SOURCE_PACKAGES_PATH" \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building \
+            -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
+            -only-testing:PepinilloTests
 
       # Canonical caches are written by main only (issue #921): PR builds
       # consume main's cache without adding entries, so the 10 GB repo cache
