@@ -88,9 +88,13 @@ private final class AppBootstrap: ObservableObject {
         do {
             let container = try await loadContainerWithTimeout()
             startupLogger.info("ModelContainer loaded successfully, applying...")
+            // The local store opened fine: close the crash-detection window
+            // before the Apple Cloud open, so a slow or killed cloud open is
+            // not blamed on the local store on the next launch (which would
+            // route it to the recovery store).
+            markBootstrapCompleted()
             let appleCloudContainer = await loadAppleCloudContainerIfItWasActive()
             apply(container: container, appleCloudContainer: appleCloudContainer)
-            markBootstrapCompleted()
         } catch {
             startupLogger.error("App bootstrap failed after timeout/error: \(String(describing: error), privacy: .public)")
             phase = .failed
