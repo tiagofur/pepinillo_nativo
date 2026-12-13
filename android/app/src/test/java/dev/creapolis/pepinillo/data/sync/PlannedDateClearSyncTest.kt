@@ -185,6 +185,41 @@ class PlannedDateClearSyncTest {
         assertNull("the echo carries the server plan: none", converged.captured.single().plannedDate)
     }
 
+    /** iOS #1104 parity: the server echoes ms (Android/web) and ns (server stamps). */
+    @Test
+    fun `pull merge applies a plan sent with fractional seconds`() = runTest {
+        for (wire in listOf("2026-11-28T12:00:00.123Z", "2026-11-28T12:00:00.123456789Z", "2026-11-28T06:00:00.5-06:00")) {
+            val merged = pullMerge(
+                local = TaskEntity(
+                    id = "task-frac", title = "Local", createdAt = 1000L, updatedAt = 1000L,
+                    isDirty = false, serverId = 31, plannedDate = noonUtc("2026-11-20"),
+                ),
+                server = TaskDto(
+                    id = 31, syncId = "task-frac", title = "Server",
+                    updatedAt = "2026-11-25T08:00:00.987654Z", plannedDate = wire,
+                ),
+            )
+            assertEquals("wire: $wire", Instant.parse("2026-11-28T12:00:00Z").toEpochMilli(), merged.plannedDate!! / 1000 * 1000)
+        }
+    }
+
+    /** A present but unreadable date is not «Quitar fecha»: it must never wipe the local plan or due date. */
+    @Test
+    fun `pull merge keeps the local plan and due date when the server value is unreadable`() = runTest {
+        val merged = pullMerge(
+            local = TaskEntity(
+                id = "task-bad", title = "Local", createdAt = 1000L, updatedAt = 1000L,
+                isDirty = false, serverId = 32, plannedDate = noonUtc("2026-11-20"), dueDate = noonUtc("2026-11-21"),
+            ),
+            server = TaskDto(
+                id = 32, syncId = "task-bad", title = "Server",
+                updatedAt = "2026-11-25T08:00:00Z", plannedDate = "not-a-date", dueDate = "28/11/2026",
+            ),
+        )
+        assertEquals(noonUtc("2026-11-20"), merged.plannedDate)
+        assertEquals(noonUtc("2026-11-21"), merged.dueDate)
+    }
+
     private fun noonUtc(day: String): Long = Instant.parse("${day}T12:00:00Z").toEpochMilli()
 
     private fun loadCases(): List<Case> {
