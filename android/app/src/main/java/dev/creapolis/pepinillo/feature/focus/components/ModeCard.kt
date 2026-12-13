@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -83,7 +84,7 @@ fun ModeChip(
                 if (isLocked) stateDescription = lockedStateDescription
             }
             .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp, horizontal = 12.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -103,7 +104,9 @@ fun ModeChip(
                 color = contentColor,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
-                fontSize = 12.sp,
+                // Shrinks to fit instead of clipping: at large font scales the four chips
+                // cut their labels mid-word («Pom», «Bloq»). 12sp is the normal size.
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 12.sp),
                 textAlign = TextAlign.Center
             )
         }

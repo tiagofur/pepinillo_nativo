@@ -41,7 +41,6 @@ import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.platform.LocalContext
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.components.AnimatedCounter
 import dev.creapolis.pepinillo.ui.theme.HeroTimerTextStyle
@@ -274,10 +273,10 @@ fun CycleProgressPips(
     val activeColor = MaterialTheme.colorScheme.primary
     val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
     val activeIndex = completed.coerceIn(0, total - 1)
-    val context = LocalContext.current
+    val cycleDescription = stringResource(R.string.cd_cycle_progress, completed, total)
     Row(
         modifier = modifier.semantics {
-            contentDescription = context.getString(R.string.cd_cycle_progress, completed, total)
+            contentDescription = cycleDescription
         },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,

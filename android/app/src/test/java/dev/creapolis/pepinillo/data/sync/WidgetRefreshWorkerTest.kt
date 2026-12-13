@@ -74,7 +74,7 @@ class WidgetRefreshWorkerTest {
         coEvery { WidgetTaskStateManager.updateTasks(any(), any(), any()) } returns Unit
         mockkObject(WearDataLayerHelper)
         // pushTasksAndStats is NOT a suspend fun — it does its work synchronously.
-        every { WearDataLayerHelper.pushTasksAndStats(any(), any(), any(), any(), any(), any()) } returns Unit
+        every { WearDataLayerHelper.pushTasksAndStats(any(), any(), any(), any(), any(), any(), any()) } returns Unit
         mockkObject(MidnightWidgetRefreshScheduler)
         every { MidnightWidgetRefreshScheduler.schedule(any()) } returns Unit
         mockkObject(StreakProtectionService)

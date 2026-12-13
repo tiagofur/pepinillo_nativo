@@ -498,7 +498,9 @@ class SyncEngine @Inject constructor(
                 // Dirty local rows are protected by the isDirty guard above.
                 val merged = serverEntity.copy(
                     id = local.id,
-                    dueDate = serverEntity.dueDate,
+                    // A present but unreadable date is not a clear: keep the local
+                    // value instead of wiping it (only an explicit null clears).
+                    dueDate = keepLocalIfUnreadable(serverTask.dueDate, serverEntity.dueDate, local.dueDate),
                     // Issue #989 PR-B: the backend persists the canonical fields,
                     // so the merge is plain full-row (server truth wins; the
                     // pre-PR-A guard existed only because the server could not
@@ -507,7 +509,7 @@ class SyncEngine @Inject constructor(
                     // Issue #1023: server truth wins, null included — a null plan
                     // is «Quitar fecha» on another device. The server, not the
                     // client, protects plans from uploads that omit the key.
-                    plannedDate = serverEntity.plannedDate,
+                    plannedDate = keepLocalIfUnreadable(serverTask.plannedDate, serverEntity.plannedDate, local.plannedDate),
                     sortOrder = serverEntity.sortOrder,
                     recurrenceRule = serverEntity.recurrenceRule,
                     recurringTemplateID = serverEntity.recurringTemplateID,
@@ -522,6 +524,10 @@ class SyncEngine @Inject constructor(
         }
         println("[$TAG]mergeServerTasks: inserted=$inserted, updated=$updated")
     }
+
+    /** Server null clears; a non-null string that failed to parse keeps [local]. */
+    private fun keepLocalIfUnreadable(wire: String?, parsed: Long?, local: Long?): Long? =
+        if (wire != null && parsed == null) local else parsed
 
     private suspend fun mergeServerSubtasks(localTaskId: String, serverSubtasks: List<SubTaskDto>) {
         val existingSubtasks = subtaskDao.getAllSubtasksForTask(localTaskId)

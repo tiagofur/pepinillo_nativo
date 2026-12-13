@@ -16,6 +16,7 @@ object WearSnapshotStore {
     private const val KEY_SESSIONS = "sessions"
     private const val KEY_STREAK = "streak"
     private const val KEY_COMPLETED_TASKS = "completed_tasks"
+    private const val KEY_PENDING_TASKS = "pending_tasks"
     private const val KEY_LAST_SYNC_AT_MILLIS = "last_sync_at_millis"
     private const val KEY_LINKED_TASK_ID = "linked_task_id"
     private const val KEY_LINKED_TASK_NAME = "linked_task_name"
@@ -116,6 +117,7 @@ object WearSnapshotStore {
             .putInt(KEY_SESSIONS, stats.sessions)
             .putInt(KEY_STREAK, stats.streak)
             .putInt(KEY_COMPLETED_TASKS, stats.completedTasks)
+            .putInt(KEY_PENDING_TASKS, stats.pendingTasks)
             .apply()
     }
 
@@ -160,6 +162,7 @@ object WearSnapshotStore {
             sessions = prefs.getInt(KEY_SESSIONS, 0),
             streak = prefs.getInt(KEY_STREAK, 0),
             completedTasks = prefs.getInt(KEY_COMPLETED_TASKS, 0),
+            pendingTasks = prefs.getInt(KEY_PENDING_TASKS, -1),
         )
     }
 

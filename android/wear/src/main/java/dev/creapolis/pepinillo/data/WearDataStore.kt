@@ -241,6 +241,8 @@ data class WearStatsState(
     val sessions: Int = 0,
     val streak: Int = 0,
     val completedTasks: Int = 0,
+    /** Open «Hoy» tasks on the phone; -1 when an older phone app did not send it. */
+    val pendingTasks: Int = -1,
 )
 
 data class WearDiagnosticsState(

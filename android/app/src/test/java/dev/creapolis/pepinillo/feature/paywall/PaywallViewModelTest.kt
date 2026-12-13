@@ -64,6 +64,7 @@ class PaywallViewModelTest {
         Dispatchers.setMain(testDispatcher)
         every { subscriptionManager.products } returns productsFlow
         every { subscriptionManager.subscriptionState } returns subscriptionStateFlow
+        coEvery { subscriptionManager.queryProducts() } returns true
 
         viewModel = PaywallViewModel(
             subscriptionManager = subscriptionManager,
@@ -252,6 +253,41 @@ class PaywallViewModelTest {
     }
 
     // ── Offerings empty/error ──
+
+    @Test
+    fun `failed offerings load shows a localized error instead of an endless spinner`() = runTest {
+        coEvery { subscriptionManager.queryProducts() } returns false
+        viewModel.retryProducts()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(R.string.paywall_products_unavailable, viewModel.uiState.value.errorRes)
+        // Shown once, where the plans go — not repeated under the purchase button.
+        assertNull(viewModel.uiState.value.purchaseErrorRes)
+        assertFalse(viewModel.uiState.value.isLoadingProducts)
+    }
+
+    @Test
+    fun `retry while the first offerings load is in flight does not query again`() = runTest {
+        val gate = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        coEvery { subscriptionManager.queryProducts() } coAnswers { gate.await() }
+        val vm = PaywallViewModel(
+            subscriptionManager = subscriptionManager,
+            apiClient = apiClient,
+            authStore = authStore,
+            userRepository = userRepository,
+            userPreferencesRepository = prefsRepo,
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.retryProducts()
+        vm.retryProducts()
+        testDispatcher.scheduler.advanceUntilIdle()
+        gate.complete(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // setUp's ViewModel loaded once; the new one must add exactly one more.
+        coVerify(exactly = 2) { subscriptionManager.queryProducts() }
+    }
 
     @Test
     fun `empty offerings list shows fallback`() = runTest {

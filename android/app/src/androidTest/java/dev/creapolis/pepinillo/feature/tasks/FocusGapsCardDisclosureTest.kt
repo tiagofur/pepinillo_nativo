@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.auth.AuthStore
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionManager
@@ -30,6 +31,10 @@ import org.junit.Test
  * covered by the on-device QA recipe pinned in #1074.
  */
 class FocusGapsCardDisclosureTest {
+
+    /** Resolved from resources so the test passes on a device in any language. */
+    private fun str(id: Int): String =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -69,13 +74,9 @@ class FocusGapsCardDisclosureTest {
             )
         }
 
-        composeRule.onNodeWithText("Connect calendar").performClick()
-        composeRule.onNodeWithText("Your calendar, just for focus").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Pepinillo reads today's events from your calendar to find free focus gaps. " +
-                "The read is local on your device: your events are never uploaded to any server " +
-                "or shared, and Pepinillo never writes to your calendar.",
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_connect)).performClick()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_body)).assertIsDisplayed()
     }
 
     @Test
@@ -88,12 +89,12 @@ class FocusGapsCardDisclosureTest {
             )
         }
 
-        composeRule.onNodeWithText("Connect calendar").performClick()
-        composeRule.onNodeWithText("Continue").performClick()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_connect)).performClick()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_continue)).performClick()
 
         // The system permission dialog is platform UI; here we assert the
         // disclosure itself is gone (its Continue is the only path to launch).
-        composeRule.onNodeWithText("Your calendar, just for focus").assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_title)).assertDoesNotExist()
     }
 
     @Test
@@ -106,9 +107,9 @@ class FocusGapsCardDisclosureTest {
             )
         }
 
-        composeRule.onNodeWithText("Connect calendar").performClick()
-        composeRule.onNodeWithText("Not now").performClick()
-        composeRule.onNodeWithText("Your calendar, just for focus").assertDoesNotExist()
-        composeRule.onNodeWithText("Connect calendar").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_connect)).performClick()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_decline)).performClick()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_disclosure_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.focus_gaps_connect)).assertIsDisplayed()
     }
 }

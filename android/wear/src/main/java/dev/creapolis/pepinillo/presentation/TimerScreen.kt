@@ -823,23 +823,17 @@ private fun VoiceStartChip(isPro: Boolean, onStartMode: (String) -> Unit) {
             val spoken = result.data
                 ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 ?.firstOrNull()
-                ?.lowercase()
-            val mode = when {
-                spoken == null -> null
-                spoken.contains("flow") -> if (isPro) "Flow" else null
-                spoken.contains("block") -> if (isPro) "Blocks" else null
-                spoken.contains("chrono") || spoken.contains("stopwatch") -> "Chrono"
-                else -> "Pomodoro"
-            }
+            val mode = WearVoiceMode.parse(spoken, isPro)
             if (mode != null) onStartMode(mode)
         }
     }
 
+    val voicePrompt = stringResource(R.string.voice_prompt_mode)
     Button(
         onClick = {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_prompt_mode))
+                putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
             }
             // E4: resolveActivity can still miss (package visibility filtering), so the
             // launch itself is guarded as well — degrade to a toast instead of crashing.

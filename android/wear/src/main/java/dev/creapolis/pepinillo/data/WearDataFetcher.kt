@@ -10,6 +10,10 @@ private const val TAG = "WearDataFetcher"
 
 object WearDataFetcher {
 
+    /** A fetch refreshes «last sync» only when the phone is reachable and sent data. */
+    internal fun countsAsSync(itemCount: Int, phoneConnected: Boolean): Boolean =
+        itemCount > 0 && phoneConnected
+
     suspend fun fetchAndApplyAll(context: Context) {
         Log.d(TAG, "Fetching all DataClient items")
         runCatching {
@@ -88,6 +92,7 @@ object WearDataFetcher {
                                 sessions = map.getInt("sessions", 0),
                                 streak = map.getInt("streak", 0),
                                 completedTasks = map.getInt("completedTasksToday", 0),
+                                pendingTasks = map.getInt("pendingTasksToday", -1),
                             )
                             WearDataStore.updateStats(statsState)
                             WearSnapshotStore.persistStats(context, statsState)
@@ -119,9 +124,13 @@ object WearDataFetcher {
                         }
                     }
                 }
-                val syncTime = java.util.Date().time
-                WearDataStore.updateLastSyncAtMillis(syncTime)
-                WearSnapshotStore.persistLastSyncAtMillis(context, syncTime)
+                // Reading the local DataItem cache is not a sync: with no phone (or an empty
+                // cache) this stamped «now» and the watch showed «last 11:30» while offline.
+                if (countsAsSync(itemCount = buffer.count, phoneConnected = liveConnected)) {
+                    val syncTime = java.util.Date().time
+                    WearDataStore.updateLastSyncAtMillis(syncTime)
+                    WearSnapshotStore.persistLastSyncAtMillis(context, syncTime)
+                }
                 WearDataStore.recordSyncEvent()
                 Log.d(TAG, "DataClient items applied successfully")
             } finally {

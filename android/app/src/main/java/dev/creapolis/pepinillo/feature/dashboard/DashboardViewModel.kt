@@ -200,7 +200,7 @@ class DashboardViewModel @Inject constructor(
         val completionRate = kotlin.math.round(rawRate * 100.0) / 100.0
 
         // Achievements
-        val achievements = computeAchievements(allDays, streak)
+        val achievements = dashboardAchievements(allDays, streak)
 
         return DashboardStats(
             todayMinutes = todayMinutes,
@@ -308,48 +308,6 @@ class DashboardViewModel @Inject constructor(
         val avgMinutes = stats.sumOf { it.totalMinutes }.toFloat() / totalDays
         val minuteScore = (avgMinutes / 60f).coerceAtMost(1f)
         return ((consistencyRate * 60 + minuteScore * 40)).toInt().coerceIn(0, 100)
-    }
-
-    private fun computeAchievements(
-        allDays: List<DailyStatsEntity>,
-        currentStreak: Int,
-    ): List<Achievement> {
-        val totalSessions = allDays.sumOf { it.sessionsCompleted }
-        val pomodoroSessions = allDays.count { it.pomodoroMinutes > 0 }
-        val flowSessions = allDays.count { it.flowMinutes > 0 }
-
-        return listOf(
-            Achievement(
-                id = "first_focus", title = "First Focus", icon = "\uD83C\uDFAF",
-                isUnlocked = totalSessions >= 1,
-                progress = (totalSessions.coerceAtMost(1) / 1f),
-                progressText = "${totalSessions.coerceAtMost(1)}/1",
-            ),
-            Achievement(
-                id = "week_warrior", title = "Week Warrior", icon = "\uD83D\uDD25",
-                isUnlocked = currentStreak >= 7,
-                progress = (currentStreak.coerceAtMost(7) / 7f),
-                progressText = "${currentStreak.coerceAtMost(7)}/7",
-            ),
-            Achievement(
-                id = "pomodoro_master", title = "Pomodoro Master", icon = "\uD83C\uDF36\uFE0F",
-                isUnlocked = pomodoroSessions >= 100,
-                progress = (pomodoroSessions.coerceAtMost(100) / 100f),
-                progressText = "${pomodoroSessions.coerceAtMost(100)}/100",
-            ),
-            Achievement(
-                id = "deep_diver", title = "Deep Diver", icon = "\uD83E\uDD3F",
-                isUnlocked = flowSessions >= 10,
-                progress = (flowSessions.coerceAtMost(10) / 10f),
-                progressText = "${flowSessions.coerceAtMost(10)}/10",
-            ),
-            Achievement(
-                id = "century_club", title = "Century Club", icon = "\uD83D\uDCAF",
-                isUnlocked = totalSessions >= 100,
-                progress = (totalSessions.coerceAtMost(100) / 100f),
-                progressText = "${totalSessions.coerceAtMost(100)}/100",
-            ),
-        )
     }
 
     /** Weekly report computed from raw sessions for full accuracy. */

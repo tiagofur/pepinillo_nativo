@@ -801,6 +801,17 @@
     <string name="widget_mode_chrono">Stopwatch mode</string>
     <string name="widget_stats_locked_title">Unlock with Pepinillo+</string>
     <string name="widget_stats_locked_cd">Daily stats widget locked. Tap to view subscription options.</string>
+    <!-- Widget picker previews (were hard-coded, mixing Spanish and English) -->
+    <string name="widget_preview_chip_pomodoro">Pomo</string>
+    <string name="widget_preview_chip_flow">Flow</string>
+    <string name="widget_preview_chip_blocks">Blocks</string>
+    <string name="widget_preview_chip_chrono">Chrono</string>
+    <string name="widget_preview_start">\u25B6  Start Focus</string>
+    <string name="widget_preview_plan_title">Plan (3)</string>
+    <string name="widget_preview_focus_time">1h 25m</string>
+    <string name="widget_preview_task_1">Plan the week</string>
+    <string name="widget_preview_task_2">Write the report</string>
+    <string name="widget_preview_task_3">Reply to emails</string>
 
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Data &amp; AI insights for your week</string>
@@ -837,6 +848,10 @@
 
     <!-- i18n: achievements (were hard-coded English in ProfileViewModel) -->
     <string name="achievement_first_focus_title">First Focus</string>
+    <string name="achievement_week_warrior_title">Week Warrior</string>
+    <string name="achievement_pomodoro_master_title">Pomodoro Master</string>
+    <string name="achievement_deep_diver_title">Deep Diver</string>
+    <string name="achievement_century_club_title">Century Club</string>
     <string name="achievement_first_focus_subtitle">Complete your first focus session</string>
     <string name="achievement_on_fire_title">On Fire</string>
     <string name="achievement_on_fire_subtitle">Reach a 7-day streak</string>
@@ -869,6 +884,7 @@
     <string name="paywall_restore_failed">Could not restore purchases. Please try again.</string>
     <string name="paywall_purchase_failed">Purchase failed. Please try again.</string>
     <string name="paywall_purchase_pending">Purchase pending. It will be active once completed.</string>
+    <string name="paywall_products_unavailable">Plans couldn’t load. Check your connection and try again.</string>
     <string name="paywall_per_month">~%1$s/mo</string>
     <string name="paywall_save_pct">Save %1$d%%</string>
     <string name="paywall_risk_reversal">Cancel anytime. Keep your data.</string>

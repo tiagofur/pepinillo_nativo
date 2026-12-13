@@ -18,6 +18,7 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import dev.creapolis.pepinillo.data.WearSnapshotStore
 import dev.creapolis.pepinillo.data.WearTask
+import dev.creapolis.pepinillo.data.WearTaskProgress
 
 class TasksTileService : TileService() {
 
@@ -53,7 +54,7 @@ class TasksTileService : TileService() {
         val stats = WearSnapshotStore.readStats(this)
         val isPro = WearSnapshotStore.readIsPro(this)
         val root = if (isPro) {
-            buildLayout(tasks, stats.completedTasks, tasks.size)
+            buildLayout(tasks, stats.completedTasks, WearTaskProgress.totalToday(stats, tasks.size))
         } else {
             buildLockedLayout()
         }

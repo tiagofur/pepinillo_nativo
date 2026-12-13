@@ -102,7 +102,7 @@
     <string name="diag_connection_down">Caída</string>
     <string name="diag_peers">Peers Data Layer: %1$d</string>
     <string name="diag_nodes">Nodos: %1$s</string>
-    <string name="diag_timer">Timer: %1$s · %2$s</string>
+    <string name="diag_timer">Temporizador: %1$s · %2$s</string>
     <string name="diag_mode_phase">Modo/Fase: %1$s · %2$s</string>
     <string name="diag_offline_queue">Cola offline: %1$d</string>
     <string name="diag_sync_events">Eventos de sync: %1$d</string>

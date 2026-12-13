@@ -84,7 +84,7 @@
     <string name="automation">Automatizaci\u00f3n</string>
     <string name="auto_start_breaks">Auto-iniciar descansos</string>
     <string name="auto_start_next_pomodoro">Auto-iniciar pr\u00f3ximo Pomodoro</string>
-    <string name="feedback_section">Feedback</string>
+    <string name="feedback_section">Comentarios</string>
     <string name="sound">Sonido</string>
     <string name="vibration">Vibraci\u00f3n</string>
     <string name="appearance">Apariencia</string>
@@ -464,7 +464,7 @@
     <!-- Navigation -->
     <string name="nav_focus">Enfoque</string>
     <string name="nav_plan">Plan</string>
-    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_dashboard">Panel</string>
     <string name="nav_more">M\u00e1s</string>
 
     <!-- More Screen -->
@@ -488,14 +488,14 @@
     <string name="more_btn_rate">Calificar en Google Play</string>
     <string name="more_desc_rate">Apoya a Pepinillo con 5 estrellas</string>
     <string name="more_promo_title">Obtené Pepinillo+</string>
-    <string name="more_promo_desc">Desbloqueá todas las funciones y sincronización en la nube</string>
-    <string name="more_signin_desc">Sincronizá tus datos entre dispositivos</string>
-    <string name="more_register_desc">Sumate a la comunidad</string>
+    <string name="more_promo_desc">Desbloquea todas las funciones y sincronización en la nube</string>
+    <string name="more_signin_desc">Sincroniza tus datos entre dispositivos</string>
+    <string name="more_register_desc">Súmate a la comunidad</string>
     <string name="more_footer">Hecho con \u2764 por Creapolis</string>
     <string name="more_week_label">Semana %1$d</string>
 
     <!-- Dashboard Content -->
-    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_title">Panel</string>
     <string name="dashboard_subtitle">Tu resumen de enfoque</string>
     <string name="dashboard_focus_time">Tiempo Enfoque</string>
     <string name="dashboard_sessions">Sesiones</string>
@@ -584,7 +584,7 @@
     <string name="auth_password_hint">M\u00edn. 8 caracteres, con may\u00fasculas, min\u00fasculas y un n\u00famero</string>
     <string name="cd_logo">Logo de Pepinillo</string>
     <!-- Plan categories -->
-    <string name="filter_inbox">Inbox</string>
+    <string name="filter_inbox">Bandeja de entrada</string>
     <string name="tasks_quick_add_inbox">Capturar una tarea...</string>
     <string name="tasks_quick_add_upcoming">Planificar una tarea...</string>
     <string name="tasks_empty_today_title">Nada para hoy</string>
@@ -750,22 +750,22 @@
     <string name="auth_error_invalid_credentials">Email o contraseña incorrectos</string>
     <string name="auth_error_email_exists">Ya existe una cuenta con este email</string>
     <string name="auth_error_weak_password">La contraseña necesita 8+ caracteres con mayúscula, minúscula y un número</string>
-    <string name="auth_error_invalid_email">Por favor ingresá un email válido</string>
-    <string name="auth_error_invalid_google_token">Error en Google Sign-In. Por favor intentá de nuevo.</string>
-    <string name="auth_error_server">Error del servidor. Por favor intentá más tarde.</string>
+    <string name="auth_error_invalid_email">Por favor ingresa un email válido</string>
+    <string name="auth_error_invalid_google_token">Error en Google Sign-In. Por favor intenta de nuevo.</string>
+    <string name="auth_error_server">Error del servidor. Por favor intenta más tarde.</string>
     <string name="auth_error_unknown">Error: %1$s</string>
-    <string name="auth_error_generic">Algo salió mal. Por favor intentá de nuevo.</string>
+    <string name="auth_error_generic">Algo salió mal. Por favor intenta de nuevo.</string>
     <string name="auth_error_resend_failed">No se pudo reenviar el correo. Intentá de nuevo.</string>
-    <string name="auth_resend_success">Correo de verificación enviado. Revisá tu bandeja.</string>
+    <string name="auth_resend_success">Correo de verificación enviado. Revisa tu bandeja.</string>
     <string name="auth_resend_cooldown">Reenviar en %1$ds</string>
-    <string name="auth_error_session_expired">Sesión expirada. Por favor iniciá sesión nuevamente.</string>
+    <string name="auth_error_session_expired">Sesión expirada. Por favor inicia sesión nuevamente.</string>
     <string name="auth_error_sync_download">No se pudieron descargar los datos. Se sincronizarán automáticamente.</string>
     <string name="auth_error_no_google_accounts">No hay cuentas de Google disponibles en este dispositivo</string>
-    <string name="auth_error_google_signin">Error en Google Sign-In. Por favor intentá de nuevo.</string>
+    <string name="auth_error_google_signin">Error en Google Sign-In. Por favor intenta de nuevo.</string>
     <string name="auth_error_network_unresolved">No se puede conectar al servidor. Verificá tu conexión.</string>
-    <string name="auth_error_network_refused">Conexión rechazada. Por favor intentá de nuevo.</string>
-    <string name="auth_error_network_timeout">Tiempo de conexión agotado. Por favor intentá de nuevo.</string>
-    <string name="auth_error_ssl">Error de conexión segura. Por favor intentá de nuevo.</string>
+    <string name="auth_error_network_refused">Conexión rechazada. Por favor intenta de nuevo.</string>
+    <string name="auth_error_network_timeout">Tiempo de conexión agotado. Por favor intenta de nuevo.</string>
+    <string name="auth_error_ssl">Error de conexión segura. Por favor intenta de nuevo.</string>
     <string name="auth_error_network_generic">Error de red. Verificá tu conexión.</string>
     <string name="auth_error_password_min_length">La contraseña debe tener al menos 8 caracteres</string>
     <string name="auth_error_password_uppercase">La contraseña necesita al menos una mayúscula</string>
@@ -779,7 +779,7 @@
     <string name="merge_btn_cancel">Cancelar</string>
     <string name="auth_error_invalid_code">Código inválido o expirado</string>
     <string name="auth_error_already_verified">El email ya está verificado</string>
-    <string name="auth_error_verification_failed">Verificación fallida. Revisá el código e intentá de nuevo.</string>
+    <string name="auth_error_verification_failed">Verificación fallida. Revisa el código e intenta de nuevo.</string>
 
     <!-- Widget UI Strings -->
     <string name="widget_plan_title">Plan (%1$d)</string>
@@ -803,6 +803,17 @@
     <string name="widget_mode_chrono">Modo cronómetro</string>
     <string name="widget_stats_locked_title">Desbloquea con Pepinillo+</string>
     <string name="widget_stats_locked_cd">Widget de estadísticas bloqueado. Toca para ver opciones de suscripción.</string>
+    <!-- Widget picker previews (were hard-coded, mixing Spanish and English) -->
+    <string name="widget_preview_chip_pomodoro">Pomo</string>
+    <string name="widget_preview_chip_flow">Flujo</string>
+    <string name="widget_preview_chip_blocks">Bloques</string>
+    <string name="widget_preview_chip_chrono">Crono</string>
+    <string name="widget_preview_start">\u25B6  Iniciar enfoque</string>
+    <string name="widget_preview_plan_title">Plan (3)</string>
+    <string name="widget_preview_focus_time">1h 25m</string>
+    <string name="widget_preview_task_1">Planificar la semana</string>
+    <string name="widget_preview_task_2">Escribir el informe</string>
+    <string name="widget_preview_task_3">Responder correos</string>
 
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Datos e IA para tu semana</string>
@@ -839,6 +850,10 @@
 
     <!-- i18n: achievements -->
     <string name="achievement_first_focus_title">Primer Enfoque</string>
+    <string name="achievement_week_warrior_title">Guerrero Semanal</string>
+    <string name="achievement_pomodoro_master_title">Maestro Pomodoro</string>
+    <string name="achievement_deep_diver_title">Buceador Profundo</string>
+    <string name="achievement_century_club_title">Club del Centenario</string>
     <string name="achievement_first_focus_subtitle">Completa tu primera sesión de enfoque</string>
     <string name="achievement_on_fire_title">En Llamas</string>
     <string name="achievement_on_fire_subtitle">Alcanza una racha de 7 días</string>
@@ -871,6 +886,7 @@
     <string name="paywall_restore_failed">No se pudieron restaurar las compras. Inténtalo de nuevo.</string>
     <string name="paywall_purchase_failed">La compra falló. Inténtalo de nuevo.</string>
     <string name="paywall_purchase_pending">Compra pendiente. Se activará una vez completada.</string>
+    <string name="paywall_products_unavailable">No se pudieron cargar los planes. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="paywall_per_month">~%1$s/mes</string>
     <string name="paywall_save_pct">Ahorra %1$d%%</string>
     <string name="paywall_risk_reversal">Cancela cuando quieras. Mantén tus datos.</string>
@@ -898,7 +914,7 @@
     <string name="chart_minutes_compact">%1$d min</string>
     <string name="duration_under_minute">&lt; 1 min</string>
     <string name="dashboard_stats_unavailable_title">No se pudieron cargar tus estadísticas</string>
-    <string name="dashboard_stats_unavailable_desc">Tu historial está a salvo. Revisá tu conexión e intentá de nuevo.</string>
+    <string name="dashboard_stats_unavailable_desc">Tu historial está a salvo. Revisa tu conexión e intenta de nuevo.</string>
     <string name="paywall_guest_nudge_title">Conserv\u00e1 tu Premium</string>
     <string name="paywall_guest_nudge_desc">Compraste como invitado. Cre\u00e1 tu cuenta gratis ahora para que tu suscripci\u00f3n te acompa\u00f1e en todos tus dispositivos, sin perder nada.</string>
     <string name="paywall_guest_nudge_cta">Crear cuenta gratis</string>
@@ -923,14 +939,14 @@
     <string name="appfunctions_display_description">Permite que asistentes de IA como Gemini creen tareas en tu plan de Pepinillo por ti.</string>
     <!-- RC License Bridge (#953) -->
     <string name="rc_link_title">Traé tu compra a la web</string>
-    <string name="rc_link_desc">¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresá el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web.</string>
+    <string name="rc_link_desc">¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresa el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web.</string>
     <string name="rc_link_label_code">Código de vinculación</string>
     <string name="rc_link_btn_claim">Vincular compra</string>
     <string name="rc_link_row_title">Usar mi compra en la Web</string>
     <string name="rc_link_error_invalid">Ese código no es válido o ya venció. Generá uno nuevo en la web.</string>
     <string name="rc_link_error_bound">Esta compra ya está vinculada a otra cuenta.</string>
     <string name="rc_link_error_generic">No se pudo vincular la compra en este momento. Intentá de nuevo en un rato.</string>
-    <string name="rc_link_error_short_code">Ingresá los 6 dígitos del código que muestra la página de cuenta web.</string>
+    <string name="rc_link_error_short_code">Ingresa los 6 dígitos del código que muestra la página de cuenta web.</string>
     <string name="rc_link_success_title">¡Compra vinculada!</string>
     <string name="rc_link_success_body">Vinculada a %1$s. Tu plan ya está disponible en la web.</string>
     <string name="rc_link_btn_continue">Continuar</string>

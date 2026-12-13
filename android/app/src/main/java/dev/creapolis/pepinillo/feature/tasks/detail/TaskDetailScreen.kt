@@ -69,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -359,7 +360,7 @@ fun TaskDetailScreen(
                     }
 
                     if (uiState.isPro) {
-                        var newSubtaskTitle by remember { mutableStateOf("") }
+                        var newSubtaskTitle by rememberSaveable { mutableStateOf("") }
                         OutlinedTextField(
                             value = newSubtaskTitle,
                             onValueChange = { newSubtaskTitle = it },

@@ -108,15 +108,16 @@ class SubscriptionManager @Inject constructor(
         if (!isInitialized) initializeRevenueCat()
     }
 
-    suspend fun queryProducts() {
+    /** Loads the current offering. Returns false when RevenueCat failed or offered no products. */
+    suspend fun queryProducts(): Boolean {
         if (!isInitialized) connect()
 
-        suspendCancellableCoroutine { cont ->
+        return suspendCancellableCoroutine { cont ->
             try {
                 Purchases.sharedInstance.getOfferingsWith(
                     onError = { error ->
                         Log.e(TAG, "Failed to load offerings: ${error.message}")
-                        if (cont.isActive) cont.resume(Unit)
+                        if (cont.isActive) cont.resume(false)
                     },
                     onSuccess = { offerings ->
                         val allProducts = mutableListOf<ProductInfo>()
@@ -148,12 +149,12 @@ class SubscriptionManager @Inject constructor(
 
                         _products.value = allProducts
                         Log.d(TAG, "Loaded ${allProducts.size} products from offering '${targetOffering?.identifier}'")
-                        if (cont.isActive) cont.resume(Unit)
+                        if (cont.isActive) cont.resume(allProducts.isNotEmpty())
                     },
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Exception loading offerings: ${e.message}", e)
-                if (cont.isActive) cont.resume(Unit)
+                if (cont.isActive) cont.resume(false)
             }
         }
     }

@@ -83,7 +83,7 @@ data class MonthlyReportData(
 
 data class Achievement(
     val id: String,
-    val title: String,
+    @androidx.annotation.StringRes val titleRes: Int,
     val icon: String,
     val isUnlocked: Boolean,
     val progress: Float, // 0.0-1.0

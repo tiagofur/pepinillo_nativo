@@ -419,7 +419,7 @@ private fun MetadataRow(
             MetadataBadge(color = color) {
                 Icon(Icons.Rounded.Event, contentDescription = stringResource(R.string.task_plan_for), modifier = Modifier.size(14.dp), tint = color)
                 Text(
-                    java.text.SimpleDateFormat("EEE d", java.util.Locale.getDefault()).format(java.util.Date(task.plannedDate)),
+                    java.text.SimpleDateFormat("EEE d", androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(java.util.Date(task.plannedDate)),
                     style = MaterialTheme.typography.bodySmall,
                     color = color
                 )

@@ -180,7 +180,7 @@
     <string name="report_category_improvement">melhoria</string>
     <!-- Plan categories -->
     <string name="filter_today">Hoje</string>
-    <string name="filter_inbox">Inbox</string>
+    <string name="filter_inbox">Caixa de entrada</string>
     <string name="filter_upcoming">Próximas</string>
     <string name="filter_completed">Concluídas</string>
     <string name="tasks_quick_add_today">Adicionar tarefa para hoje...</string>
@@ -464,6 +464,17 @@
     <string name="widget_mode_chrono">Modo cronómetro</string>
     <string name="widget_stats_locked_title">Desbloqueie com Pepinillo+</string>
     <string name="widget_stats_locked_cd">Widget de estatísticas bloqueado. Toque para ver opções de assinatura.</string>
+    <!-- Widget picker previews (were hard-coded, mixing Spanish and English) -->
+    <string name="widget_preview_chip_pomodoro">Pomo</string>
+    <string name="widget_preview_chip_flow">Fluxo</string>
+    <string name="widget_preview_chip_blocks">Blocos</string>
+    <string name="widget_preview_chip_chrono">Crono</string>
+    <string name="widget_preview_start">\u25B6  Iniciar foco</string>
+    <string name="widget_preview_plan_title">Plano (3)</string>
+    <string name="widget_preview_focus_time">1h 25m</string>
+    <string name="widget_preview_task_1">Planejar a semana</string>
+    <string name="widget_preview_task_2">Escrever o relatório</string>
+    <string name="widget_preview_task_3">Responder e-mails</string>
 
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Dados e IA para a sua semana</string>
@@ -704,11 +715,11 @@
     <!-- Navigation -->
     <string name="nav_focus">Foco</string>
     <string name="nav_plan">Plano</string>
-    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_dashboard">Painel</string>
     <string name="nav_more">Mais</string>
 
     <!-- Dashboard Content -->
-    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_title">Painel</string>
     <string name="dashboard_subtitle">Seu resumo de foco</string>
     <string name="dashboard_focus_time">Tempo de Foco</string>
     <string name="dashboard_sessions">Sessões</string>
@@ -845,6 +856,10 @@
 
     <!-- i18n: achievements -->
     <string name="achievement_first_focus_title">Primeiro Foco</string>
+    <string name="achievement_week_warrior_title">Guerreiro Semanal</string>
+    <string name="achievement_pomodoro_master_title">Mestre Pomodoro</string>
+    <string name="achievement_deep_diver_title">Mergulhador Profundo</string>
+    <string name="achievement_century_club_title">Clube do Centenário</string>
     <string name="achievement_first_focus_subtitle">Complete a sua primeira sessão de foco</string>
     <string name="achievement_on_fire_title">Em Chamas</string>
     <string name="achievement_on_fire_subtitle">Atinja uma sequência de 7 dias</string>
@@ -877,6 +892,7 @@
     <string name="paywall_restore_failed">Não foi possível restaurar as compras. Tente novamente.</string>
     <string name="paywall_purchase_failed">A compra falhou. Tente novamente.</string>
     <string name="paywall_purchase_pending">Compra pendente. Será ativada assim que for concluída.</string>
+    <string name="paywall_products_unavailable">Não foi possível carregar os planos. Verifique sua conexão e tente novamente.</string>
     <string name="paywall_per_month">~%1$s/mês</string>
     <string name="paywall_save_pct">Poupe %1$d%%</string>
     <string name="paywall_risk_reversal">Cancele quando quiser. Mantenha os seus dados.</string>
