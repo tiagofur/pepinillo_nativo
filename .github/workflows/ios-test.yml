@@ -218,6 +218,8 @@ jobs:
             -only-testing:PepinilloTests/NaturalDateParserTests \
             -only-testing:PepinilloTests/FocusGapsTests \
             -only-testing:PepinilloTests/PaywallFeatureTests \
+            -only-testing:PepinilloTests/ServerDateParsingTests \
+            -only-testing:PepinilloTests/CatalogCompletenessTests \
             -only-testing:PepinilloTests/FocusFeatureReducerTests \
             -only-testing:PepinilloTests/AppGroupContainerTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
@@ -245,6 +247,9 @@ jobs:
             -only-testing:PepinilloTests/LocalToCloudStoreMigratorTests \
             -only-testing:PepinilloTests/PersistenceStoreRouterTests \
             -only-testing:PepinilloTests/PersistenceServiceTests \
+            -only-testing:PepinilloTests/ServerDateParsingTests \
+            -only-testing:PepinilloTests/CatalogCompletenessTests \
+            -only-testing:PepinilloTests/PaywallFeatureTests \
             -only-testing:PepinilloTests/TaskPlanningTests \
             -only-testing:PepinilloTests/NaturalDateParserTests \
             -only-testing:PepinilloTests/FocusGapsTests \
