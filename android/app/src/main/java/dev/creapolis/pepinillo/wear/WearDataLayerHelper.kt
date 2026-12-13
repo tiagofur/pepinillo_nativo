@@ -86,6 +86,9 @@ object WearDataLayerHelper {
         sessions: Int,
         streak: Int,
         completedTasksToday: Int,
+        // Every «Hoy» task still open, not just the ≤5 in [tasks]: the watch derives
+        // its «done/total» from completed + pending (it read 3/0 once all were done).
+        pendingTasksToday: Int,
     ) {
         val appContext = context.applicationContext
         val json = tasksToJson(tasks)
@@ -103,6 +106,7 @@ object WearDataLayerHelper {
             dataMap.putInt("sessions", sessions)
             dataMap.putInt("streak", streak)
             dataMap.putInt("completedTasksToday", completedTasksToday)
+            dataMap.putInt("pendingTasksToday", pendingTasksToday)
             dataMap.putLong("timestamp", System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
 

@@ -292,6 +292,7 @@ class PhoneWearListenerService : WearableListenerService() {
                     sessions = stats?.sessionsCompleted ?: 0,
                     streak = streak,
                     completedTasksToday = completedToday,
+                    pendingTasksToday = todayTasks.size,
                 )
                 Log.d(TAG, "Direct push completed: ${widgetTasks.size} tasks")
             }.onFailure { e ->

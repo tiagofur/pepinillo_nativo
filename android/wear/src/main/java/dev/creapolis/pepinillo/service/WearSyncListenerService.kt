@@ -199,6 +199,7 @@ class WearSyncListenerService : WearableListenerService() {
                         sessions = dataMap.getInt("sessions", 0),
                         streak = dataMap.getInt("streak", 0),
                         completedTasks = dataMap.getInt("completedTasksToday", 0),
+                        pendingTasks = dataMap.getInt("pendingTasksToday", -1),
                     )
                     processor.onStatsData(statsState)
                 }

@@ -128,12 +128,13 @@ class WearSnapshotStoreTest {
     }
 
     @Test
-    fun `persistStats round-trips all four counters`() {
+    fun `persistStats round-trips every counter`() {
         val stats = WearStatsState(
             totalMinutes = 95,
             sessions = 4,
             streak = 6,
             completedTasks = 7,
+            pendingTasks = 2,
         )
 
         WearSnapshotStore.persistStats(context, stats)

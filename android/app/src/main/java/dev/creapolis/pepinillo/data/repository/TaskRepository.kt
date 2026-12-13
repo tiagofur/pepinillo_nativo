@@ -335,6 +335,7 @@ class TaskRepository @Inject constructor(
                 sessions = stats?.sessionsCompleted ?: 0,
                 streak = streak,
                 completedTasksToday = completedToday,
+                pendingTasksToday = todayTasks.size,
             )
         }.onFailure { e ->
             Log.e(TAG, "Wear direct push failed", e)

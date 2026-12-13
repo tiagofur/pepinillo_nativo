@@ -125,6 +125,7 @@ class WidgetRefreshWorker @AssistedInject constructor(
                     sessions = sessions,
                     streak = streak,
                     completedTasksToday = completedToday,
+                    pendingTasksToday = todayTasks.size,
                 )
             }.onFailure { e ->
                 Log.e(TAG, "Wear push failed (tasks=${widgetTasks.size})", e)

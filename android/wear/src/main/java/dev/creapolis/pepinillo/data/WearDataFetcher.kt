@@ -88,6 +88,7 @@ object WearDataFetcher {
                                 sessions = map.getInt("sessions", 0),
                                 streak = map.getInt("streak", 0),
                                 completedTasks = map.getInt("completedTasksToday", 0),
+                                pendingTasks = map.getInt("pendingTasksToday", -1),
                             )
                             WearDataStore.updateStats(statsState)
                             WearSnapshotStore.persistStats(context, statsState)
