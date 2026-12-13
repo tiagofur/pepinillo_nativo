@@ -1,9 +1,9 @@
 // PersistenceStoreRouter.swift
 // Pepinillo — Deep Work Companion for Apple
 //
-// Keeps the launch path local-only, then switches to a CloudKit-backed store
-// after entitlement state proves that the user is Pepinillo+ and not
-// Everywhere/AI+.
+// Starts on the local store, or on the CloudKit-backed store when the last run
+// already ended there, and switches stores after entitlement state proves that
+// the user is Pepinillo+ and not Everywhere/AI+.
 
 import Foundation
 import SwiftData
@@ -70,12 +70,36 @@ final class PersistenceStoreRouter: ObservableObject {
     /// async context while the router swaps it on the main actor.
     private let actorBox: ActivePersistenceActorBox
 
-    init(localContainer: ModelContainer) {
+    /// Whether launch should open the Apple Cloud store before the app shows.
+    /// Starting on the local store and swapping seconds later left a window
+    /// where the UI showed stale local data and saves landed in a store the
+    /// one-time local→cloud seed never reads again. Only a run that already
+    /// ended on Apple Cloud, with the seed done and Pepinillo+ (not
+    /// Everywhere/AI+) still cached, opens it early; reconcile handles the rest.
+    nonisolated static func shouldOpenAppleCloudAtLaunch(
+        lastMode: AppGroupDefaults.SyncMode,
+        cloudSeeded: Bool,
+        capabilities: UserCapabilities?
+    ) -> Bool {
+        guard lastMode == .appleCloud, cloudSeeded, let capabilities else { return false }
+        return capabilities.appleCloudSync && !capabilities.backendSync
+    }
+
+    /// `appleCloudContainer`: the Apple Cloud store opened during launch, if
+    /// any. When present the router starts on it instead of the local store.
+    init(localContainer: ModelContainer, appleCloudContainer: ModelContainer? = nil) {
         self.localContainer = localContainer
-        self.activeContainer = localContainer
-        self.actorBox = ActivePersistenceActorBox(BackgroundPersistenceActor(modelContainer: localContainer))
-        AppGroupDefaults.activeSyncMode = .local
-        AppGroupDefaults.syncStatus = .localOnly
+        let initial = appleCloudContainer ?? localContainer
+        self.activeContainer = initial
+        self.appleCloudContainer = appleCloudContainer
+        self.actorBox = ActivePersistenceActorBox(BackgroundPersistenceActor(modelContainer: initial))
+        if appleCloudContainer != nil {
+            AppGroupDefaults.activeSyncMode = .appleCloud
+            AppGroupDefaults.syncStatus = .appleCloudActive
+        } else {
+            AppGroupDefaults.activeSyncMode = .local
+            AppGroupDefaults.syncStatus = .localOnly
+        }
     }
 
     /// The thread-safe holder for the active background persistence actor. The
@@ -246,6 +270,12 @@ final class PersistenceStoreRouter: ObservableObject {
     }
 
     private func openAppleCloudContainerWithTimeout() async throws -> ModelContainer {
+        try await Self.openAppleCloudContainer()
+    }
+
+    /// Opens the CloudKit-backed store off the main thread with a timeout. Also
+    /// used by launch (see `shouldOpenAppleCloudAtLaunch`).
+    nonisolated static func openAppleCloudContainer() async throws -> ModelContainer {
         #if DEBUG
         if let override = PersistenceStoreRouterTesting.openAppleCloudContainerOverride {
             return try override()

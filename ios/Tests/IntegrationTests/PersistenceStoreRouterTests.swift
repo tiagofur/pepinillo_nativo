@@ -365,6 +365,89 @@ struct PersistenceStoreRouterTests {
         #expect(AppGroupDefaults.syncStatus == .localOnly)
     }
 
+    // MARK: - Launch store (#1105 follow-up)
+
+    @Test("Launch opens the Apple Cloud store only when the last run ended on it")
+    func launchOpensAppleCloudOnlyWhenItWasActive() {
+        #expect(PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .appleCloud, cloudSeeded: true, capabilities: .pepinilloPlus
+        ))
+        #expect(!PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .local, cloudSeeded: true, capabilities: .pepinilloPlus
+        ))
+        #expect(!PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .appleCloud, cloudSeeded: false, capabilities: .pepinilloPlus
+        ))
+        #expect(!PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .appleCloud, cloudSeeded: true, capabilities: nil
+        ))
+        #expect(!PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .appleCloud, cloudSeeded: true, capabilities: .free
+        ))
+        #expect(!PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: .appleCloud, cloudSeeded: true, capabilities: .everywherePlus
+        ))
+    }
+
+    @Test("A router started on the Apple Cloud store writes there from the first save")
+    @MainActor
+    func routerStartedOnAppleCloudWritesThereFromLaunch() async throws {
+        let syncSnapshot = saveSyncDefaults()
+        defer { restoreSyncDefaults(syncSnapshot) }
+
+        let dir = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let localContainer = try makeOnDiskContainer(directory: dir, fileName: "local.sqlite")
+        let cloudContainer = try makeOnDiskContainer(directory: dir, fileName: "cloud.sqlite")
+
+        let router = PersistenceStoreRouter(localContainer: localContainer, appleCloudContainer: cloudContainer)
+
+        #expect(router.activeContainer === cloudContainer)
+        #expect(AppGroupDefaults.activeSyncMode == .appleCloud)
+        #expect(AppGroupDefaults.syncStatus == .appleCloudActive)
+
+        // A save in the launch window must land in the store that syncs: the
+        // initial local→cloud seed runs once, so a local write here was lost.
+        let actor = router.activeActorBox().current
+        try await actor.saveTask(TaskItemDTO(id: UUID(), title: "Written at launch"))
+
+        #expect(try fetchTaskTitles(in: cloudContainer) == ["Written at launch"])
+        #expect(try fetchTaskTitles(in: localContainer).isEmpty)
+    }
+
+    @Test("Reconciling Pepinillo+ keeps a launch-opened Apple Cloud store")
+    @MainActor
+    func reconcileKeepsLaunchOpenedAppleCloudStore() async throws {
+        let syncSnapshot = saveSyncDefaults()
+        defer { restoreSyncDefaults(syncSnapshot) }
+
+        let dir = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let localContainer = try makeOnDiskContainer(directory: dir, fileName: "local.sqlite")
+        let cloudContainer = try makeOnDiskContainer(directory: dir, fileName: "cloud.sqlite")
+
+        let savedMigrationFlag = UserDefaults.standard.bool(forKey: migrationKey)
+        var opened = 0
+        defer {
+            UserDefaults.standard.set(savedMigrationFlag, forKey: migrationKey)
+            PersistenceStoreRouterTesting.openAppleCloudContainerOverride = nil
+        }
+        UserDefaults.standard.set(true, forKey: migrationKey)
+        PersistenceStoreRouterTesting.openAppleCloudContainerOverride = {
+            opened += 1
+            return cloudContainer
+        }
+
+        let router = PersistenceStoreRouter(localContainer: localContainer, appleCloudContainer: cloudContainer)
+        await router.reconcile(capabilities: .pepinilloPlus)
+
+        #expect(opened == 0)
+        #expect(router.activeContainer === cloudContainer)
+        #expect(AppGroupDefaults.activeSyncMode == .appleCloud)
+    }
+
     @Test("Apple Cloud activation failure surfaces error and keeps local store active")
     @MainActor
     func appleCloudActivationFailureSurfacesError() async throws {
