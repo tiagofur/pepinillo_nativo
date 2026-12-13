@@ -317,7 +317,7 @@ class SessionRepository @Inject constructor(
         return best
     }
 
-    fun computePeakHours(sessions: List<FocusSessionEntity>): String {
+    fun computePeakHours(sessions: List<FocusSessionEntity>, locale: Locale = Locale.getDefault()): String {
         if (sessions.isEmpty()) return ""
         val hourBuckets = IntArray(24)
         val cal = Calendar.getInstance()
@@ -337,13 +337,13 @@ class SessionRepository @Inject constructor(
             }
         }
         if (bestSum == 0) return ""
+        // The locale's own clock: «9 AM» in English, «09:00» in Spain or Brazil. The
+        // hard-coded «AM/PM» read «12 PM–2 PM» on Spanish and Portuguese phones.
+        val shortTime = (java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale) as? SimpleDateFormat)
+            ?.toPattern().orEmpty()
+        val hourFormat = SimpleDateFormat(if ('a' in shortTime) "h a" else "HH:mm", locale)
         val fmt = { h: Int ->
-            when {
-                h == 0 -> "12 AM"
-                h < 12 -> "$h AM"
-                h == 12 -> "12 PM"
-                else -> "${h - 12} PM"
-            }
+            hourFormat.format(Calendar.getInstance().apply { clear(); set(Calendar.HOUR_OF_DAY, h) }.time)
         }
         return "${fmt(bestStart)}\u2013${fmt((bestStart + 2) % 24)}"
     }
