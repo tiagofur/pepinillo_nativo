@@ -82,4 +82,14 @@ class LocaleResourceParityTest {
         }
         assertTrue(offenders.joinToString("\n"), offenders.isEmpty())
     }
+
+    /** The Spanish catalog uses «tú»; a few screens shipped Rioplatense «vos» forms («Sincronizá», «intentá»). */
+    @Test
+    fun `spanish catalog does not mix vos forms into tu`() {
+        val vos = Regex("""\b(Sincronizá|Sumate|Desbloqueá|[Ii]ngresá|[Rr]evisá|[Ii]ntentá|[Ii]niciá|[Ee]legí|[Tt]ocá|[Pp]odés|[Tt]enés|[Qq]uerés|[Pp]robá|[Cc]reá|[Uu]sá)\b""")
+        val hits = modules.flatMap { (name, dir) ->
+            catalog(dir, "values-es").filterValues { vos.containsMatchIn(it) }.map { "$name: ${it.key} = ${it.value}" }
+        }
+        assertTrue(hits.joinToString("\n"), hits.isEmpty())
+    }
 }
