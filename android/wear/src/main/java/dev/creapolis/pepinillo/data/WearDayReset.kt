@@ -64,6 +64,18 @@ object WearDayReset {
     }
 
     /**
+     * Today's view of the stats the phone last pushed. Minutes, sessions and
+     * completed tasks are per-day counters: offline past midnight the tiles kept
+     * showing yesterday's «45 min · 3/5» as today's. A different day zeroes them
+     * (open tasks become unknown, -1) and keeps the streak. [statsDayStart] is 0
+     * for snapshots written before the marker existed: those are left as they are.
+     */
+    fun statsForToday(stats: WearStatsState, statsDayStart: Long, now: Long): WearStatsState {
+        if (statsDayStart == 0L || statsDayStart == startOfDay(now)) return stats
+        return stats.copy(totalMinutes = 0, sessions = 0, completedTasks = 0, pendingTasks = -1)
+    }
+
+    /**
      * Si el día persistido (`KEY_DAY_START_MILLIS`) difiere del día de [now]
      * (o no existe todavía), resetea `completedSessions` a 0 y actualiza la
      * marca de día en `WearSnapshotStore`.

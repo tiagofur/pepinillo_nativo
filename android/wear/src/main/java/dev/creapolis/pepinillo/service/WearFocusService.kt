@@ -286,7 +286,10 @@ class WearFocusService : Service() {
      */
     private fun resetCompletedSessionsIfNewDay(context: Context): Boolean {
         val reset = WearDayReset.maybeResetForNewDay(context)
-        if (reset) WearDataStore.resetCompletedSessions()
+        if (reset) {
+            WearDataStore.resetCompletedSessions()
+            WearDataStore.updateStats(WearSnapshotStore.readStats(context))
+        }
         return reset
     }
 
