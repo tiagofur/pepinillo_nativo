@@ -88,8 +88,13 @@ private final class AppBootstrap: ObservableObject {
         do {
             let container = try await loadContainerWithTimeout()
             startupLogger.info("ModelContainer loaded successfully, applying...")
-            apply(container: container)
+            // The local store opened fine: close the crash-detection window
+            // before the Apple Cloud open, so a slow or killed cloud open is
+            // not blamed on the local store on the next launch (which would
+            // route it to the recovery store).
             markBootstrapCompleted()
+            let appleCloudContainer = await loadAppleCloudContainerIfItWasActive()
+            apply(container: container, appleCloudContainer: appleCloudContainer)
         } catch {
             startupLogger.error("App bootstrap failed after timeout/error: \(String(describing: error), privacy: .public)")
             phase = .failed
@@ -142,6 +147,28 @@ private final class AppBootstrap: ObservableObject {
         }
     }
 
+    /// Opens the Apple Cloud store before the app shows when the last run
+    /// already ended on it, so the first screen and the first saves use the
+    /// store that syncs. Bounded by the open's own timeout; any failure keeps
+    /// the local store and the later reconcile retries as before.
+    private func loadAppleCloudContainerIfItWasActive() async -> ModelContainer? {
+        guard PersistenceStoreRouter.shouldOpenAppleCloudAtLaunch(
+            lastMode: AppGroupDefaults.activeSyncMode,
+            cloudSeeded: UserDefaults.standard.bool(
+                forKey: LocalToCloudStoreMigrator.appleCloudInitialMigrationCompleteKey
+            ),
+            capabilities: AppGroupDefaults.userCapabilities
+        ) else { return nil }
+        do {
+            let container = try await PersistenceStoreRouter.openAppleCloudContainer()
+            startupLogger.info("Apple Cloud store opened at launch")
+            return container
+        } catch {
+            startupLogger.error("Apple Cloud store failed to open at launch, starting local: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     private func loadSharedContainerOnBackgroundQueue() async throws -> ModelContainer {
         try await openModelContainerOffMainThread(
             label: "shared-app-group",
@@ -178,8 +205,8 @@ private final class AppBootstrap: ObservableObject {
         }
     }
 
-    private func apply(container: ModelContainer) {
-        let router = PersistenceStoreRouter(localContainer: container)
+    private func apply(container: ModelContainer, appleCloudContainer: ModelContainer? = nil) {
+        let router = PersistenceStoreRouter(localContainer: container, appleCloudContainer: appleCloudContainer)
         persistenceRouter = router
         modelContainer = router.activeContainer
 
