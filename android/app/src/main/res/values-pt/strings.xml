@@ -845,6 +845,10 @@
 
     <!-- i18n: achievements -->
     <string name="achievement_first_focus_title">Primeiro Foco</string>
+    <string name="achievement_week_warrior_title">Guerreiro Semanal</string>
+    <string name="achievement_pomodoro_master_title">Mestre Pomodoro</string>
+    <string name="achievement_deep_diver_title">Mergulhador Profundo</string>
+    <string name="achievement_century_club_title">Clube do Centenário</string>
     <string name="achievement_first_focus_subtitle">Complete a sua primeira sessão de foco</string>
     <string name="achievement_on_fire_title">Em Chamas</string>
     <string name="achievement_on_fire_subtitle">Atinja uma sequência de 7 dias</string>

@@ -198,7 +198,7 @@ internal fun AchievementCard(achievement: Achievement) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = achievement.title,
+            text = stringResource(achievement.titleRes),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,

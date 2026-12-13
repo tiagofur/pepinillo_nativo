@@ -837,6 +837,10 @@
 
     <!-- i18n: achievements (were hard-coded English in ProfileViewModel) -->
     <string name="achievement_first_focus_title">First Focus</string>
+    <string name="achievement_week_warrior_title">Week Warrior</string>
+    <string name="achievement_pomodoro_master_title">Pomodoro Master</string>
+    <string name="achievement_deep_diver_title">Deep Diver</string>
+    <string name="achievement_century_club_title">Century Club</string>
     <string name="achievement_first_focus_subtitle">Complete your first focus session</string>
     <string name="achievement_on_fire_title">On Fire</string>
     <string name="achievement_on_fire_subtitle">Reach a 7-day streak</string>

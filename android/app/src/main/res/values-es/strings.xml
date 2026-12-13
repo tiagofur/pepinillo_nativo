@@ -839,6 +839,10 @@
 
     <!-- i18n: achievements -->
     <string name="achievement_first_focus_title">Primer Enfoque</string>
+    <string name="achievement_week_warrior_title">Guerrero Semanal</string>
+    <string name="achievement_pomodoro_master_title">Maestro Pomodoro</string>
+    <string name="achievement_deep_diver_title">Buceador Profundo</string>
+    <string name="achievement_century_club_title">Club del Centenario</string>
     <string name="achievement_first_focus_subtitle">Completa tu primera sesión de enfoque</string>
     <string name="achievement_on_fire_title">En Llamas</string>
     <string name="achievement_on_fire_subtitle">Alcanza una racha de 7 días</string>
