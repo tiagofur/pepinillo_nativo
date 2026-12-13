@@ -18,17 +18,32 @@ val localProperties = Properties().apply {
 
 // Keys are required for release builds. Debug/dev can proceed with empty strings to allow
 // generic Gradle tasks (clean, help, tasks) to succeed on fresh checkouts without credentials.
-val isReleaseBuild = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+// A blank value counts as missing: `revenuecat.api.key=` used to ship a release whose
+// paywall could never load. Order: -P property, local.properties, environment.
+fun releaseSecret(key: String, env: String): String =
+    listOf(
+        providers.gradleProperty(key).orNull,
+        localProperties.getProperty(key),
+        System.getenv(env),
+    ).firstOrNull { it != null }?.trim().orEmpty()
 
-val googleWebClientId = localProperties.getProperty("google.web.client.id")
-    ?: System.getenv("GOOGLE_WEB_CLIENT_ID")
-    ?: if (isReleaseBuild) throw GradleException("Missing google.web.client.id in local.properties or GOOGLE_WEB_CLIENT_ID environment variable.")
-       else ""
+val googleWebClientId = releaseSecret("google.web.client.id", "GOOGLE_WEB_CLIENT_ID")
+val revenuecatApiKey = releaseSecret("revenuecat.api.key", "REVENUECAT_API_KEY")
 
-val revenuecatApiKey = localProperties.getProperty("revenuecat.api.key")
-    ?: System.getenv("REVENUECAT_API_KEY")
-    ?: if (isReleaseBuild) throw GradleException("Missing revenuecat.api.key in local.properties or REVENUECAT_API_KEY environment variable.")
-       else ""
+// Checked when the release variant actually builds (bundle, assemble, bundleRelease…),
+// not by matching task names on the command line.
+val missingReleaseSecrets = buildList {
+    if (googleWebClientId.isBlank()) add("google.web.client.id (or GOOGLE_WEB_CLIENT_ID)")
+    if (revenuecatApiKey.isBlank()) add("revenuecat.api.key (or REVENUECAT_API_KEY)")
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val missing = missingReleaseSecrets.toList()
+    doFirst {
+        if (missing.isNotEmpty()) {
+            throw GradleException("Release build is missing: ${missing.joinToString()} — set them in local.properties or the environment.")
+        }
+    }
+}
 
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
