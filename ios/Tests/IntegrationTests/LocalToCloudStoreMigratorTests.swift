@@ -102,10 +102,10 @@ struct LocalToCloudStoreMigratorTests {
         #expect(migrated.isRecurringTemplate == true)
         #expect(migrated.recurringTemplateID == templateID)
 
-        #expect(migrated.subtasks.count == 1)
-        #expect(migrated.subtasks.first?.id == originalSubID)
-        #expect(migrated.subtasks.first?.title == "Sub A")
-        #expect(migrated.subtasks.first?.isCompleted == true)
+        #expect(migrated.subtasks?.count == 1)
+        #expect(migrated.subtasks?.first?.id == originalSubID)
+        #expect(migrated.subtasks?.first?.title == "Sub A")
+        #expect(migrated.subtasks?.first?.isCompleted == true)
     }
 
     @Test("Carries achievement unlocks across stores; the first unlock wins")

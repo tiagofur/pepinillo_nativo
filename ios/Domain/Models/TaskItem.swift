@@ -52,12 +52,13 @@ public final class TaskItem {
     public var recurringTemplateID: UUID?    // For generated instances: links back to the template
 
     // MARK: - Relationships
-    // CloudKit (#1055) requires every relationship to declare its inverse.
+    // CloudKit (#1055) requires every relationship to be optional and to
+    // declare its inverse — to-many ones included, hence the optional arrays.
     @Relationship(deleteRule: .cascade, inverse: \SubTask.parent)
-    public var subtasks: [SubTask] = []
+    public var subtasks: [SubTask]? = []
 
     @Relationship(inverse: \FocusSessionRecord.task)
-    public var sessions: [FocusSessionRecord] = []
+    public var sessions: [FocusSessionRecord]? = []
 
     // MARK: - Init
 
@@ -94,7 +95,7 @@ public final class TaskItem {
     private static let workPhases: Set<String> = ["work", "flow", "block", "freeform"]
 
     public var totalFocusTime: TimeInterval {
-        sessions
+        (sessions ?? [])
             .filter { $0.wasCompleted && (Self.workPhases.contains($0.phase) || $0.phase.isEmpty) }
             .reduce(0) { $0 + $1.actualDuration }
     }
@@ -105,6 +106,7 @@ public final class TaskItem {
     }
 
     public var subtaskProgress: (completed: Int, total: Int) {
+        let subtasks = self.subtasks ?? []
         let total = subtasks.count
         let completed = subtasks.filter(\.isCompleted).count
         return (completed, total)

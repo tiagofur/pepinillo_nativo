@@ -253,7 +253,7 @@ public final class SwiftDataPersistenceService {
     public func fetchSessionsForTask(taskID: UUID) throws -> [FocusSessionRecord] {
         let descriptor = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == taskID })
         guard let task = try context.fetch(descriptor).first else { return [] }
-        return task.sessions.sorted { $0.startedAt > $1.startedAt }
+        return (task.sessions ?? []).sorted { $0.startedAt > $1.startedAt }
     }
 
     public func fetchSessions(forTaskIDs ids: [UUID]) throws -> [UUID: [FocusSessionRecord]] {
@@ -278,7 +278,7 @@ public final class SwiftDataPersistenceService {
             throw PersistenceError.notFound
         }
 
-        let sessions = task.sessions
+        let sessions = task.sessions ?? []
         let totalSessions = sessions.count
         let completedSessions = sessions.filter(\.wasCompleted).count
         let totalFocusSeconds = Int(sessions.reduce(0.0) { $0 + $1.actualDuration })
@@ -539,7 +539,7 @@ public final class SwiftDataPersistenceService {
     public func fetchSubtasks(for taskID: UUID) throws -> [SubTask] {
         let descriptor = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == taskID })
         guard let task = try context.fetch(descriptor).first else { return [] }
-        return task.subtasks.sorted { $0.sortOrder < $1.sortOrder }
+        return (task.subtasks ?? []).sorted { $0.sortOrder < $1.sortOrder }
     }
 
     public func fetchSubtasks(forTaskIDs ids: [UUID]) throws -> [UUID: [SubTask]] {
@@ -563,7 +563,7 @@ public final class SwiftDataPersistenceService {
         guard let task = try context.fetch(descriptor).first else {
             throw PersistenceError.notFound
         }
-        let sortOrder = task.subtasks.count
+        let sortOrder = task.subtasks?.count ?? 0
         let subtask = SubTask(title: title, sortOrder: sortOrder)
         context.insert(subtask)
         subtask.parent = task
@@ -752,7 +752,7 @@ public final class SwiftDataPersistenceService {
             // Update subtasks from server
             if let serverSubTasks = serverTask.subTasks {
                 // Remove existing subtasks and replace with server data
-                for existing in local.subtasks {
+                for existing in local.subtasks ?? [] {
                     context.delete(existing)
                 }
                 local.subtasks = []

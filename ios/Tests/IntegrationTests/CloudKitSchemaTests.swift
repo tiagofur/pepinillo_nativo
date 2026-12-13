@@ -139,8 +139,8 @@ struct CloudKitSchemaTests {
         #expect(task.plannedDate == planned)
         #expect(task.syncId == "sync-1")
         #expect(task.serverId == 42)
-        #expect(task.subtasks.map(\.title) == ["Outline"])
-        #expect(task.sessions.map(\.id) == [sessionID])
+        #expect(task.subtasks?.map(\.title) == ["Outline"])
+        #expect(task.sessions?.map(\.id) == [sessionID])
 
         let session = try #require(try ctx.fetch(FetchDescriptor<FocusSessionRecord>()).first)
         #expect(session.actualDuration == 1500)

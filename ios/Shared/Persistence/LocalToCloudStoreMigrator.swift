@@ -140,7 +140,7 @@ enum LocalToCloudStoreMigrator {
             target.delete(subtask)
         }
 
-        for sourceSub in sourceTask.subtasks.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+        for sourceSub in (sourceTask.subtasks ?? []).sorted(by: { $0.sortOrder < $1.sortOrder }) {
             let copy = SubTask(title: sourceSub.title, sortOrder: sourceSub.sortOrder)
             copy.id = sourceSub.id
             copy.isCompleted = sourceSub.isCompleted
