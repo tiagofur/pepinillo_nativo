@@ -140,7 +140,7 @@ fun FocusChart(
 
     // X-axis with day labels
     val bottomAxis = HorizontalAxis.rememberBottom(
-        itemPlacer = HorizontalAxis.ItemPlacer.segmented(),
+        itemPlacer = HorizontalAxis.ItemPlacer.aligned(),
         valueFormatter = CartesianValueFormatter { _, x, _ ->
             val index = x.toInt()
             if (index in dayLabels.indices) dayLabels[index] else ""
