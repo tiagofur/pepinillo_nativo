@@ -201,7 +201,7 @@ fun AppSetupScreen(
                                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                             )
                         } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, context.getString(R.string.toast_battery_settings_error), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, R.string.toast_battery_settings_error, Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -225,7 +225,7 @@ fun AppSetupScreen(
                                     },
                                 )
                             } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, context.getString(R.string.toast_alarm_settings_error), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, R.string.toast_alarm_settings_error, Toast.LENGTH_SHORT).show()
                             }
                         }
                     },

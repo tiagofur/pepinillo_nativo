@@ -62,7 +62,7 @@ private fun taskPlanningValueText(plannedDate: Long?): String {
     return when (plannedDate) {
         today -> stringResource(R.string.filter_today)
         tomorrow -> stringResource(R.string.task_plan_tomorrow)
-        else -> SimpleDateFormat("dd MMM", Locale.getDefault()).format(java.util.Date(plannedDate))
+        else -> SimpleDateFormat("dd MMM", androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(java.util.Date(plannedDate))
     }
 }
 

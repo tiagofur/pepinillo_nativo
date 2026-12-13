@@ -41,7 +41,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.color.ColorProvider
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -56,6 +56,9 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
+
+// #FFFFFFFF (R.color.widget_white). ColorProvider(@ColorRes) is a restricted Glance API.
+private val WidgetWhite = ColorProvider(day = androidx.compose.ui.graphics.Color.White, night = androidx.compose.ui.graphics.Color.White)
 
 // ─────────────────────────── Data model ───────────────────────────────────
 
@@ -303,7 +306,7 @@ private fun LinkedTaskRow(task: WidgetTask) {
                 text = "\u25CB",
                 style = TextStyle(
                     fontSize = 18.sp,
-                    color = ColorProvider(R.color.widget_white),
+                    color = WidgetWhite,
                 ),
             )
         }
@@ -312,7 +315,7 @@ private fun LinkedTaskRow(task: WidgetTask) {
             text = "\u25B6",
             style = TextStyle(
                 fontSize = 12.sp,
-                color = ColorProvider(R.color.widget_white),
+                color = WidgetWhite,
             ),
         )
         Spacer(modifier = GlanceModifier.width(8.dp))
@@ -326,7 +329,7 @@ private fun LinkedTaskRow(task: WidgetTask) {
                     style = TextStyle(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ColorProvider(R.color.widget_white),
+                        color = WidgetWhite,
                     ),
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight()
@@ -336,7 +339,7 @@ private fun LinkedTaskRow(task: WidgetTask) {
                         text = task.pomodoroProgress,
                         style = TextStyle(
                             fontSize = 10.sp,
-                            color = ColorProvider(R.color.widget_white),
+                            color = WidgetWhite,
                         ),
                     )
                 }
@@ -345,7 +348,7 @@ private fun LinkedTaskRow(task: WidgetTask) {
                 text = "\u23F1\uFE0F " + LocalContext.current.getString(R.string.widget_in_progress),
                 style = TextStyle(
                     fontSize = 10.sp,
-                    color = ColorProvider(R.color.widget_white),
+                    color = WidgetWhite,
                 ),
             )
         }
@@ -439,7 +442,7 @@ private fun EmptyState() {
                 style = TextStyle(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = ColorProvider(R.color.widget_white),
+                    color = WidgetWhite,
                 ),
             )
         }
