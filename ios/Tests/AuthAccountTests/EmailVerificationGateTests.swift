@@ -22,6 +22,7 @@ struct EmailVerificationGateTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
         }
@@ -49,6 +50,7 @@ struct EmailVerificationGateTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
         }
@@ -78,6 +80,7 @@ struct EmailVerificationGateTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
         }
@@ -112,6 +115,7 @@ struct EmailVerificationGateTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.deleteTokens = {}
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }

@@ -17,6 +17,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
@@ -42,6 +43,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             // Issue #986: sin este mock, efectos escapados de tests de
@@ -91,6 +93,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.generateRecurringTasks = { }
@@ -117,6 +120,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
@@ -152,6 +156,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
@@ -209,6 +214,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchTasks = { [refreshedTask] }
@@ -272,6 +278,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.saveSession = { result in savedSessions.withValue { $0.append(result) } }
@@ -475,6 +482,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
@@ -538,6 +546,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
         }
@@ -573,6 +582,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.watchConnectivityClient.sendSessionState = { _, _ in }
@@ -588,6 +598,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.watchConnectivityClient.sendSessionState = { _, _ in }
@@ -603,6 +614,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchDailyStats = { _ in nil }
@@ -629,6 +641,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
@@ -655,6 +668,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.watchConnectivityClient.sendSessionState = { _, _ in }
@@ -696,6 +710,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.liveActivityClient.end = { _ in liveActivityEnded.withValue { $0 = true } }
@@ -732,6 +747,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.date = .constant(Date(timeIntervalSince1970: 1_000))
             $0.persistenceClient.fetchTask = { _ in
                 TaskItemDTO(id: taskID, title: "Widget task")
@@ -769,6 +785,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.saveTask = { _ in }
@@ -804,6 +821,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
@@ -876,6 +894,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
@@ -924,6 +943,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             // Issue #986: sin este mock, efectos escapados de tests de
@@ -944,6 +964,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
         }
@@ -1146,6 +1167,10 @@ struct AppFeatureIntegrationTests {
         } withDependencies: {
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.syncModeClient.reconcile = { _ in }
+            // #1042: opening the paywall sends `.paywall(.appeared)`, whose
+            // effect resolves guest status through the keychain.
+            $0.keychainClient.hasTokens = { false }
         }
         store.exhaustivity = .off
 
@@ -1169,6 +1194,9 @@ struct AppFeatureIntegrationTests {
             // launch soft-sync into the capabilities-changed path, whose
             // reconcile call would trap on the unimplemented test value.
             $0.syncModeClient.reconcile = { _ in }
+            // #1042: opening the paywall sends `.paywall(.appeared)`, whose
+            // effect resolves guest status through the keychain.
+            $0.keychainClient.hasTokens = { false }
         }
         store.exhaustivity = .off
 
@@ -1195,6 +1223,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
@@ -1227,6 +1256,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.focusClient.startNextPhase = {
                 startNextPhaseCalled.setValue(true)
@@ -1255,6 +1285,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.focusClient.extendNextPhase = { _ in
                 extendCalled.setValue(true)
@@ -1439,6 +1470,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
@@ -1525,6 +1557,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.focusClient.adoptGhostSession = { _, _, _, _, _ in }
             $0.focusClient.currentState = { nil }
             $0.focusClient.events = { .finished }
@@ -1565,6 +1598,7 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }

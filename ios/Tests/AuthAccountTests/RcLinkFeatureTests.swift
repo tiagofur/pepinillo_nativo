@@ -153,6 +153,7 @@ struct RcLinkFeatureTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
             $0.apiClient.rcLink = { req in
