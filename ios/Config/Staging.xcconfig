@@ -8,5 +8,6 @@ WS_BASE_URL = wss:$(SLASH_SLASH)$(SLASH_SLASH)staging.api.ppn.creapolis.dev/api/
 APP_ENVIRONMENT = staging
 APS_ENVIRONMENT = development
 
-// TODO: paste Sentry DSN for the staging project here (or inject via CI).
-SENTRY_DSN =
+// SENTRY_DSN comes from Secrets.xcconfig (via Shared.xcconfig). Do not
+// redefine it here: a later empty assignment overrides the secret and
+// silently disables crash reporting in shipped builds.
