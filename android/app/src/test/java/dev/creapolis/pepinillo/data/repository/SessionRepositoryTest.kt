@@ -173,13 +173,13 @@ class SessionRepositoryTest {
 
     @Test
     fun `computePeakHours returns empty for no sessions`() {
-        assertEquals("", repo.computePeakHours(emptyList()))
+        assertEquals("", repo.computePeakHours(emptyList(), Locale.US))
     }
 
     @Test
     fun `computePeakHours single session returns its 2-hour window`() {
         val sessions = listOf(sessionAt(hour = 9, durationMinutes = 25))
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // 9 AM session -> best 2-hour window starts at either 8 or 9.
         // buckets[9]=25, all others 0. Windows: (8,9)=25, (9,10)=25.
         // The loop picks the first one with max sum, starting from h=0.
@@ -195,7 +195,7 @@ class SessionRepositoryTest {
             sessionAt(hour = 14, durationMinutes = 25),
             sessionAt(hour = 14, durationMinutes = 30),
         )
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets[14]=55, rest 0. Windows: (13,14)=55, (14,15)=55.
         // First max at h=13.
         assertEquals("1 PM\u20133 PM", result)
@@ -209,7 +209,7 @@ class SessionRepositoryTest {
             sessionAt(hour = 10, durationMinutes = 50),
             sessionAt(hour = 15, durationMinutes = 20),
         )
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets: [8]=10, [9]=40, [10]=50, [15]=20
         // Windows: (8,9)=50, (9,10)=90, (10,11)=50, (14,15)=20, (15,16)=20
         // Best is h=9 with 90
@@ -219,7 +219,7 @@ class SessionRepositoryTest {
     @Test
     fun `computePeakHours session at midnight hour`() {
         val sessions = listOf(sessionAt(hour = 0, durationMinutes = 30))
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets[0]=30. Initial bestStart=0, bestSum=30+0=30.
         // No other window beats it.
         assertEquals("12 AM\u20132 AM", result)
@@ -228,7 +228,7 @@ class SessionRepositoryTest {
     @Test
     fun `computePeakHours session at hour 23`() {
         val sessions = listOf(sessionAt(hour = 23, durationMinutes = 30))
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets[23]=30. The loop checks h=0..22.
         // Window (22,23)=0+30=30. Initial bestStart=0, bestSum=0.
         // h=22: sum=0+30=30 > 0 -> bestStart=22
@@ -239,7 +239,7 @@ class SessionRepositoryTest {
     @Test
     fun `computePeakHours all zero-duration sessions returns empty`() {
         val sessions = listOf(sessionAt(hour = 10, durationMinutes = 0))
-        assertEquals("", repo.computePeakHours(sessions))
+        assertEquals("", repo.computePeakHours(sessions, Locale.US))
     }
 
     @Test
@@ -248,7 +248,7 @@ class SessionRepositoryTest {
             sessionAt(hour = 11, durationMinutes = 30),
             sessionAt(hour = 12, durationMinutes = 30),
         )
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets[11]=30, [12]=30. Window (11,12)=60.
         // 11->"11 AM", 13->"1 PM"
         assertEquals("11 AM\u20131 PM", result)
@@ -260,7 +260,7 @@ class SessionRepositoryTest {
             sessionAt(hour = 23, durationMinutes = 30),
             sessionAt(hour = 0, durationMinutes = 30),
         )
-        val result = repo.computePeakHours(sessions)
+        val result = repo.computePeakHours(sessions, Locale.US)
         // buckets[23]=30, [0]=30. Only the wrapping window (23,0) sums to 60.
         // 23->"11 PM", (23+2)%24=1 ->"1 AM"
         assertEquals("11 PM\u20131 AM", result)
@@ -594,5 +594,14 @@ class SessionRepositoryTest {
         coVerify(exactly = 1) {
             mockDb.recordSessionAtomic(any(), null)
         }
+    }
+
+    @Test
+    fun `computePeakHours follows the locale clock`() {
+        // Window (11, 12) wins: it is the first with the session's 60 minutes.
+        val sessions = listOf(sessionAt(hour = 12, durationMinutes = 60))
+        assertEquals("11 AM\u20131 PM", repo.computePeakHours(sessions, Locale.US))
+        assertEquals("11:00\u201313:00", repo.computePeakHours(sessions, Locale.forLanguageTag("es-ES")))
+        assertEquals("11:00\u201313:00", repo.computePeakHours(sessions, Locale.forLanguageTag("pt-BR")))
     }
 }
