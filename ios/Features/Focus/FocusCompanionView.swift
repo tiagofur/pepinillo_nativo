@@ -161,7 +161,7 @@ struct FocusCompanionView: View {
         .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Sounds: \(store.selectedSoundscape == .none ? "none" : store.selectedSoundscape.displayName)"))
+        .accessibilityLabel(String(localized: "Sounds: \(store.selectedSoundscape.displayName)"))
         .accessibilityHint(String(localized: "Double tap to choose focus audio"))
     }
 

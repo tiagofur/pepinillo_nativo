@@ -36,13 +36,17 @@ struct PaywallView: View {
                         HapticManager.impact(.light)
                         store.send(.closeTapped)
                     } label: {
+                        // A clearly visible way out: a faint close button on a
+                        // paywall reads as a dark pattern to users and App Review.
                         Image(systemName: "xmark.circle.fill")
                             .font(.title3)
-                            .foregroundStyle(.secondary.opacity(0.5))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.secondary)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Close"))
                 }
             }
             .overlay {
@@ -580,7 +584,9 @@ struct PaywallLegalFooter: View {
 
             // App Store Guideline 3.1.2 — price, period, auto-renewal, manage/cancel (#215).
             Text(PaywallLegalCopy.autoRenewalDisclosure(product: store.selectedProduct))
-                .font(.system(size: 10))
+                // caption2 instead of a fixed 10 pt: the disclosure must stay
+                // legible and follow Dynamic Type like the rest of the sheet.
+                .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)

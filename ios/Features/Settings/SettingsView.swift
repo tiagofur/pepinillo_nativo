@@ -584,6 +584,6 @@ struct ThemePreviewCell: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(theme.displayName) theme\(isSelected ? ", selected" : "")\(isLocked ? String(localized: ", requires Pro") : "")")
+        .accessibilityLabel(String(localized: "\(theme.displayName) theme\(isSelected ? String(localized: ", selected") : "")\(isLocked ? String(localized: ", requires Pro") : "")"))
     }
 }
