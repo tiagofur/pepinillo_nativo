@@ -112,7 +112,7 @@ class FocusTimerService : Service() {
         private const val KEY_R_TOTAL_PAUSE_MILLIS = "r_total_pause_millis"
 
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, FocusTimerService::class.java))
+            ForegroundServiceStarter.startForeground(context, Intent(context, FocusTimerService::class.java))
         }
 
         fun stop(context: Context) {

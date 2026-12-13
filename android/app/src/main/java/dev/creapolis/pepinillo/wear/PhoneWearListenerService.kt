@@ -22,6 +22,7 @@ import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.feature.focus.FocusMode
 import dev.creapolis.pepinillo.service.FocusTimerService
+import dev.creapolis.pepinillo.service.ForegroundServiceStarter
 import dev.creapolis.pepinillo.ui.theme.AppTheme
 import dev.creapolis.pepinillo.widget.WidgetTask
 import kotlinx.coroutines.CoroutineScope
@@ -116,7 +117,8 @@ class PhoneWearListenerService : WearableListenerService() {
                     Log.w(TAG, "Blocked timer start for mode $modeName — not available on current plan")
                     return
                 }
-                startForegroundService(
+                ForegroundServiceStarter.startForeground(
+                    this,
                     Intent(this, FocusTimerService::class.java).apply {
                         action = FocusTimerService.ACTION_START_MODE
                         putExtra("mode", modeName)
@@ -125,7 +127,8 @@ class PhoneWearListenerService : WearableListenerService() {
             }
 
             WearDataLayerHelper.CMD_TIMER_PAUSE -> {
-                startService(
+                ForegroundServiceStarter.startBackground(
+                    this,
                     Intent(this, FocusTimerService::class.java).apply {
                         action = FocusTimerService.ACTION_PAUSE
                     },
@@ -133,7 +136,8 @@ class PhoneWearListenerService : WearableListenerService() {
             }
 
             WearDataLayerHelper.CMD_TIMER_RESUME -> {
-                startForegroundService(
+                ForegroundServiceStarter.startForeground(
+                    this,
                     Intent(this, FocusTimerService::class.java).apply {
                         action = FocusTimerService.ACTION_RESUME
                     },
@@ -141,7 +145,8 @@ class PhoneWearListenerService : WearableListenerService() {
             }
 
             WearDataLayerHelper.CMD_TIMER_STOP -> {
-                startService(
+                ForegroundServiceStarter.startBackground(
+                    this,
                     Intent(this, FocusTimerService::class.java).apply {
                         action = FocusTimerService.ACTION_STOP
                     },
