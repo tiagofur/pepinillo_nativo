@@ -9,16 +9,16 @@ import SwiftData
 
 @Model
 public final class CachedUser {
-    public var id: String
-    public var email: String
-    public var name: String
+    public var id: String = ""
+    public var email: String = ""
+    public var name: String = ""
     public var imageUrl: String?
-    public var subscriptionTier: String
+    public var subscriptionTier: String = "free"
     public var subscriptionExpiresAt: String?
-    public var emailVerified: Bool
+    public var emailVerified: Bool = false
     public var appleId: String?
-    public var createdAt: String
-    public var updatedAt: String
+    public var createdAt: String = ""
+    public var updatedAt: String = ""
 
     public init() {
         self.id = ""

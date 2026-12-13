@@ -356,7 +356,8 @@ public final class SwiftDataPersistenceService {
         let descriptor = FetchDescriptor<DailyStats>(
             predicate: #Predicate { $0.date == startOfDay }
         )
-        return try context.fetch(descriptor).first
+        // Read-only: with Apple Cloud sync a day can hold one row per device.
+        return DailyStats.mergedByDay(try context.fetch(descriptor)).first
     }
 
     public func fetchDailyStatsRange(from start: Date, to end: Date) throws -> [DailyStats] {
@@ -366,14 +367,14 @@ public final class SwiftDataPersistenceService {
             predicate: #Predicate { $0.date >= startDay && $0.date <= endDay },
             sortBy: [SortDescriptor(\.date)]
         )
-        return try context.fetch(descriptor)
+        return DailyStats.mergedByDay(try context.fetch(descriptor))
     }
 
     // MARK: - Preferences
 
     public func fetchPreferences() throws -> UserPreferences {
         let descriptor = FetchDescriptor<UserPreferences>()
-        if let existing = try context.fetch(descriptor).first {
+        if let existing = UserPreferences.canonical(try context.fetch(descriptor)) {
             return existing
         }
         // First launch: create defaults

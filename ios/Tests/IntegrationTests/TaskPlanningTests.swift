@@ -165,7 +165,7 @@ struct TaskPlanningTests {
         }
 
         // 2. Re-open with the full migration plan targeting V7.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migrated = try ModelContainer(
             for: currentSchema,
@@ -212,7 +212,7 @@ struct TaskPlanningTests {
 
         // 2. Re-open through the full plan — this path previously aborted with
         //    "unknown model version" while SchemaV5 declared live classes.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migrated = try ModelContainer(
             for: currentSchema,
@@ -244,11 +244,11 @@ struct TaskPlanningTests {
         let calendar = Self.testCalendar()
         let friday = Self.day(3, calendar: calendar)!
 
-        let legacy = TaskItem(title: "Legacy flag")
+        let legacy = SchemaV7.TaskItem(title: "Legacy flag")
         legacy.scheduledForToday = true
         ctx.insert(legacy)
 
-        let futurePlanned = TaskItem(title: "Planned Friday")
+        let futurePlanned = SchemaV7.TaskItem(title: "Planned Friday")
         futurePlanned.scheduledForToday = true  // mixed state from sync shims
         futurePlanned.plannedDate = friday
         ctx.insert(futurePlanned)
@@ -257,10 +257,10 @@ struct TaskPlanningTests {
         try TaskPlanningBackfill.backfillPlannedDates(in: ctx, now: Self.referenceNow, calendar: calendar)
         try TaskPlanningBackfill.backfillPlannedDates(in: ctx, now: Self.referenceNow, calendar: calendar)
 
-        let legacyAfter = try #require(try ctx.fetch(FetchDescriptor<TaskItem>()).first { $0.title == "Legacy flag" })
+        let legacyAfter = try #require(try ctx.fetch(FetchDescriptor<SchemaV7.TaskItem>()).first { $0.title == "Legacy flag" })
         #expect(calendar.isDate(legacyAfter.plannedDate!, inSameDayAs: Self.referenceNow), "backfilled exactly once")
 
-        let futureAfter = try #require(try ctx.fetch(FetchDescriptor<TaskItem>()).first { $0.title == "Planned Friday" })
+        let futureAfter = try #require(try ctx.fetch(FetchDescriptor<SchemaV7.TaskItem>()).first { $0.title == "Planned Friday" })
         #expect(futureAfter.plannedDate == friday, "existing plan is never overwritten")
     }
 

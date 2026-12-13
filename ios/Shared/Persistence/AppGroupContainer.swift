@@ -1303,7 +1303,7 @@ func refreshDurationsFromSharedStore() throws {
     let container = try makeIntentsModelContainer()
     let context = ModelContext(container)
     let descriptor = FetchDescriptor<UserPreferences>()
-    guard let preferences = try context.fetch(descriptor).first else { return }
+    guard let preferences = UserPreferences.canonical(try context.fetch(descriptor)) else { return }
 
     if preferences.pomodoroDuration > 0 {
         AppGroupDefaults.pomodoroDuration = preferences.pomodoroDuration
@@ -1340,7 +1340,7 @@ private func makeModelContainer(
     cloudKitDatabase: ModelConfiguration.CloudKitDatabase,
     migrationPlan: (any SchemaMigrationPlan.Type)?
 ) throws -> ModelContainer {
-    let schema = Schema(versionedSchema: SchemaV7.self)
+    let schema = Schema(versionedSchema: SchemaV8.self)
 
     let config = ModelConfiguration(
         schema: schema,
@@ -1370,7 +1370,7 @@ func makeFreshFallbackModelContainer() throws -> ModelContainer {
 }
 
 func makeInMemoryModelContainer() throws -> ModelContainer {
-    let schema = Schema(versionedSchema: SchemaV7.self)
+    let schema = Schema(versionedSchema: SchemaV8.self)
     let config = ModelConfiguration(
         schema: schema,
         isStoredInMemoryOnly: true,

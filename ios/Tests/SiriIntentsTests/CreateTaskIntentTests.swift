@@ -19,7 +19,7 @@ struct CreateTaskIntentTests {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("createtask-\(label)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let schema = Schema(versionedSchema: SchemaV7.self)
+        let schema = Schema(versionedSchema: SchemaV8.self)
         let config = ModelConfiguration(
             schema: schema,
             url: dir.appendingPathComponent("test.sqlite"),

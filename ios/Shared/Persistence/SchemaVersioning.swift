@@ -1157,14 +1157,17 @@ enum SchemaV4: VersionedSchema {
     }
 }
 
-// MARK: - Schema V7 (Add TaskItem.plannedDate) — CURRENT
+// MARK: - Schema V8 (CloudKit-compatible) — CURRENT
 
-/// Adds `TaskItem.plannedDate` — the local calendar day that replaces the
-/// `scheduledForToday` boolean (issue #991 S1). Lightweight migration: only
-/// adds an optional column. The boolean → planned date backfill runs as part
-/// of the V6→V7 stage (see `PepinilloMigrationPlan`).
-enum SchemaV7: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+/// Issue #1055: the Apple Cloud store (`.private` CloudKit database) refused
+/// to open V7 — CloudKit mirroring requires every attribute to be optional or
+/// to carry a default, forbids unique constraints and needs every
+/// relationship to name its inverse. V8 gives each stored property the value
+/// its initializer already wrote, drops `@Attribute(.unique)` (all inserts
+/// already look rows up first) and declares `TaskItem.subtasks`'s inverse.
+/// Lightweight: no column is added, removed or retyped.
+enum SchemaV8: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -1195,6 +1198,7 @@ enum PepinilloMigrationPlan: SchemaMigrationPlan {
             SchemaV5.self,
             SchemaV6.self,
             SchemaV7.self,
+            SchemaV8.self,
         ]
     }
 
@@ -1214,6 +1218,7 @@ enum PepinilloMigrationPlan: SchemaMigrationPlan {
                     try TaskPlanningBackfill.backfillPlannedDates(in: context)
                 }
             ),
+            .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self),
         ]
     }
 }
@@ -1230,7 +1235,9 @@ enum TaskPlanningBackfill {
         calendar: Calendar = .current
     ) throws {
         let today = calendar.startOfDay(for: now)
-        let descriptor = FetchDescriptor<TaskItem>(
+        // The stage's context speaks V7: fetch the frozen V7 class, never the
+        // live model (it belongs to a later schema version).
+        let descriptor = FetchDescriptor<SchemaV7.TaskItem>(
             predicate: #Predicate { $0.scheduledForToday && $0.plannedDate == nil }
         )
         let pending = try context.fetch(descriptor).filter { $0.plannedDate == nil }

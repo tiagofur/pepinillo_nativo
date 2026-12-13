@@ -11,20 +11,20 @@ import SwiftUI
 @Model
 public final class TaskItem {
     // MARK: - Identification
-    @Attribute(.unique) public var id: UUID
-    public var createdAt: Date
-    public var updatedAt: Date
+    public var id: UUID = UUID()
+    public var createdAt: Date = Date.now
+    public var updatedAt: Date = Date.now
 
     // MARK: - Content
-    public var title: String
+    public var title: String = ""
     public var notes: String?
-    public var isCompleted: Bool
+    public var isCompleted: Bool = false
     public var completedAt: Date?
 
     // MARK: - Organization
-    public var priority: TaskPriority
-    public var sortOrder: Int
-    public var energyLevel: EnergyLevel
+    public var priority: TaskPriority = TaskPriority.none
+    public var sortOrder: Int = 0
+    public var energyLevel: EnergyLevel = EnergyLevel.deep
     public var dueDate: Date?
     public var scheduledForToday: Bool = false
     /// Local calendar day (start of day, no time) the user plans to work on
@@ -34,8 +34,8 @@ public final class TaskItem {
     public var plannedDate: Date?
 
     // MARK: - Focus Integration
-    public var estimatedPomodoros: Int
-    public var completedPomodoros: Int
+    public var estimatedPomodoros: Int = 1
+    public var completedPomodoros: Int = 0
     public var preferredMode: String?  // FocusMode.rawValue — which mode works best for this task type
 
     // MARK: - Sync Metadata
@@ -48,15 +48,16 @@ public final class TaskItem {
     // MARK: - Recurrence
     public var recurrenceRule: String?       // iCalendar RRULE string, e.g. "FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO,WE,FR"
     public var nextOccurrence: Date?         // Next date this task should generate a new instance
-    public var isRecurringTemplate: Bool     // True = this is the template, not a generated instance
+    public var isRecurringTemplate: Bool = false // True = this is the template, not a generated instance
     public var recurringTemplateID: UUID?    // For generated instances: links back to the template
 
     // MARK: - Relationships
-    @Relationship(deleteRule: .cascade)
-    public var subtasks: [SubTask]
+    // CloudKit (#1055) requires every relationship to declare its inverse.
+    @Relationship(deleteRule: .cascade, inverse: \SubTask.parent)
+    public var subtasks: [SubTask] = []
 
     @Relationship(inverse: \FocusSessionRecord.task)
-    public var sessions: [FocusSessionRecord]
+    public var sessions: [FocusSessionRecord] = []
 
     // MARK: - Init
 

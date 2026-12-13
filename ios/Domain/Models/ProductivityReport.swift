@@ -9,16 +9,16 @@ import SwiftData
 
 @Model
 public final class ProductivityReport {
-    public var id: UUID
-    public var period: String                // "week" or "month"
-    public var periodStart: Date
-    public var periodEnd: Date
-    public var generatedAt: Date
-    public var title: String
-    public var highlightsJSON: String         // JSON-encoded [String]
-    public var insightsJSON: String           // JSON-encoded [ReportInsight]
-    public var recommendationsJSON: String    // JSON-encoded [String]
-    public var rawPayload: String             // The JSON sent to AI for debugging
+    public var id: UUID = UUID()
+    public var period: String = "" // "week" or "month"
+    public var periodStart: Date = Date.now
+    public var periodEnd: Date = Date.now
+    public var generatedAt: Date = Date.now
+    public var title: String = ""
+    public var highlightsJSON: String = "[]" // JSON-encoded [String]
+    public var insightsJSON: String = "[]" // JSON-encoded [ReportInsight]
+    public var recommendationsJSON: String = "[]" // JSON-encoded [String]
+    public var rawPayload: String = "" // The JSON sent to AI for debugging
 
     public init(
         id: UUID = UUID(),

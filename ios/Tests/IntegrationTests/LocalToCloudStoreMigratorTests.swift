@@ -15,7 +15,7 @@ struct LocalToCloudStoreMigratorTests {
         directory: URL,
         fileName: String
     ) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV7.self)
+        let schema = Schema(versionedSchema: SchemaV8.self)
         let config = ModelConfiguration(
             schema: schema,
             url: directory.appendingPathComponent(fileName),
@@ -58,6 +58,7 @@ struct LocalToCloudStoreMigratorTests {
         task.preferredMode = "flowtime"
         task.scheduledForToday = true
         task.dueDate = dueDate
+        task.plannedDate = Calendar.current.startOfDay(for: dueDate)
         task.completedPomodoros = 2
         task.serverId = 42
         task.syncId = "sync-abc"
@@ -93,6 +94,7 @@ struct LocalToCloudStoreMigratorTests {
         #expect(migrated.preferredMode == "flowtime")
         #expect(migrated.scheduledForToday == true)
         #expect(migrated.dueDate == dueDate)
+        #expect(migrated.plannedDate == Calendar.current.startOfDay(for: dueDate))
         #expect(migrated.completedPomodoros == 2)
         #expect(migrated.serverId == 42)
         #expect(migrated.syncId == "sync-abc")
@@ -104,6 +106,31 @@ struct LocalToCloudStoreMigratorTests {
         #expect(migrated.subtasks.first?.id == originalSubID)
         #expect(migrated.subtasks.first?.title == "Sub A")
         #expect(migrated.subtasks.first?.isCompleted == true)
+    }
+
+    @Test("Carries achievement unlocks across stores; the first unlock wins")
+    @MainActor
+    func carriesAchievementUnlocks() throws {
+        let dir = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sourceContainer = try makeOnDiskContainer(directory: dir, fileName: "source.sqlite")
+        let targetContainer = try makeOnDiskContainer(directory: dir, fileName: "target.sqlite")
+        let early = Date(timeIntervalSince1970: 1_700_000_000)
+        let late = Date(timeIntervalSince1970: 1_750_000_000)
+
+        sourceContainer.mainContext.insert(AchievementRecord(achievementID: "firstFocus", progress: 1, unlockedAt: early))
+        sourceContainer.mainContext.insert(AchievementRecord(achievementID: "streak7", progress: 3))
+        try sourceContainer.mainContext.save()
+        targetContainer.mainContext.insert(AchievementRecord(achievementID: "firstFocus", progress: 1, unlockedAt: late))
+        try targetContainer.mainContext.save()
+
+        try LocalToCloudStoreMigrator.migrate(from: sourceContainer, to: targetContainer)
+
+        let records = try ModelContext(targetContainer).fetch(FetchDescriptor<AchievementRecord>())
+        #expect(records.count == 2)
+        #expect(records.first { $0.id == "firstFocus" }?.unlockedAt == early)
+        #expect(records.first { $0.id == "streak7" }?.progress == 3)
     }
 
     @Test("Restores session→task relationships with full session fields")
@@ -379,7 +406,7 @@ private func migrateLegacyStoreForTesting(
     }
     guard FileManager.default.fileExists(atPath: legacyURL.path) else { return }
 
-    let schema = Schema(versionedSchema: SchemaV7.self)
+    let schema = Schema(versionedSchema: SchemaV8.self)
     let config = ModelConfiguration(schema: schema, url: legacyURL, cloudKitDatabase: .none)
     let legacyContainer = try ModelContainer(
         for: schema,

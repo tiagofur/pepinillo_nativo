@@ -18,7 +18,7 @@ struct SchemaVersioningTests {
     @Test("PepinilloMigrationPlan lists versioned schemas in order")
     func migrationPlanSchemasOrdered() {
         let schemas = PepinilloMigrationPlan.schemas
-        #expect(schemas.count == 7)
+        #expect(schemas.count == 8)
         #expect(schemas[0].versionIdentifier == Schema.Version(1, 0, 0))
         #expect(schemas[1].versionIdentifier == Schema.Version(2, 0, 0))
         #expect(schemas[2].versionIdentifier == Schema.Version(3, 0, 0))
@@ -26,16 +26,17 @@ struct SchemaVersioningTests {
         #expect(schemas[4].versionIdentifier == Schema.Version(5, 0, 0))
         #expect(schemas[5].versionIdentifier == Schema.Version(6, 0, 0))
         #expect(schemas[6].versionIdentifier == Schema.Version(7, 0, 0))
+        #expect(schemas[7].versionIdentifier == Schema.Version(8, 0, 0))
     }
 
-    @Test("PepinilloMigrationPlan has six sequential stages")
-    func migrationPlanHasSixStages() {
-        #expect(PepinilloMigrationPlan.stages.count == 6)
+    @Test("PepinilloMigrationPlan has seven sequential stages")
+    func migrationPlanHasSevenStages() {
+        #expect(PepinilloMigrationPlan.stages.count == 7)
     }
 
-    @Test("Current schema (V7) includes all persisted models")
+    @Test("Current schema (V8) includes all persisted models")
     func currentSchemaIncludesAllModels() {
-        let modelNames = Set(SchemaV7.models.map { String(describing: $0) })
+        let modelNames = Set(SchemaV8.models.map { String(describing: $0) })
         #expect(modelNames.contains("TaskItem"))
         #expect(modelNames.contains("SubTask"))
         #expect(modelNames.contains("FocusSessionRecord"))
@@ -57,6 +58,15 @@ struct SchemaVersioningTests {
         #expect(modelNames.contains("ProductivityReport"))
         #expect(modelNames.contains("CachedUser"))
         #expect(modelNames.contains("AchievementRecord"))
+    }
+
+    @Test("Frozen SchemaV7 pins all eight models for the V7→V8 stage")
+    func frozenV7PinsAllModels() {
+        let names = SchemaV7.models.map { String(reflecting: $0) }
+        #expect(names.count == 8)
+        // Every V7 model must be the frozen nested class, never a live one:
+        // a live class drifts with V8+ and breaks staged migration.
+        #expect(names.allSatisfy { $0.contains("SchemaV7.") }, "\(names)")
     }
 
     @Test("ModelContainer loads with versioned schema V5")
@@ -98,7 +108,7 @@ struct SchemaVersioningTests {
         }
 
         // 2. Re-open with full migration plan targeting V5.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migratedContainer = try ModelContainer(
             for: currentSchema,
@@ -160,7 +170,7 @@ struct SchemaVersioningTests {
         }
 
         // 2. Re-open with the full migration plan.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migratedContainer = try ModelContainer(
             for: currentSchema,
@@ -217,7 +227,7 @@ struct SchemaVersioningTests {
         }
 
         // 2. Migrate to V5.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migratedContainer = try ModelContainer(
             for: currentSchema,
@@ -264,7 +274,7 @@ struct SchemaVersioningTests {
             try ctx.save()
         }
 
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let migratedContainer = try ModelContainer(
             for: currentSchema,
@@ -298,7 +308,7 @@ struct SchemaVersioningTests {
         }
 
         // Open with full migration plan.
-        let currentSchema = Schema(versionedSchema: SchemaV7.self)
+        let currentSchema = Schema(versionedSchema: SchemaV8.self)
         let currentConfig = ModelConfiguration(schema: currentSchema, url: storeURL, cloudKitDatabase: .none)
         let container = try ModelContainer(
             for: currentSchema,

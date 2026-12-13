@@ -91,8 +91,8 @@ public struct UserAchievement: Equatable, Identifiable, Sendable {
 /// unlock because recomputation can only ever stamp now.
 @Model
 public final class AchievementRecord {
-    @Attribute(.unique) public var id: String
-    public var progress: Int
+    public var id: String = ""
+    public var progress: Int = 0
     public var unlockedAt: Date?
 
     public init(achievementID: String, progress: Int, unlockedAt: Date? = nil) {
