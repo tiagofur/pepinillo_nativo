@@ -230,8 +230,10 @@ public actor BackgroundPersistenceActor {
         let stored = try modelContext.fetch(FetchDescriptor<AchievementRecord>())
         var unlockedAtByID: [String: Date] = [:]
         for record in stored {
+            // Apple Cloud sync can mirror one record per device for the same
+            // achievement (#1055): the first unlock wins, as when importing.
             if let unlocked = record.unlockedAt {
-                unlockedAtByID[record.id] = unlocked
+                unlockedAtByID[record.id] = min(unlockedAtByID[record.id] ?? unlocked, unlocked)
             }
         }
         return derived.map { item in

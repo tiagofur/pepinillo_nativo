@@ -193,6 +193,28 @@ struct PaywallFeatureTests {
 
     }
 
+    @Test("A second appear while products are loading starts no second fetch")
+    func testAppearedWhileLoadingIsDeduplicated() async {
+        final class FetchCounter: @unchecked Sendable { var count = 0 }
+        let counter = FetchCounter()
+        var state = PaywallFeature.State()
+        state.isLoading = true   // the first .appeared is already fetching
+
+        let store = TestStore(initialState: state) {
+            PaywallFeature()
+        } withDependencies: {
+            $0.subscriptionClient.fetchProducts = {
+                counter.count += 1
+                return []
+            }
+        }
+
+        // No state change and no effect: TestStore fails on any unexpected
+        // action or on a fetch effect still running at the end of the test.
+        await store.send(.appeared)
+        #expect(counter.count == 0)
+    }
+
     @Test("Appearing preserves existing premium when entitlement check throws")
     func testAppearedEntitlementThrowPreservesState() async {
         var state = PaywallFeature.State()

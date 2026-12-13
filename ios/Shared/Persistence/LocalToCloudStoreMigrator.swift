@@ -32,6 +32,7 @@ enum LocalToCloudStoreMigrator {
         try copyProductivityReports(from: source, to: target)
         try copyPreferences(from: source, to: target)
         try copyCachedUser(from: source, to: target)
+        try copyAchievements(from: source, to: target)
 
         try target.save()
     }
@@ -112,6 +113,9 @@ enum LocalToCloudStoreMigrator {
         copy.energyLevel = source.energyLevel
         copy.dueDate = source.dueDate
         copy.scheduledForToday = source.scheduledForToday
+        // #991: the planned day is the today/upcoming source of truth — a store
+        // switch that drops it sends planned tasks back to the inbox.
+        copy.plannedDate = source.plannedDate
         copy.estimatedPomodoros = source.estimatedPomodoros
         copy.completedPomodoros = source.completedPomodoros
         copy.preferredMode = source.preferredMode
@@ -136,7 +140,7 @@ enum LocalToCloudStoreMigrator {
             target.delete(subtask)
         }
 
-        for sourceSub in sourceTask.subtasks.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+        for sourceSub in (sourceTask.subtasks ?? []).sorted(by: { $0.sortOrder < $1.sortOrder }) {
             let copy = SubTask(title: sourceSub.title, sortOrder: sourceSub.sortOrder)
             copy.id = sourceSub.id
             copy.isCompleted = sourceSub.isCompleted
@@ -226,7 +230,12 @@ enum LocalToCloudStoreMigrator {
         for sourceStat in sourceStats {
             let startOfDay = Calendar.current.startOfDay(for: sourceStat.date)
             let copy: DailyStats
-            if let existing = try fetchDailyStats(for: startOfDay, in: target) {
+            // Match the row itself, not the day (#1055): rows keep their id in
+            // both directions, so the same id is this row's earlier copy (LWW),
+            // while another id on the same day is another device's share of
+            // that day — overwriting it lost those sessions. Readers sum the
+            // rows of a day (DailyStats.mergedByDay).
+            if let existing = try fetchDailyStats(byID: sourceStat.id, in: target) {
                 guard dailyStatsRevisionScore(sourceStat) >= dailyStatsRevisionScore(existing) else {
                     continue
                 }
@@ -302,14 +311,17 @@ enum LocalToCloudStoreMigrator {
     // MARK: - Preferences + Cached User
 
     private static func copyPreferences(from source: ModelContext, to target: ModelContext) throws {
-        guard let sourcePrefs = try source.fetch(FetchDescriptor<UserPreferences>()).first else { return }
+        guard let sourcePrefs = UserPreferences.canonical(try source.fetch(FetchDescriptor<UserPreferences>())) else { return }
 
-        let targetPrefs = try target.fetch(FetchDescriptor<UserPreferences>())
-        for prefs in targetPrefs {
-            target.delete(prefs)
-        }
-
-        let copy = UserPreferences()
+        // Upsert this row by id; never delete the target's other rows (#1055).
+        // In the Apple Cloud store they belong to other devices, and a delete
+        // mirrors to CloudKit — it reset their settings. Readers settle on one
+        // row through UserPreferences.canonical.
+        let sourceID = sourcePrefs.id
+        var existingDescriptor = FetchDescriptor<UserPreferences>(predicate: #Predicate { $0.id == sourceID })
+        existingDescriptor.fetchLimit = 1
+        let existing = try target.fetch(existingDescriptor).first
+        let copy = existing ?? UserPreferences()
         copy.id = sourcePrefs.id
         copy.pomodoroDuration = sourcePrefs.pomodoroDuration
         copy.shortBreakDuration = sourcePrefs.shortBreakDuration
@@ -344,7 +356,9 @@ enum LocalToCloudStoreMigrator {
         copy.appleUserID = sourcePrefs.appleUserID
         copy.displayName = sourcePrefs.displayName
         copy.userEmail = sourcePrefs.userEmail
-        target.insert(copy)
+        if existing == nil {
+            target.insert(copy)
+        }
     }
 
     private static func copyCachedUser(from source: ModelContext, to target: ModelContext) throws {
@@ -367,6 +381,33 @@ enum LocalToCloudStoreMigrator {
         copy.createdAt = sourceUser.createdAt
         copy.updatedAt = sourceUser.updatedAt
         target.insert(copy)
+    }
+
+    // MARK: - Achievements
+
+    /// Unlock dates can't be recomputed (they would stamp "now"), so they must
+    /// travel with the store. First unlock wins; progress keeps the higher value.
+    private static func copyAchievements(from source: ModelContext, to target: ModelContext) throws {
+        var targetByID: [String: AchievementRecord] = [:]
+        for record in try target.fetch(FetchDescriptor<AchievementRecord>()) {
+            targetByID[record.id] = record
+        }
+        for sourceRecord in try source.fetch(FetchDescriptor<AchievementRecord>()) {
+            if let existing = targetByID[sourceRecord.id] {
+                existing.progress = max(existing.progress, sourceRecord.progress)
+                if let sourceUnlock = sourceRecord.unlockedAt {
+                    existing.unlockedAt = min(existing.unlockedAt ?? sourceUnlock, sourceUnlock)
+                }
+                continue
+            }
+            let copy = AchievementRecord(
+                achievementID: sourceRecord.id,
+                progress: sourceRecord.progress,
+                unlockedAt: sourceRecord.unlockedAt
+            )
+            target.insert(copy)
+            targetByID[copy.id] = copy
+        }
     }
 
     // MARK: - LWW Helpers
@@ -397,9 +438,9 @@ enum LocalToCloudStoreMigrator {
         return try context.fetch(descriptor).first
     }
 
-    private static func fetchDailyStats(for date: Date, in context: ModelContext) throws -> DailyStats? {
-        let startOfDay = Calendar.current.startOfDay(for: date)
-        let descriptor = FetchDescriptor<DailyStats>(predicate: #Predicate { $0.date == startOfDay })
+    private static func fetchDailyStats(byID id: UUID, in context: ModelContext) throws -> DailyStats? {
+        var descriptor = FetchDescriptor<DailyStats>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
     }
 
@@ -412,7 +453,7 @@ enum LocalToCloudStoreMigrator {
     // MARK: - Legacy Container
 
     private static func openLegacyModelContainer(at url: URL) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV7.self)
+        let schema = Schema(versionedSchema: SchemaV8.self)
         let config = ModelConfiguration(
             schema: schema,
             url: url,

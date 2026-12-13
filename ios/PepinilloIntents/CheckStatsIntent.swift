@@ -27,11 +27,12 @@ struct CheckStatsIntent: AppIntent {
         // Fetch today's stats
         let statsPredicate = #Predicate<DailyStats> { $0.date >= today }
         let statsDescriptor = FetchDescriptor<DailyStats>(predicate: statsPredicate)
-        let stats = (try? context.fetch(statsDescriptor))?.first
+        // One row per device and day once Apple Cloud sync mirrors them (#1055).
+        let stats = DailyStats.mergedByDay((try? context.fetch(statsDescriptor)) ?? []).first
 
         // Fetch streak from preferences
         let prefsDescriptor = FetchDescriptor<UserPreferences>()
-        let prefs = (try? context.fetch(prefsDescriptor))?.first
+        let prefs = UserPreferences.canonical((try? context.fetch(prefsDescriptor)) ?? [])
 
         let minutes = stats?.totalFocusMinutes ?? 0
         let sessions = stats?.sessionsCompleted ?? 0

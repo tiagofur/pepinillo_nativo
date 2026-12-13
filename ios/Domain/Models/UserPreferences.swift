@@ -9,54 +9,54 @@ import SwiftData
 
 @Model
 public final class UserPreferences {
-    public var id: UUID
+    public var id: UUID = UUID()
 
     // Focus Configuration (serialized)
-    public var pomodoroDuration: TimeInterval
-    public var shortBreakDuration: TimeInterval
-    public var longBreakDuration: TimeInterval
-    public var pomodorosPerCycle: Int
-    public var autoStartBreaks: Bool
-    public var autoStartWork: Bool
-    public var defaultBlockDuration: TimeInterval
-    public var blockMidpointCheckIn: Bool
-    public var flowtimeMinSessionMinutes: Int
-    public var flowtimeShowBreakSuggestion: Bool
+    public var pomodoroDuration: TimeInterval = 25 * 60
+    public var shortBreakDuration: TimeInterval = 5 * 60
+    public var longBreakDuration: TimeInterval = 15 * 60
+    public var pomodorosPerCycle: Int = 4
+    public var autoStartBreaks: Bool = true
+    public var autoStartWork: Bool = false
+    public var defaultBlockDuration: TimeInterval = 60 * 60
+    public var blockMidpointCheckIn: Bool = false
+    public var flowtimeMinSessionMinutes: Int = 5
+    public var flowtimeShowBreakSuggestion: Bool = true
 
     // General
-    public var soundEnabled: Bool
-    public var hapticEnabled: Bool
-    public var keepScreenOn: Bool
+    public var soundEnabled: Bool = true
+    public var hapticEnabled: Bool = true
+    public var keepScreenOn: Bool = false
 
     // Default focus mode
-    public var defaultMode: String  // FocusMode.rawValue
+    public var defaultMode: String = "pomodoro" // FocusMode.rawValue
 
     // Theme
-    public var themeName: String    // "default", "forest", "ocean", "sunset"
-    public var followSystemAppearance: Bool
-    public var appearanceMode: String  // "system", "light", "dark"
+    public var themeName: String = "default" // "default", "forest", "ocean", "sunset"
+    public var followSystemAppearance: Bool = true
+    public var appearanceMode: String = "system" // "system", "light", "dark"
 
     // Notifications
-    public var dailyReminderEnabled: Bool
-    public var dailyReminderHour: Int       // 0-23
-    public var dailyReminderMinute: Int     // 0-59
+    public var dailyReminderEnabled: Bool = false
+    public var dailyReminderHour: Int = 9 // 0-23
+    public var dailyReminderMinute: Int = 0 // 0-59
 
     // Onboarding
-    public var hasCompletedOnboarding: Bool
+    public var hasCompletedOnboarding: Bool = false
 
     // Streak
-    public var currentStreakDays: Int
-    public var longestStreakDays: Int
+    public var currentStreakDays: Int = 0
+    public var longestStreakDays: Int = 0
     public var lastFocusDate: Date?
 
     // Sessions
     public var showJournalAfterSession: Bool = true
 
     // Apple Health
-    public var healthLoggingEnabled: Bool
+    public var healthLoggingEnabled: Bool = false
 
     // Subscription (local cache — source of truth is StoreKit)
-    public var isProUser: Bool
+    public var isProUser: Bool = false
     public var subscriptionExpiresAt: Date?
 
     // ADHD-Friendly Mode (C7)
@@ -127,5 +127,26 @@ public final class UserPreferences {
             hapticEnabled: hapticEnabled,
             keepScreenOn: keepScreenOn
         )
+    }
+}
+
+// MARK: - One settings row across devices (#1055)
+
+extension UserPreferences {
+    /// The settings row every reader and writer uses.
+    ///
+    /// Each device creates its own row on first launch, so once Apple Cloud
+    /// sync mirrors them a store holds several. `.first` picked an arbitrary
+    /// one, which could flip between launches and processes (app vs widget).
+    /// The choice is deterministic instead, so every device and extension
+    /// settles on the same row: a row from a device that finished onboarding
+    /// wins over a fresh install's defaults, then the lowest id breaks ties.
+    public static func canonical(_ rows: [UserPreferences]) -> UserPreferences? {
+        rows.min { lhs, rhs in
+            if lhs.hasCompletedOnboarding != rhs.hasCompletedOnboarding {
+                return lhs.hasCompletedOnboarding
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
     }
 }

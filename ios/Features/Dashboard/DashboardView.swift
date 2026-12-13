@@ -445,11 +445,9 @@ struct FocusSparkChart: View {
                                     : dominantColor.opacity(0.6)
                     )
                     .cornerRadius(5)
-                    .accessibilityLabel(
-                        point.totalMinutes > 0
-                        ? "\(point.date.formatted(.dateTime.weekday(.wide))), \(point.totalMinutes) minutes"
-                        : "\(point.date.formatted(.dateTime.weekday(.wide))), no focus"
-                    )
+                    // The weekday is the label; minutes (or "No data") ride in
+                    // the value below, so VoiceOver reads them once and localized.
+                    .accessibilityLabel(point.date.formatted(.dateTime.weekday(.wide)))
                     .accessibilityValue(
                         point.totalMinutes > 0
                         ? String(localized: "\(point.totalMinutes) minutes")

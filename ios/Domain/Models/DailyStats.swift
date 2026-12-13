@@ -10,27 +10,27 @@ import SwiftData
 
 @Model
 public final class DailyStats {
-    @Attribute(.unique) public var id: UUID
-    public var date: Date                   // Normalized to start of day (midnight)
+    public var id: UUID = UUID()
+    public var date: Date = Date.now // Normalized to start of day (midnight)
 
     // Totals
-    public var totalFocusSeconds: Int
-    public var sessionsCompleted: Int
-    public var tasksCompleted: Int
-    public var longestStreak: Int           // Consecutive completed sessions without interruption
+    public var totalFocusSeconds: Int = 0
+    public var sessionsCompleted: Int = 0
+    public var tasksCompleted: Int = 0
+    public var longestStreak: Int = 0 // Consecutive completed sessions without interruption
 
     // Per-mode breakdown (Deep Work pivot: this is what makes our analytics unique)
-    public var pomodoroSeconds: Int
-    public var flowtimeSeconds: Int
-    public var timeBlockSeconds: Int
-    public var stopwatchSeconds: Int
-    public var pomodoroCount: Int
-    public var flowtimeCount: Int
-    public var timeBlockCount: Int
-    public var stopwatchCount: Int
+    public var pomodoroSeconds: Int = 0
+    public var flowtimeSeconds: Int = 0
+    public var timeBlockSeconds: Int = 0
+    public var stopwatchSeconds: Int = 0
+    public var pomodoroCount: Int = 0
+    public var flowtimeCount: Int = 0
+    public var timeBlockCount: Int = 0
+    public var stopwatchCount: Int = 0
 
     // Streak tracking
-    public var hadFocusSession: Bool        // Did the user focus at all today?
+    public var hadFocusSession: Bool = false // Did the user focus at all today?
 
     public init(date: Date) {
         self.id = UUID()
@@ -101,5 +101,49 @@ public final class DailyStats {
             .timeBlock: Double(timeBlockSeconds) / total,
             .stopwatch: Double(stopwatchSeconds) / total
         ]
+    }
+}
+
+// MARK: - Per-day merge (#1055)
+
+extension DailyStats {
+    /// One value per calendar day, oldest first.
+    ///
+    /// Each device keeps its own row per day; once Apple Cloud sync mirrors
+    /// them, a store can hold several rows for the same day, each counting the
+    /// sessions recorded on one device. Reading only `.first` showed a single
+    /// device's share, so readers fold the rows here instead. Merging on read
+    /// never writes: two devices deduplicating rows at once could delete each
+    /// other's data. A day with one row returns that row untouched; a day with
+    /// several returns an unmanaged sum (never insert or save it).
+    public static func mergedByDay(_ rows: [DailyStats], calendar: Calendar = .current) -> [DailyStats] {
+        var order: [Date] = []
+        var groups: [Date: [DailyStats]] = [:]
+        for row in rows {
+            let day = calendar.startOfDay(for: row.date)
+            if groups[day] == nil { order.append(day) }
+            groups[day, default: []].append(row)
+        }
+        return order.sorted().compactMap { day in
+            guard let group = groups[day] else { return nil }
+            guard group.count > 1 else { return group.first }
+            let merged = DailyStats(date: day)
+            for row in group {
+                merged.totalFocusSeconds += row.totalFocusSeconds
+                merged.sessionsCompleted += row.sessionsCompleted
+                merged.tasksCompleted += row.tasksCompleted
+                merged.longestStreak = max(merged.longestStreak, row.longestStreak)
+                merged.pomodoroSeconds += row.pomodoroSeconds
+                merged.flowtimeSeconds += row.flowtimeSeconds
+                merged.timeBlockSeconds += row.timeBlockSeconds
+                merged.stopwatchSeconds += row.stopwatchSeconds
+                merged.pomodoroCount += row.pomodoroCount
+                merged.flowtimeCount += row.flowtimeCount
+                merged.timeBlockCount += row.timeBlockCount
+                merged.stopwatchCount += row.stopwatchCount
+                merged.hadFocusSession = merged.hadFocusSession || row.hadFocusSession
+            }
+            return merged
+        }
     }
 }

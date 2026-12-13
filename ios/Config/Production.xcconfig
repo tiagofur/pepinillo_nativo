@@ -8,5 +8,6 @@ WS_BASE_URL = wss:$(SLASH_SLASH)$(SLASH_SLASH)api.ppn.creapolis.dev/api/v1/ws
 APP_ENVIRONMENT = production
 APS_ENVIRONMENT = production
 
-// TODO: paste Sentry DSN for the production project here (or inject via CI).
-SENTRY_DSN =
+// SENTRY_DSN comes from Secrets.xcconfig (via Shared.xcconfig). Do not
+// redefine it here: a later empty assignment overrides the secret and
+// silently disables crash reporting in shipped builds.

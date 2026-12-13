@@ -50,7 +50,8 @@ struct DashboardWidgetProvider: AppIntentTimelineProvider {
                 predicate: #Predicate { $0.date >= weekAgo && $0.date < tomorrow },
                 sortBy: [SortDescriptor(\.date)]
             )
-            let allStats = try context.fetch(descriptor)
+            // One row per device and day once Apple Cloud sync mirrors them (#1055).
+            let allStats = DailyStats.mergedByDay(try context.fetch(descriptor))
 
             // Build day data for each of the 7 days
             let formatter = DateFormatter()

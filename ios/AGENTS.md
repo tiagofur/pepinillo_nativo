@@ -31,7 +31,7 @@ macOS: [`docs/macos-design-contract.md`](docs/macos-design-contract.md).
   + sheets (`CalendarFeature`, `AuthFeature`, `ProfileFeature`,
   `EmailVerificationFeature`).
 - **Persistencia** (`Shared/Persistence/`): SwiftData `PepinilloMigrationPlan`
-  `SchemaV1..V6` (V6 = `AchievementRecord`; 8 `@Model`). `AppGroupContainer`
+  `SchemaV1..V8` (V8 = CloudKit-compatible, #1055; V5–V7 son snapshots congelados; 8 `@Model`). `AppGroupContainer`
   (grupo `group.com.pepinillo.app`) administra `PepinilloLocal.sqlite`,
   `PepinilloAppleCloud.sqlite` y legacy de recuperación.
   `PersistenceStoreRouter.reconcile(capabilities:)` conmuta `.local` /

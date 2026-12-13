@@ -29,6 +29,9 @@ struct RevenueCatIdentityTests {
         let store = TestStore(initialState: appState) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.webSocketClient.disconnect = { }
             $0.subscriptionClient.logIn = { userID in
                 loggedInID.setValue(userID)
                 return .free
@@ -63,6 +66,9 @@ struct RevenueCatIdentityTests {
         let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.webSocketClient.disconnect = { }
             $0.subscriptionClient.logIn = { userID in
                 loggedInID.setValue(userID)
                 return .free
@@ -92,6 +98,11 @@ struct RevenueCatIdentityTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.syncClient.syncAll = { }
+            $0.webSocketClient.connect = { }
+            $0.webSocketClient.disconnect = { }
             $0.subscriptionClient.logIn = { userID in
                 loggedInID.setValue(userID)
                 return .free

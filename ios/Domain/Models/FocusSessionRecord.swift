@@ -10,21 +10,21 @@ import SwiftData
 
 @Model
 public final class FocusSessionRecord {
-    @Attribute(.unique) public var id: UUID
-    public var startedAt: Date
+    public var id: UUID = UUID()
+    public var startedAt: Date = Date.now
     public var endedAt: Date?
 
     // Mode & phase
-    public var mode: String           // FocusMode.rawValue: "pomodoro", "flowtime", "timeBlock", "stopwatch"
-    public var phase: String           // Last phase: "work", "shortBreak", "longBreak", "flow", "block", "freeform"
+    public var mode: String = "" // FocusMode.rawValue: "pomodoro", "flowtime", "timeBlock", "stopwatch"
+    public var phase: String = "" // Last phase: "work", "shortBreak", "longBreak", "flow", "block", "freeform"
 
     // Duration
     public var targetDuration: TimeInterval?   // nil for Flowtime/Stopwatch
-    public var actualDuration: TimeInterval    // actual elapsed focus time
+    public var actualDuration: TimeInterval = 0 // actual elapsed focus time
 
     // Completion
-    public var wasCompleted: Bool              // finished naturally vs abandoned
-    public var interruptions: Int
+    public var wasCompleted: Bool = false // finished naturally vs abandoned
+    public var interruptions: Int = 0
 
     // Pause tracking
     public var pauseCount: Int = 0             // how many times the user paused

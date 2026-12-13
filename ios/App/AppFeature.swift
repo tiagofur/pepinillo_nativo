@@ -1826,7 +1826,9 @@ struct AppFeature {
                 todayMinutes: stats.totalFocusMinutes,
                 sessionsCompleted: stats.sessionsCompleted,
                 tasksCompleted: completedToday.count,
-                tasksTotal: todayTasks.count,
+                // #1028: the total is today's work, finished included — the
+                // active count alone drops to 0 as tasks complete («3/0»).
+                tasksTotal: todayTasks.count + completedToday.count,
                 streakDays: streakResult.days,
                 pomodoroMinutes: stats.pomodoroMinutes,
                 flowtimeMinutes: stats.flowtimeMinutes,

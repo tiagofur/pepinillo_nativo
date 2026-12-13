@@ -72,7 +72,8 @@ struct FocusWidgetProvider: AppIntentTimelineProvider {
             let todayDescriptor = FetchDescriptor<DailyStats>(
                 predicate: #Predicate { $0.date >= today && $0.date < tomorrow }
             )
-            let todayStats = try context.fetch(todayDescriptor).first
+            // One row per device and day once Apple Cloud sync mirrors them (#1055).
+            let todayStats = DailyStats.mergedByDay(try context.fetch(todayDescriptor)).first
 
             // Fetch stats for protected streak computation.
             // StreakProtectionService walks at most 730 days back; fetching 731
@@ -88,7 +89,7 @@ struct FocusWidgetProvider: AppIntentTimelineProvider {
 
             // Fetch user preferences for default mode and Pro status
             let prefsDescriptor = FetchDescriptor<UserPreferences>()
-            let prefs = try context.fetch(prefsDescriptor).first
+            let prefs = UserPreferences.canonical(try context.fetch(prefsDescriptor))
 
             let focusMinutes = todayStats?.totalFocusMinutes ?? 0
             let sessionsCompleted = todayStats?.sessionsCompleted ?? 0

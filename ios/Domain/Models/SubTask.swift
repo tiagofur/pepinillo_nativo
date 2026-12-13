@@ -6,11 +6,11 @@ import SwiftData
 
 @Model
 public final class SubTask {
-    public var id: UUID
-    public var title: String
-    public var isCompleted: Bool
-    public var sortOrder: Int
-    public var createdAt: Date
+    public var id: UUID = UUID()
+    public var title: String = ""
+    public var isCompleted: Bool = false
+    public var sortOrder: Int = 0
+    public var createdAt: Date = Date.now
 
     public var parent: TaskItem?
 

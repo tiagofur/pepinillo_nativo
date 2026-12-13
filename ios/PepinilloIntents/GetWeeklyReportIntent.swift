@@ -47,7 +47,7 @@ struct GetWeeklyReportIntent: AppIntent {
         let previousSessions = previousRecords.map { $0.toDTO() }
 
         // Fetch streak
-        let prefs = (try? context.fetch(FetchDescriptor<UserPreferences>()))?.first
+        let prefs = UserPreferences.canonical((try? context.fetch(FetchDescriptor<UserPreferences>())) ?? [])
         let streak = prefs?.currentStreakDays ?? 0
 
         let service = WeeklyReportService()
