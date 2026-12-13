@@ -389,7 +389,8 @@ fun PaywallScreen(
         Text(
             text = stringResource(R.string.paywall_legal),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            // Full onSurfaceVariant: at 60% alpha the auto-renew terms fell below 4.5:1.
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -397,57 +398,13 @@ fun PaywallScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // ── LEGAL & SUBSCRIPTION LINKS (#361) ──
-        // Each link gets a 48dp minimum touch target (super-review P2c) via
-        // minimumInteractiveComponentSize + centered content.
-        fun openUrl(url: String) {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            } catch (_: Exception) {}
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.support_btn_terms),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .wrapContentSize(Alignment.Center)
-                    .clickable { openUrl("https://creapolis.dev/terms-of-use/") },
-            )
-            Text(
-                text = "  •  ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            )
-            Text(
-                text = stringResource(R.string.support_btn_privacy),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .wrapContentSize(Alignment.Center)
-                    .clickable { openUrl("https://creapolis.dev/privacy-policy/") },
-            )
-            Text(
-                text = "  •  ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            )
-            Text(
-                text = stringResource(R.string.paywall_manage_subscription),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .wrapContentSize(Alignment.Center)
-                    .clickable { openUrl("https://play.google.com/store/account/subscriptions") },
-            )
-        }
+        PaywallLegalLinks(
+            onOpenUrl = { url ->
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: Exception) {}
+            },
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
     }
