@@ -66,4 +66,20 @@ class LocaleResourceParityTest {
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
+
+    /** Widget picker previews used hard-coded Spanish («Hoy») and English («Start Focus»). */
+    @Test
+    fun `layouts carry no hard-coded words`() {
+        val word = Regex("""android:text="([^"@?][^"]*)"""")
+        val offenders = modules.flatMap { (name, dir) ->
+            dir.resolve("src/main/res").walkTopDown()
+                .filter { it.isFile && it.extension == "xml" && it.parentFile.name.startsWith("layout") }
+                .flatMap { file ->
+                    word.findAll(file.readText()).map { it.groupValues[1] }
+                        .filter { text -> text.replace(Regex("""\\u[0-9A-Fa-f]{4}"""), "").any { it.isLetter() } }
+                        .map { "$name/${file.name}: $it" }
+                }
+        }
+        assertTrue(offenders.joinToString("\n"), offenders.isEmpty())
+    }
 }

@@ -803,6 +803,17 @@
     <string name="widget_mode_chrono">Modo cronómetro</string>
     <string name="widget_stats_locked_title">Desbloquea con Pepinillo+</string>
     <string name="widget_stats_locked_cd">Widget de estadísticas bloqueado. Toca para ver opciones de suscripción.</string>
+    <!-- Widget picker previews (were hard-coded, mixing Spanish and English) -->
+    <string name="widget_preview_chip_pomodoro">Pomo</string>
+    <string name="widget_preview_chip_flow">Flujo</string>
+    <string name="widget_preview_chip_blocks">Bloques</string>
+    <string name="widget_preview_chip_chrono">Crono</string>
+    <string name="widget_preview_start">\u25B6  Iniciar enfoque</string>
+    <string name="widget_preview_plan_title">Plan (3)</string>
+    <string name="widget_preview_focus_time">1h 25m</string>
+    <string name="widget_preview_task_1">Planificar la semana</string>
+    <string name="widget_preview_task_2">Escribir el informe</string>
+    <string name="widget_preview_task_3">Responder correos</string>
 
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Datos e IA para tu semana</string>

@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Hoy"
+        android:text="@string/widget_today"
         android:textSize="13sp"
         android:textStyle="bold"
         android:textColor="#FF43A047" />
@@ -40,7 +40,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1h 25m"
+                android:text="@string/widget_preview_focus_time"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:textColor="#212121" />
@@ -48,7 +48,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Enfoque"
+                android:text="@string/widget_focus_label"
                 android:textSize="10sp"
                 android:textColor="#757575" />
         </LinearLayout>
@@ -78,7 +78,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sesiones"
+                android:text="@string/widget_sessions_label"
                 android:textSize="10sp"
                 android:textColor="#757575" />
         </LinearLayout>
@@ -108,7 +108,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Racha"
+                android:text="@string/widget_streak_label"
                 android:textSize="10sp"
                 android:textColor="#757575" />
         </LinearLayout>
@@ -138,7 +138,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tareas"
+                android:text="@string/widget_tasks_label"
                 android:textSize="10sp"
                 android:textColor="#757575" />
         </LinearLayout>
