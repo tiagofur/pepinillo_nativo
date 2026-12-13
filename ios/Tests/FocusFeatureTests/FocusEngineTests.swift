@@ -1419,6 +1419,46 @@ struct FocusEngineAbandonTests {
     }
 }
 
+// MARK: - Manual stop of a count-up mode (#1112)
+
+@Suite("FocusEngine — Manual stop completes count-up modes", .serialized, .appGroupDefaultsSerialized)
+struct FocusEngineManualStopTests {
+
+    private func stopResult(mode: FocusMode, phase: FocusPhase, elapsed: TimeInterval) async -> FocusSessionResult? {
+        let engine = FocusEngine()
+        await engine.adoptGhostSession(mode: mode, phase: phase, elapsed: elapsed)
+        return await engine.abandonSession()
+    }
+
+    @Test func stoppingStopwatchAfterAMinuteCompletesTheSession() async {
+        let result = await stopResult(mode: .stopwatch, phase: .freeform, elapsed: 70)
+        #expect(result?.wasCompleted == true)
+    }
+
+    @Test func stoppingFlowtimeAfterAMinuteCompletesTheSession() async {
+        let result = await stopResult(mode: .flowtime, phase: .flow, elapsed: 300)
+        #expect(result?.wasCompleted == true)
+    }
+
+    @Test func stoppingStopwatchUnderAMinuteIsStillAnAbandon() async {
+        let result = await stopResult(mode: .stopwatch, phase: .freeform, elapsed: 30)
+        #expect(result?.wasCompleted == false)
+    }
+
+    @Test func stoppingPomodoroEarlyIsStillAnAbandon() async {
+        let result = await stopResult(mode: .pomodoro, phase: .work(number: 1, total: 4), elapsed: 300)
+        #expect(result?.wasCompleted == false)
+    }
+
+    @Test func ruleCoversEveryModeAndBreaks() {
+        #expect(ManualStopRule.countsAsCompleted(mode: .stopwatch, phase: .freeform, elapsed: 60))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .stopwatch, phase: .freeform, elapsed: 59))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .flowtime, phase: .flowBreak(suggestedDuration: 300), elapsed: 600))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .timeBlock, phase: .block, elapsed: 600))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .pomodoro, phase: .work(number: 1, total: 4), elapsed: 600))
+    }
+}
+
 // MARK: - Ghost adoption (Sprint-5 T1)
 
 @Suite("FocusEngine — Ghost adoption", .serialized, .appGroupDefaultsSerialized)

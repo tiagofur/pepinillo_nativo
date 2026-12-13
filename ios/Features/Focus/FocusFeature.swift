@@ -827,8 +827,8 @@ struct FocusFeature {
                 // S7: persist an abandon taken directly from the engine (see
                 // stopTapped). The stream carries no copy, so this cannot
                 // double-persist. Hold stops carry no new interval (S4).
-                // No teardown/journal: stopTapped already ran those, and the
-                // abandon was never completed.
+                // No teardown/journal: stopTapped already ran those. A Chrono or
+                // Flow stop of a minute or more arrives here marked completed (#1112).
                 guard !result.isHoldStop else { return .none }
                 return .run { [persistence] send in
                     do {
