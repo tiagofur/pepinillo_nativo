@@ -272,8 +272,9 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val weeklyPreviewLine = if (!stats.isLoading && (weeklyReport.currentWeekMinutes > 0 || weeklyReport.currentWeekSessions > 0)) {
-                stringResource(
-                    R.string.dashboard_weekly_review_preview,
+                pluralStringResource(
+                    R.plurals.dashboard_weekly_review_preview,
+                    weeklyReport.currentWeekSessions,
                     formatMinutes(weeklyReport.currentWeekMinutes),
                     weeklyReport.currentWeekSessions
                 )
@@ -292,8 +293,9 @@ fun DashboardScreen(
             )
 
             val monthlyPreviewLine = if (!stats.isLoading && stats.selectedPeriod == AnalyticsPeriod.Month && (monthlyReport.currentMonthMinutes > 0 || monthlyReport.currentMonthSessions > 0)) {
-                stringResource(
-                    R.string.dashboard_monthly_review_preview,
+                pluralStringResource(
+                    R.plurals.dashboard_monthly_review_preview,
+                    monthlyReport.currentMonthSessions,
                     formatMinutes(monthlyReport.currentMonthMinutes),
                     monthlyReport.currentMonthSessions
                 )

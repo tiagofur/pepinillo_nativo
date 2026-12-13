@@ -17,6 +17,8 @@ object WearSnapshotStore {
     private const val KEY_STREAK = "streak"
     private const val KEY_COMPLETED_TASKS = "completed_tasks"
     private const val KEY_PENDING_TASKS = "pending_tasks"
+    /** Start-of-day of the stats snapshot; see [WearDayReset.statsForToday]. */
+    private const val KEY_STATS_DAY_START_MILLIS = "stats_day_start_millis"
     private const val KEY_LAST_SYNC_AT_MILLIS = "last_sync_at_millis"
     private const val KEY_LINKED_TASK_ID = "linked_task_id"
     private const val KEY_LINKED_TASK_NAME = "linked_task_name"
@@ -110,9 +112,10 @@ object WearSnapshotStore {
             .apply()
     }
 
-    fun persistStats(context: Context, stats: WearStatsState) {
+    fun persistStats(context: Context, stats: WearStatsState, now: Long = System.currentTimeMillis()) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
+            .putLong(KEY_STATS_DAY_START_MILLIS, WearDayReset.startOfDay(now))
             .putInt(KEY_TOTAL_MINUTES, stats.totalMinutes)
             .putInt(KEY_SESSIONS, stats.sessions)
             .putInt(KEY_STREAK, stats.streak)
@@ -155,15 +158,16 @@ object WearSnapshotStore {
         return WearSnapshotTaskCodec.deserialize(tasksJson)
     }
 
-    fun readStats(context: Context): WearStatsState {
+    fun readStats(context: Context, now: Long = System.currentTimeMillis()): WearStatsState {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return WearStatsState(
+        val stats = WearStatsState(
             totalMinutes = prefs.getInt(KEY_TOTAL_MINUTES, 0),
             sessions = prefs.getInt(KEY_SESSIONS, 0),
             streak = prefs.getInt(KEY_STREAK, 0),
             completedTasks = prefs.getInt(KEY_COMPLETED_TASKS, 0),
             pendingTasks = prefs.getInt(KEY_PENDING_TASKS, -1),
         )
+        return WearDayReset.statsForToday(stats, prefs.getLong(KEY_STATS_DAY_START_MILLIS, 0L), now)
     }
 
     fun readLastSyncAtMillis(context: Context): Long? {

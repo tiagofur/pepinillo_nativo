@@ -144,6 +144,21 @@ class WearSnapshotStoreTest {
     }
 
     @Test
+    fun `stats pushed yesterday read as an empty day after midnight`() {
+        val yesterday = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        WearSnapshotStore.persistStats(
+            context,
+            WearStatsState(totalMinutes = 95, sessions = 4, streak = 6, completedTasks = 7, pendingTasks = 2),
+            now = yesterday,
+        )
+
+        assertEquals(
+            WearStatsState(totalMinutes = 0, sessions = 0, streak = 6, completedTasks = 0, pendingTasks = -1),
+            WearSnapshotStore.readStats(context),
+        )
+    }
+
+    @Test
     fun `persistThemeColors round-trips every colour and theme id`() {
         val colors = WearThemeColors(
             themeId = "ocean",
