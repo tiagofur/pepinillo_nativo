@@ -823,14 +823,7 @@ private fun VoiceStartChip(isPro: Boolean, onStartMode: (String) -> Unit) {
             val spoken = result.data
                 ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 ?.firstOrNull()
-                ?.lowercase()
-            val mode = when {
-                spoken == null -> null
-                spoken.contains("flow") -> if (isPro) "Flow" else null
-                spoken.contains("block") -> if (isPro) "Blocks" else null
-                spoken.contains("chrono") || spoken.contains("stopwatch") -> "Chrono"
-                else -> "Pomodoro"
-            }
+            val mode = WearVoiceMode.parse(spoken, isPro)
             if (mode != null) onStartMode(mode)
         }
     }
