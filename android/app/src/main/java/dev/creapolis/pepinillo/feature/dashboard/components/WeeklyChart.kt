@@ -29,6 +29,7 @@ import com.patrykandpatrick.vico.compose.common.shape.rounded
 import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.core.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.core.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.core.cartesian.decoration.HorizontalLine
@@ -66,6 +67,19 @@ fun mapToChartEntries(data: List<DailyFocus>): List<ChartEntry> {
 fun formatPreviewLine(durationText: String, sessions: Int, sessionWord: String, pattern: String): String =
     String.format(pattern, durationText, sessions, sessionWord)
 
+/** Five y-axis labels, so four equal steps between 0 and the top of the axis. */
+internal const val CHART_Y_STEPS = 4
+
+/**
+ * Top of the minutes axis: the busiest day rounded up to a multiple of [CHART_Y_STEPS],
+ * so every label is a whole minute. With Vico's auto range a 1-minute week spread five
+ * labels over 0..1 and printed «1 min, 0 min, 0 min, 0 min, 0 min».
+ */
+internal fun chartAxisMaxMinutes(maxMinutes: Int): Int {
+    val steps = (maxMinutes + CHART_Y_STEPS - 1) / CHART_Y_STEPS
+    return maxOf(1, steps) * CHART_Y_STEPS
+}
+
 // ---------------------------------------------------------------------------
 // FocusChart composable — Vico-based implementation
 // ---------------------------------------------------------------------------
@@ -95,6 +109,11 @@ fun FocusChart(
         }
     }
 
+    val axisMax = chartAxisMaxMinutes(data.maxOf { it.minutes })
+    val rangeProvider = remember(axisMax) {
+        CartesianLayerRangeProvider.fixed(minY = 0.0, maxY = axisMax.toDouble())
+    }
+
     // Column layer with rounded corners and accent color
     val columnLayer = rememberColumnCartesianLayer(
         columnProvider = ColumnCartesianLayer.ColumnProvider.series(
@@ -106,6 +125,7 @@ fun FocusChart(
                 ),
             ),
         ),
+        rangeProvider = rangeProvider,
     )
 
     // Y-axis with localized minute suffix (super-review P2k: "45m" was hardcoded English).
@@ -115,7 +135,7 @@ fun FocusChart(
     }
     val startAxis = VerticalAxis.rememberStart(
         valueFormatter = yFormatter,
-        itemPlacer = VerticalAxis.ItemPlacer.count({ 5 }),
+        itemPlacer = VerticalAxis.ItemPlacer.count({ CHART_Y_STEPS + 1 }),
     )
 
     // X-axis with day labels
