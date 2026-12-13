@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Pepinillo</string>
+    <string name="app_name" translatable="false">Pepinillo</string>
 
     <!-- TimerScreen -->
     <string name="focus_complete">Focus complete!</string>

@@ -835,11 +835,12 @@ private fun VoiceStartChip(isPro: Boolean, onStartMode: (String) -> Unit) {
         }
     }
 
+    val voicePrompt = stringResource(R.string.voice_prompt_mode)
     Button(
         onClick = {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_prompt_mode))
+                putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
             }
             // E4: resolveActivity can still miss (package visibility filtering), so the
             // launch itself is guarded as well — degrade to a toast instead of crashing.
