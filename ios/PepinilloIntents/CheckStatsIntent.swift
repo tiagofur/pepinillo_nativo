@@ -45,7 +45,7 @@ struct CheckStatsIntent: AppIntent {
             return .result(dialog: "No focus sessions yet today. Ready to start one? 🎯")
         }
 
-        var response = String(localized: "Today you've focused \(minutes) minutes across \(sessions) session\(sessions == 1 ? "" : "s").")
+        var response = Self.focusSummary(minutes: minutes, sessions: sessions)
 
         if streak > 0 {
             response += " " + String(localized: "Your streak is \(streak) day\(streak == 1 ? "" : "s"). 🔥")
@@ -56,5 +56,14 @@ struct CheckStatsIntent: AppIntent {
         }
 
         return .result(dialog: "\(response)")
+    }
+
+    /// First sentence of the spoken answer. `bundle` lets tests read the
+    /// es and pt translations without switching the device language.
+    static func focusSummary(minutes: Int, sessions: Int, bundle: Bundle = .main) -> String {
+        // The count goes through the catalog's plural rule ("%lld sessions"):
+        // an English "s" suffix said «3 sesións» / «3 sessãos» in es and pt.
+        let sessionsText = String(localized: "\(sessions) sessions", bundle: bundle)
+        return String(localized: "Today you've focused \(minutes) minutes across \(sessionsText).", bundle: bundle)
     }
 }
