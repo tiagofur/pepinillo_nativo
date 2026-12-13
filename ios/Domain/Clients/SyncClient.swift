@@ -330,7 +330,7 @@ extension SyncClient: DependencyKey {
 
                 // 5. Apply server response (newer keys win — server handles LWW)
                 for serverPref in response.preferences {
-                    let serverDate = iso.date(from: serverPref.updatedAt) ?? Date.now
+                    let serverDate = ServerDate.parse(serverPref.updatedAt) ?? Date.now
                     await persistence.applyServerPreference(serverPref.key, serverPref.value, serverDate)
                 }
 
@@ -461,7 +461,7 @@ extension SyncClient: DependencyKey {
                     }
                 }
                 for serverPref in response.settings {
-                    let serverDate = iso.date(from: serverPref.updatedAt) ?? Date.now
+                    let serverDate = ServerDate.parse(serverPref.updatedAt) ?? Date.now
                     await persistence.applyServerPreference(serverPref.key, serverPref.value, serverDate)
                 }
 
@@ -493,7 +493,6 @@ extension SyncClient: DependencyKey {
                 // performInitialSync is allowed for all users (free + pro) to pull
                 // server data on first authenticated session.
 
-                let iso = ISO8601DateFormatter()
                 var taskCursor: String? = nil
                 var sessionCursor: String? = nil
                 let pageLimit = 100
@@ -548,7 +547,7 @@ extension SyncClient: DependencyKey {
                     // Process settings (only on first page — server contract)
                     if isFirstPage {
                         for serverPref in response.settings {
-                            let serverDate = iso.date(from: serverPref.updatedAt) ?? Date.now
+                            let serverDate = ServerDate.parse(serverPref.updatedAt) ?? Date.now
                             await persistence.applyServerPreference(serverPref.key, serverPref.value, serverDate)
                         }
                         isFirstPage = false
@@ -576,8 +575,6 @@ extension SyncClient: DependencyKey {
                     throw SyncError.notAuthenticated
                 }
                 guard AppGroupDefaults.canBackendSync else { return }
-
-                let iso = ISO8601DateFormatter()
 
                 // ── Phase 1: Fetch ALL server pages into memory ──────────────────
                 // We accumulate every page before touching local storage so that a
@@ -661,7 +658,7 @@ extension SyncClient: DependencyKey {
                     }
                 }
                 for serverPref in allServerSettings {
-                    let serverDate = iso.date(from: serverPref.updatedAt) ?? Date.now
+                    let serverDate = ServerDate.parse(serverPref.updatedAt) ?? Date.now
                     await persistence.applyServerPreference(serverPref.key, serverPref.value, serverDate)
                 }
 

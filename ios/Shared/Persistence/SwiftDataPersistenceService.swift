@@ -699,7 +699,7 @@ public final class SwiftDataPersistenceService {
             // converge. Unknown server timestamps never overwrite (fail-closed
             // on malformed payloads).
             guard let updatedStr = serverTask.updatedAt,
-                  let serverUpdatedAt = ISO8601DateFormatter().date(from: updatedStr),
+                  let serverUpdatedAt = ServerDate.parse(updatedStr),
                   serverUpdatedAt >= local.updatedAt else { return }
 
             local.title = serverTask.title ?? local.title
@@ -709,7 +709,7 @@ public final class SwiftDataPersistenceService {
             // Keep the updatedAt fallback for legacy rows completed before the
             // field existed — closer to the event than device-now.
             if serverTask.isFinished {
-                if let serverCompleted = serverTask.completedAt.flatMap(ISO8601DateFormatter().date(from:)) {
+                if let serverCompleted = ServerDate.parse(serverTask.completedAt) {
                     local.completedAt = serverCompleted
                 } else if local.completedAt == nil {
                     local.completedAt = serverUpdatedAt
@@ -726,11 +726,11 @@ public final class SwiftDataPersistenceService {
                 local.recurringTemplateID = UUID(uuidString: templateId)
             }
             if let createdStr = serverTask.createdDate {
-                local.createdAt = ISO8601DateFormatter().date(from: createdStr) ?? local.createdAt
+                local.createdAt = ServerDate.parse(createdStr) ?? local.createdAt
             }
             // Issue #989 PR-B: dueDate is the canonical carrier. finishDate is
             // no longer read — the backend backfilled due_date from it.
-            local.dueDate = serverTask.dueDate.flatMap(ISO8601DateFormatter().date(from:))
+            local.dueDate = ServerDate.parse(serverTask.dueDate)
             // The today-pin and drag order ride strict-newer server data only:
             // tasks uploaded by pre-PR-B iOS hold false/0 server-side, and a
             // timestamp tie (our own upload echo) is not the server's truth to
@@ -740,7 +740,7 @@ public final class SwiftDataPersistenceService {
                 // Issue #1023: server truth wins, null included — a null plan is
                 // «Quitar fecha» on another device. Plans are protected from
                 // uploads that omit the key on the server, not here.
-                local.plannedDate = serverTask.plannedDate.flatMap(ISO8601DateFormatter().date(from:))
+                local.plannedDate = ServerDate.parse(serverTask.plannedDate)
                 local.sortOrder = serverTask.sortOrder ?? 0
             }
             local.serverId = serverTask.id
@@ -778,8 +778,8 @@ public final class SwiftDataPersistenceService {
             // updatedAt fallback covers legacy rows completed before the field
             // existed.
             newTask.completedAt = serverTask.isFinished
-                ? (serverTask.completedAt.flatMap(ISO8601DateFormatter().date(from:))
-                    ?? serverTask.updatedAt.flatMap(ISO8601DateFormatter().date(from:))
+                ? (ServerDate.parse(serverTask.completedAt)
+                    ?? ServerDate.parse(serverTask.updatedAt)
                     ?? Date.now)
                 : nil
             newTask.completedPomodoros = serverTask.completedPomodoros
@@ -791,14 +791,14 @@ public final class SwiftDataPersistenceService {
                 newTask.recurringTemplateID = UUID(uuidString: templateId)
             }
             if let createdStr = serverTask.createdDate {
-                newTask.createdAt = ISO8601DateFormatter().date(from: createdStr) ?? Date.now
+                newTask.createdAt = ServerDate.parse(createdStr) ?? Date.now
             }
-            newTask.dueDate = serverTask.dueDate.flatMap(ISO8601DateFormatter().date(from:))
+            newTask.dueDate = ServerDate.parse(serverTask.dueDate)
             // Insert: the server row is authoritative (nothing local to lose).
             newTask.scheduledForToday = serverTask.scheduledForToday ?? false
             // Issue #991 PR-D (juez r1): the insert branch is the fresh-install
             // path — the whole server snapshot lands here, plans included.
-            newTask.plannedDate = serverTask.plannedDate.flatMap(ISO8601DateFormatter().date(from:))
+            newTask.plannedDate = ServerDate.parse(serverTask.plannedDate)
             newTask.sortOrder = serverTask.sortOrder ?? 0
             context.insert(newTask)
 
@@ -972,9 +972,8 @@ public final class SwiftDataPersistenceService {
         }
 
         // Create new record from server data
-        let iso = ISO8601DateFormatter()
-        let startedAt = iso.date(from: dto.startedAt) ?? Date.now
-        let endedAt = dto.endedAt.flatMap { iso.date(from: $0) }
+        let startedAt = ServerDate.parse(dto.startedAt) ?? Date.now
+        let endedAt = ServerDate.parse(dto.endedAt)
 
         let record = FocusSessionRecord(
             mode: dto.mode,

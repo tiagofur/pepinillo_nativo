@@ -6,6 +6,28 @@
 
 import Foundation
 
+// MARK: - Server timestamps
+
+/// Parses RFC 3339 timestamps coming from the backend.
+///
+/// `ISO8601DateFormatter()` with default options rejects fractional seconds,
+/// but the backend echoes whatever the writing client sent (Android and web
+/// send milliseconds, e.g. `2026-07-22T08:33:32.123Z`) and stamps server-side
+/// times with Go's nanosecond precision. Without the fallback, edits made on
+/// another device were silently skipped by the pull merge and sessions landed
+/// on "now" instead of their real start time.
+public enum ServerDate {
+    public static func parse(_ string: String?) -> Date? {
+        guard let raw = string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else { return nil }
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: raw) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: raw)
+    }
+}
+
 // MARK: - Request DTOs
 
 public struct LoginRequest: Codable, Sendable, Equatable {
