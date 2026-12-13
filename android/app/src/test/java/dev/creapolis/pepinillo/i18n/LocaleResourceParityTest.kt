@@ -1,0 +1,69 @@
+package dev.creapolis.pepinillo.i18n
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * Guards the es/pt string catalogs of :app and :wear (parity with iOS #1104): every
+ * translatable key exists, placeholders match English, and labels that are not brand
+ * names are actually translated.
+ */
+class LocaleResourceParityTest {
+
+    private val appDir: File = generateSequence(File(System.getProperty("user.dir")!!).absoluteFile) { it.parentFile }
+        .flatMap { sequenceOf(it, File(it, "app"), File(it, "android/app")) }
+        .first { File(it, "src/main/res/values/strings.xml").exists() && File(it, "../wear").exists() }
+    private val modules = listOf("app" to appDir, "wear" to File(appDir, "../wear").canonicalFile)
+    private val locales = listOf("es", "pt")
+    private val placeholder = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(\.\d+)?[sdfxXc]""")
+
+    /** Keys that once shipped in English to es/pt users. */
+    private val mustBeTranslated = mapOf(
+        "app" to listOf("nav_dashboard", "dashboard_title", "filter_inbox"),
+        "wear" to listOf("diag_timer"),
+    )
+
+    private fun strings(file: File): Map<String, String> {
+        if (!file.exists()) return emptyMap()
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val out = mutableMapOf<String, String>()
+        for (tag in listOf("string", "plurals")) {
+            val nodes = doc.getElementsByTagName(tag)
+            for (i in 0 until nodes.length) {
+                val el = nodes.item(i) as org.w3c.dom.Element
+                if (el.getAttribute("translatable") == "false") continue
+                out["$tag/${el.getAttribute("name")}"] = el.textContent
+            }
+        }
+        return out
+    }
+
+    private fun catalog(module: File, qualifier: String) =
+        module.resolve("src/main/res/$qualifier").listFiles { f -> f.extension == "xml" }.orEmpty()
+            .fold(emptyMap<String, String>()) { acc, f -> acc + strings(f) }
+
+    @Test
+    fun `es and pt catalogs cover every key with matching placeholders`() {
+        val problems = mutableListOf<String>()
+        for ((name, dir) in modules) {
+            val base = catalog(dir, "values")
+                .filterKeys { !it.startsWith("string/com_google_android_gms") && it != "string/app_name" }
+            for (locale in locales) {
+                val translated = catalog(dir, "values-$locale")
+                for ((key, english) in base) {
+                    val value = translated[key]
+                    if (value == null) { problems += "$name/$locale missing $key"; continue }
+                    val a = placeholder.findAll(english.replace("%%", "")).map { it.value }.sorted().toList()
+                    val b = placeholder.findAll(value.replace("%%", "")).map { it.value }.sorted().toList()
+                    if (a != b) problems += "$name/$locale placeholders differ in $key: $a vs $b"
+                }
+                for (key in mustBeTranslated[name].orEmpty()) {
+                    if (translated["string/$key"] == base["string/$key"]) problems += "$name/$locale $key still English"
+                }
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+}

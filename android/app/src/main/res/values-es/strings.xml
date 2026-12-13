@@ -84,7 +84,7 @@
     <string name="automation">Automatizaci\u00f3n</string>
     <string name="auto_start_breaks">Auto-iniciar descansos</string>
     <string name="auto_start_next_pomodoro">Auto-iniciar pr\u00f3ximo Pomodoro</string>
-    <string name="feedback_section">Feedback</string>
+    <string name="feedback_section">Comentarios</string>
     <string name="sound">Sonido</string>
     <string name="vibration">Vibraci\u00f3n</string>
     <string name="appearance">Apariencia</string>
@@ -464,7 +464,7 @@
     <!-- Navigation -->
     <string name="nav_focus">Enfoque</string>
     <string name="nav_plan">Plan</string>
-    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_dashboard">Panel</string>
     <string name="nav_more">M\u00e1s</string>
 
     <!-- More Screen -->
@@ -495,7 +495,7 @@
     <string name="more_week_label">Semana %1$d</string>
 
     <!-- Dashboard Content -->
-    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_title">Panel</string>
     <string name="dashboard_subtitle">Tu resumen de enfoque</string>
     <string name="dashboard_focus_time">Tiempo Enfoque</string>
     <string name="dashboard_sessions">Sesiones</string>
@@ -584,7 +584,7 @@
     <string name="auth_password_hint">M\u00edn. 8 caracteres, con may\u00fasculas, min\u00fasculas y un n\u00famero</string>
     <string name="cd_logo">Logo de Pepinillo</string>
     <!-- Plan categories -->
-    <string name="filter_inbox">Inbox</string>
+    <string name="filter_inbox">Bandeja de entrada</string>
     <string name="tasks_quick_add_inbox">Capturar una tarea...</string>
     <string name="tasks_quick_add_upcoming">Planificar una tarea...</string>
     <string name="tasks_empty_today_title">Nada para hoy</string>
