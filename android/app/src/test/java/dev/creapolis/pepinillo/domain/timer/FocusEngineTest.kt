@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.After
@@ -1989,5 +1990,63 @@ class FocusEngineTest {
         engine.startBlockWithDuration(durationMinutes = 90)
         advanceUntilIdle()
         assertEquals(90 * 60 * 1000L, engine.state.value.totalMillis)
+    }
+
+    // ── Manual stop of a count-up mode (#1112) ──
+
+    private fun TestScope.wasCompletedOnStop(mode: FocusMode, phase: FocusPhase, elapsedMillis: Long): Boolean {
+        kotlinx.coroutines.runBlocking {
+            engine.restoreState(
+                mode = mode,
+                phase = phase,
+                elapsedMillis = elapsedMillis,
+                totalMillis = 25 * 60 * 1000L,
+                completedSessions = 0,
+                sessionStartTime = System.currentTimeMillis() - elapsedMillis,
+            )
+        }
+        testScope.testScheduler.runCurrent()
+        engine.stop()
+        testScope.testScheduler.runCurrent()
+        val completed = slot<Boolean>()
+        coVerify(exactly = 1) {
+            sessionRepository.recordSession(
+                mode = mode.name,
+                startTime = any(),
+                endTime = any(),
+                durationMillis = any(),
+                linkedTaskId = any(),
+                phase = phase.name,
+                wasCompleted = capture(completed),
+                interruptions = any(),
+                pauseCount = any(),
+                totalPauseMillis = any(),
+                pomodoroNumber = any(),
+                journalNote = any(),
+                satisfactionRating = any(),
+                targetDurationMillis = any(),
+            )
+        }
+        return completed.captured
+    }
+
+    @Test
+    fun `stopping chrono after a minute counts as a completed session`() = runTest {
+        assertTrue(testScope.wasCompletedOnStop(FocusMode.Chrono, FocusPhase.Work, 70_000L))
+    }
+
+    @Test
+    fun `stopping flow after a minute counts as a completed session`() = runTest {
+        assertTrue(testScope.wasCompletedOnStop(FocusMode.Flow, FocusPhase.Work, 5 * 60_000L))
+    }
+
+    @Test
+    fun `stopping chrono under a minute is still an abandon`() = runTest {
+        assertFalse(testScope.wasCompletedOnStop(FocusMode.Chrono, FocusPhase.Work, 30_000L))
+    }
+
+    @Test
+    fun `stopping pomodoro early is still an abandon`() = runTest {
+        assertFalse(testScope.wasCompletedOnStop(FocusMode.Pomodoro, FocusPhase.Work, 5 * 60_000L))
     }
 }
