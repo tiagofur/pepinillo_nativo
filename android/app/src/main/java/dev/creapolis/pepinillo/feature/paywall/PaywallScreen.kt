@@ -100,6 +100,7 @@ fun PaywallScreen(
             // Error cleared (next attempt started): re-arm the haptic.
             hapticFiredForRes = null
         } else if (error != dev.creapolis.pepinillo.R.string.paywall_purchase_pending &&
+            error != dev.creapolis.pepinillo.R.string.paywall_products_unavailable &&
             hapticFiredForRes != error
         ) {
             hapticFiredForRes = error
@@ -283,9 +284,12 @@ fun PaywallScreen(
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = { viewModel.retryProducts() }) {
-                        Text(stringResource(R.string.paywall_btn_retry))
+                    // Retry only once the in-flight load has settled.
+                    if (!uiState.isLoadingProducts) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(onClick = { viewModel.retryProducts() }) {
+                            Text(stringResource(R.string.paywall_btn_retry))
+                        }
                     }
                 }
             }
@@ -343,7 +347,7 @@ fun PaywallScreen(
         }
 
         // ── ERROR ──
-        uiState.errorRes?.let { errorRes ->
+        uiState.purchaseErrorRes?.let { errorRes ->
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(errorRes),

@@ -36,8 +36,13 @@ data class PaywallUiState(
     val isPepinilloPlus: Boolean = false,
     val shouldAutoDismiss: Boolean = false,
     val showCreateAccountNudge: Boolean = false,
+    val isLoadingProducts: Boolean = false,
     @field:androidx.annotation.StringRes val errorRes: Int? = null,
-)
+) {
+    /** Error for the purchase button area; a failed plan load is already shown where the plans go. */
+    val purchaseErrorRes: Int?
+        get() = errorRes?.takeUnless { it == dev.creapolis.pepinillo.R.string.paywall_products_unavailable }
+}
 
 @HiltViewModel
 class PaywallViewModel @Inject constructor(
@@ -68,6 +73,7 @@ class PaywallViewModel @Inject constructor(
     // account transfers it (RC alias) and the post-login reconcile syncs
     // the server.
     private val _showCreateAccountNudge = MutableStateFlow(false)
+    private val _isLoadingProducts = MutableStateFlow(false)
 
     fun dismissCreateAccountNudge() {
         _showCreateAccountNudge.value = false
@@ -94,22 +100,43 @@ class PaywallViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PaywallUiState())
 
-    val uiState: StateFlow<PaywallUiState> = combine(baseUiState, _showCreateAccountNudge) { base, nudge ->
-        base.copy(showCreateAccountNudge = nudge)
+    val uiState: StateFlow<PaywallUiState> = combine(
+        baseUiState,
+        _showCreateAccountNudge,
+        _isLoadingProducts,
+    ) { base, nudge, loading ->
+        base.copy(showCreateAccountNudge = nudge, isLoadingProducts = loading)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PaywallUiState())
 
     init {
-        viewModelScope.launch {
-            subscriptionManager.connect()
-            subscriptionManager.queryProducts()
-        }
+        loadProducts()
     }
 
     fun retryProducts() {
-        _errorRes.value = null
+        loadProducts()
+    }
+
+    /**
+     * One offerings request at a time: a Retry tap while the first load is still in
+     * flight used to start a parallel query. A failed or empty load surfaces a localized
+     * error instead of an endless spinner.
+     */
+    private fun loadProducts() {
+        if (_isLoadingProducts.value) return
+        _isLoadingProducts.value = true
+        if (_errorRes.value == dev.creapolis.pepinillo.R.string.paywall_products_unavailable) {
+            _errorRes.value = null
+        }
         viewModelScope.launch {
-            subscriptionManager.connect()
-            subscriptionManager.queryProducts()
+            try {
+                subscriptionManager.connect()
+                val loaded = subscriptionManager.queryProducts()
+                if (!loaded && subscriptionManager.products.value.isEmpty()) {
+                    _errorRes.value = dev.creapolis.pepinillo.R.string.paywall_products_unavailable
+                }
+            } finally {
+                _isLoadingProducts.value = false
+            }
         }
     }
 
