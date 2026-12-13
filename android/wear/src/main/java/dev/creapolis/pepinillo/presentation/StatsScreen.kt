@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -174,7 +175,7 @@ fun StatsScreen(
             StatRow(
                 emoji = "🔥",
                 label = stringResource(R.string.streak),
-                value = stringResource(R.string.days, state.streak),
+                value = pluralStringResource(R.plurals.days, state.streak, state.streak),
             )
         }
         item {

@@ -168,7 +168,10 @@
     <string name="report_title_momentum">Building Momentum</string>
     <string name="report_title_growing">Growing Your Focus Practice</string>
     <string name="report_title_review">Your %1$s in Review</string>
-    <string name="report_highlight_focus">You focused for %1$dh %2$dm across %3$d sessions</string>
+    <plurals name="report_highlight_focus">
+        <item quantity="one">You focused for %1$dh %2$dm across %3$d session</item>
+        <item quantity="other">You focused for %1$dh %2$dm across %3$d sessions</item>
+    </plurals>
     <string name="report_highlight_completion_up">Completion rate: %1$d%% — up from %2$d%%</string>
     <string name="report_highlight_completion_down">Completion rate: %1$d%% — down from %2$d%%</string>
     <string name="report_highlight_completion">Completion rate: %1$d%%</string>
@@ -180,7 +183,10 @@
     <string name="report_rec_peak_hours">Schedule your hardest tasks during your %1$s peak window</string>
     <string name="report_rec_dnd">Try enabling Do Not Disturb or using shorter 15-minute sessions</string>
     <string name="report_rec_top_task">Your top task consumed %1$dm of focus — consider breaking it into subtasks</string>
-    <string name="report_rec_match_pace">Aim for at least %1$d sessions next %2$s to match your previous pace</string>
+    <plurals name="report_rec_match_pace">
+        <item quantity="one">Aim for at least %1$d session next %2$s to match your previous pace</item>
+        <item quantity="other">Aim for at least %1$d sessions next %2$s to match your previous pace</item>
+    </plurals>
     <string name="report_period_week">Week</string>
     <string name="report_period_month">Month</string>
     <string name="report_category_achievement">achievement</string>
@@ -489,7 +495,10 @@
     <string name="review_headline_up">You focused %1$s this week — up %2$s from last week!</string>
     <string name="review_headline_down">You focused %1$s this week — down %2$s from last week.</string>
     <string name="review_headline_steady">You focused %1$s this week, holding steady.</string>
-    <string name="review_headline_streak">🔥 %1$d-day streak and counting!</string>
+    <plurals name="review_headline_streak">
+        <item quantity="one">🔥 %1$d-day streak and counting!</item>
+        <item quantity="other">🔥 %1$d-day streak and counting!</item>
+    </plurals>
     <string name="review_monthly_headline_up">You focused %1$s this month — up %2$s!</string>
     <string name="review_monthly_headline_down">You focused %1$s this month — down %2$s.</string>
     <string name="review_monthly_headline_steady">You focused %1$s this month, holding steady.</string>
@@ -816,8 +825,14 @@
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Data &amp; AI insights for your week</string>
     <string name="dashboard_monthly_review_subtitle">Data &amp; AI insights for your month</string>
-    <string name="dashboard_weekly_review_preview">%1$s focused in %2$d sessions this week</string>
-    <string name="dashboard_monthly_review_preview">%1$s focused in %2$d sessions this month</string>
+    <plurals name="dashboard_weekly_review_preview">
+        <item quantity="one">%1$s focused in %2$d session this week</item>
+        <item quantity="other">%1$s focused in %2$d sessions this week</item>
+    </plurals>
+    <plurals name="dashboard_monthly_review_preview">
+        <item quantity="one">%1$s focused in %2$d session this month</item>
+        <item quantity="other">%1$s focused in %2$d sessions this month</item>
+    </plurals>
     <string name="dashboard_weekly_review_hint">Opens your weekly productivity report</string>
     <string name="dashboard_monthly_review_hint">Opens your monthly productivity report</string>
     <string name="btn_new_task">New task</string>

@@ -55,8 +55,8 @@ class TemplateReportGenerator @Inject constructor(
         val minutes = totalMinutes % 60
         val sessions = payload.summary.totalSessions
 
-        val focusHighlight = context.getString(
-            R.string.report_highlight_focus, hours, minutes, sessions,
+        val focusHighlight = context.resources.getQuantityString(
+            R.plurals.report_highlight_focus, sessions, hours, minutes, sessions,
         )
 
         val completionRate = computeCompletionRate(payload)
@@ -157,7 +157,7 @@ class TemplateReportGenerator @Inject constructor(
         if (payload.trends.sessionsChange < 0) {
             val prevSessions = payload.summary.totalSessions - payload.trends.sessionsChange
             val periodLabel = periodLabel(payload.period)
-            recommendations += context.getString(R.string.report_rec_match_pace, prevSessions, periodLabel)
+            recommendations += context.resources.getQuantityString(R.plurals.report_rec_match_pace, prevSessions, prevSessions, periodLabel)
         }
 
         return recommendations

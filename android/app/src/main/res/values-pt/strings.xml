@@ -160,7 +160,11 @@
     <string name="report_title_momentum">Construindo impulso</string>
     <string name="report_title_growing">Desenvolvendo sua pr\u00e1tica de foco</string>
     <string name="report_title_review">Sua %1$s em revis\u00e3o</string>
-    <string name="report_highlight_focus">Voc\u00ea focou %1$dh %2$dm em %3$d sess\u00f5es</string>
+    <plurals name="report_highlight_focus">
+        <item quantity="one">Você focou %1$dh %2$dm em %3$d sessão</item>
+        <item quantity="many">Você focou %1$dh %2$dm em %3$d sessões</item>
+        <item quantity="other">Você focou %1$dh %2$dm em %3$d sessões</item>
+    </plurals>
     <string name="report_highlight_completion_up">Taxa de conclus\u00e3o: %1$d%% — subiu de %2$d%%</string>
     <string name="report_highlight_completion_down">Taxa de conclus\u00e3o: %1$d%% — caiu de %2$d%%</string>
     <string name="report_highlight_completion">Taxa de conclus\u00e3o: %1$d%%</string>
@@ -172,7 +176,11 @@
     <string name="report_rec_peak_hours">Agende suas tarefas mais dif\u00edceis durante sua janela pico de %1$s</string>
     <string name="report_rec_dnd">Tente ativar N\u00e3o Perturbe ou usar sess\u00f5es mais curtas de 15 minutos</string>
     <string name="report_rec_top_task">Sua tarefa principal consumiu %1$dm de foco — considere dividi-la em subtarefas</string>
-    <string name="report_rec_match_pace">Tente pelo menos %1$d sess\u00f5es na pr\u00f3xima %2$s para igualar seu ritmo anterior</string>
+    <plurals name="report_rec_match_pace">
+        <item quantity="one">Tente pelo menos %1$d sessão na próxima %2$s para igualar seu ritmo anterior</item>
+        <item quantity="many">Tente pelo menos %1$d sessões na próxima %2$s para igualar seu ritmo anterior</item>
+        <item quantity="other">Tente pelo menos %1$d sessões na próxima %2$s para igualar seu ritmo anterior</item>
+    </plurals>
     <string name="report_period_week">Semana</string>
     <string name="report_period_month">M\u00eas</string>
     <string name="report_category_achievement">conquista</string>
@@ -479,8 +487,16 @@
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Dados e IA para a sua semana</string>
     <string name="dashboard_monthly_review_subtitle">Dados e IA para o seu mês</string>
-    <string name="dashboard_weekly_review_preview">%1$s focado em %2$d sessões esta semana</string>
-    <string name="dashboard_monthly_review_preview">%1$s focado em %2$d sessões este mês</string>
+    <plurals name="dashboard_weekly_review_preview">
+        <item quantity="one">%1$s focado em %2$d sessão esta semana</item>
+        <item quantity="many">%1$s focado em %2$d sessões esta semana</item>
+        <item quantity="other">%1$s focado em %2$d sessões esta semana</item>
+    </plurals>
+    <plurals name="dashboard_monthly_review_preview">
+        <item quantity="one">%1$s focado em %2$d sessão este mês</item>
+        <item quantity="many">%1$s focado em %2$d sessões este mês</item>
+        <item quantity="other">%1$s focado em %2$d sessões este mês</item>
+    </plurals>
     <string name="dashboard_weekly_review_hint">Abre seu relatório semanal de produtividade</string>
     <string name="dashboard_monthly_review_hint">Abre seu relatório mensal de produtividade</string>
     <string name="btn_new_task">Nova tarefa</string>
@@ -818,7 +834,11 @@
     <string name="review_headline_up">Focou %1$s esta semana — mais %2$s do que na semana passada!</string>
     <string name="review_headline_down">Focou %1$s esta semana — %2$s a menos do que na semana passada.</string>
     <string name="review_headline_steady">Focou %1$s esta semana, mantendo-se estável.</string>
-    <string name="review_headline_streak">🔥 Sequência de %1$d dias e a contar!</string>
+    <plurals name="review_headline_streak">
+        <item quantity="one">🔥 Sequência de %1$d dia e a contar!</item>
+        <item quantity="many">🔥 Sequência de %1$d dias e a contar!</item>
+        <item quantity="other">🔥 Sequência de %1$d dias e a contar!</item>
+    </plurals>
     <string name="review_monthly_headline_up">Focou %1$s este mês — mais %2$s!</string>
     <string name="review_monthly_headline_down">Focou %1$s este mês — %2$s a menos.</string>
     <string name="review_monthly_headline_steady">Focou %1$s este mês, mantendo-se estável.</string>

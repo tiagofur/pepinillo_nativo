@@ -57,7 +57,9 @@ class LocaleResourceParityTest {
                     if (value == null) { problems += "$name/$locale missing $key"; continue }
                     val a = placeholder.findAll(english.replace("%%", "")).map { it.value }.sorted().toList()
                     val b = placeholder.findAll(value.replace("%%", "")).map { it.value }.sorted().toList()
-                    if (a != b) problems += "$name/$locale placeholders differ in $key: $a vs $b"
+                    // A plural joins its items' text, and es/pt add a «many» item: compare the set there.
+                    val differ = if (key.startsWith("plurals/")) a.toSet() != b.toSet() else a != b
+                    if (differ) problems += "$name/$locale placeholders differ in $key: $a vs $b"
                 }
                 for (key in mustBeTranslated[name].orEmpty()) {
                     if (translated["string/$key"] == base["string/$key"]) problems += "$name/$locale $key still English"
@@ -89,6 +91,23 @@ class LocaleResourceParityTest {
         val vos = Regex("""\b(Sincronizá|Sumate|Desbloqueá|[Ii]ngresá|[Rr]evisá|[Ii]ntentá|[Ii]niciá|[Ee]legí|[Tt]ocá|[Pp]odés|[Tt]enés|[Qq]uerés|[Pp]robá|[Cc]reá|[Uu]sá)\b""")
         val hits = modules.flatMap { (name, dir) ->
             catalog(dir, "values-es").filterValues { vos.containsMatchIn(it) }.map { "$name: ${it.key} = ${it.value}" }
+        }
+        assertTrue(hits.joinToString("\n"), hits.isEmpty())
+    }
+
+    /**
+     * «1 days», «in 1 sessions»: a number in front of a counted noun needs <plurals>,
+     * not a <string> that is always plural.
+     */
+    @Test
+    fun `counted sessions and days use plurals`() {
+        // Never shown with 1: milestones start at 7 days / 10 sessions, records at MIN_CELEBRATED_STREAK.
+        val neverOne = setOf("string/celebration_streak_title", "string/celebration_sessions_title", "string/cd_streak_record")
+        val counted = Regex("""%(\d+\$)?d (sessions|days|sesiones|días|sessões|dias)\b""")
+        val hits = modules.flatMap { (name, dir) ->
+            listOf("values", "values-es", "values-pt").flatMap { q ->
+                catalog(dir, q).filter { it.key.startsWith("string/") && it.key !in neverOne && counted.containsMatchIn(it.value) }.map { "$name/$q: ${it.key} = ${it.value}" }
+            }
         }
         assertTrue(hits.joinToString("\n"), hits.isEmpty())
     }

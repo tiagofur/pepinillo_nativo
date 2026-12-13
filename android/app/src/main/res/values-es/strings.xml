@@ -168,7 +168,11 @@
     <string name="report_title_momentum">Construyendo impulso</string>
     <string name="report_title_growing">Desarrollando tu pr\u00e1ctica de enfoque</string>
     <string name="report_title_review">Tu %1$s en revisi\u00f3n</string>
-    <string name="report_highlight_focus">Te enfocaste %1$dh %2$dm en %3$d sesiones</string>
+    <plurals name="report_highlight_focus">
+        <item quantity="one">Te enfocaste %1$dh %2$dm en %3$d sesión</item>
+        <item quantity="many">Te enfocaste %1$dh %2$dm en %3$d sesiones</item>
+        <item quantity="other">Te enfocaste %1$dh %2$dm en %3$d sesiones</item>
+    </plurals>
     <string name="report_highlight_completion_up">Tasa de completado: %1$d%% — subi\u00f3 de %2$d%%</string>
     <string name="report_highlight_completion_down">Tasa de completado: %1$d%% — baj\u00f3 de %2$d%%</string>
     <string name="report_highlight_completion">Tasa de completado: %1$d%%</string>
@@ -180,7 +184,11 @@
     <string name="report_rec_peak_hours">Programa tus tareas m\u00e1s dif\u00edciles durante tu ventana pico de %1$s</string>
     <string name="report_rec_dnd">Prueba activar No Molestar o usar sesiones m\u00e1s cortas de 15 minutos</string>
     <string name="report_rec_top_task">Tu tarea principal consumi\u00f3 %1$dm de enfoque — considera dividirla en subtareas</string>
-    <string name="report_rec_match_pace">Intenta al menos %1$d sesiones la pr\u00f3xima %2$s para igualar tu ritmo anterior</string>
+    <plurals name="report_rec_match_pace">
+        <item quantity="one">Intenta al menos %1$d sesión la próxima %2$s para igualar tu ritmo anterior</item>
+        <item quantity="many">Intenta al menos %1$d sesiones la próxima %2$s para igualar tu ritmo anterior</item>
+        <item quantity="other">Intenta al menos %1$d sesiones la próxima %2$s para igualar tu ritmo anterior</item>
+    </plurals>
     <string name="report_period_week">Semana</string>
     <string name="report_period_month">Mes</string>
     <string name="report_category_achievement">logro</string>
@@ -410,7 +418,11 @@
     <string name="review_headline_up">Enfocaste %1$s esta semana — ¡%2$s más que la semana pasada!</string>
     <string name="review_headline_down">Enfocaste %1$s esta semana — %2$s menos que la semana pasada.</string>
     <string name="review_headline_steady">Enfocaste %1$s esta semana, manteniéndote estable.</string>
-    <string name="review_headline_streak">🔥 ¡Racha de %1$d días y contando!</string>
+    <plurals name="review_headline_streak">
+        <item quantity="one">🔥 ¡Racha de %1$d día y contando!</item>
+        <item quantity="many">🔥 ¡Racha de %1$d días y contando!</item>
+        <item quantity="other">🔥 ¡Racha de %1$d días y contando!</item>
+    </plurals>
     <string name="review_monthly_headline_up">Enfocaste %1$s este mes — ¡%2$s más!</string>
     <string name="review_monthly_headline_down">Enfocaste %1$s este mes — %2$s menos.</string>
     <string name="review_monthly_headline_steady">Enfocaste %1$s este mes, manteniéndote estable.</string>
@@ -818,8 +830,16 @@
     <!-- Reflection & Quick Add -->
     <string name="dashboard_weekly_review_subtitle">Datos e IA para tu semana</string>
     <string name="dashboard_monthly_review_subtitle">Datos e IA para tu mes</string>
-    <string name="dashboard_weekly_review_preview">%1$s enfocado en %2$d sesiones esta semana</string>
-    <string name="dashboard_monthly_review_preview">%1$s enfocado en %2$d sesiones este mes</string>
+    <plurals name="dashboard_weekly_review_preview">
+        <item quantity="one">%1$s enfocado en %2$d sesión esta semana</item>
+        <item quantity="many">%1$s enfocado en %2$d sesiones esta semana</item>
+        <item quantity="other">%1$s enfocado en %2$d sesiones esta semana</item>
+    </plurals>
+    <plurals name="dashboard_monthly_review_preview">
+        <item quantity="one">%1$s enfocado en %2$d sesión este mes</item>
+        <item quantity="many">%1$s enfocado en %2$d sesiones este mes</item>
+        <item quantity="other">%1$s enfocado en %2$d sesiones este mes</item>
+    </plurals>
     <string name="dashboard_weekly_review_hint">Abre tu informe semanal de productividad</string>
     <string name="dashboard_monthly_review_hint">Abre tu informe mensual de productividad</string>
     <string name="btn_new_task">Nueva tarea</string>

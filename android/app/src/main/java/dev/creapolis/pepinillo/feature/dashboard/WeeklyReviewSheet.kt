@@ -392,7 +392,7 @@ private fun ReviewHeadline(
         if (streak > 0) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.review_headline_streak, streak),
+                text = pluralStringResource(R.plurals.review_headline_streak, streak, streak),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
