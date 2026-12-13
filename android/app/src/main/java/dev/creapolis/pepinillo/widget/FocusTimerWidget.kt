@@ -1,6 +1,7 @@
 package dev.creapolis.pepinillo.widget
 
 import android.content.Context
+import android.util.Log
 import android.content.Intent
 import android.content.res.Configuration
 import android.view.View
@@ -66,6 +67,7 @@ import dev.creapolis.pepinillo.feature.focus.FocusMode
 import dev.creapolis.pepinillo.service.FocusTimerService
 import androidx.glance.LocalContext
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -649,7 +651,10 @@ class FocusTimerWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        CoroutineScope(Dispatchers.IO).launch {
+        // A Glance/DataStore failure while seeding the first widget must not crash
+        // the app process from this unhandled IO coroutine.
+        val onError = CoroutineExceptionHandler { _, e -> Log.e("FocusTimerWidget", "onEnabled seeding failed", e) }
+        CoroutineScope(Dispatchers.IO).launch(onError) {
             updateAppWidgetState(context, PreferencesGlanceStateDefinition, GlanceAppWidgetManager(context).getGlanceIds(FocusTimerWidget::class.java).firstOrNull() ?: return@launch) { prefs ->
                 prefs.toMutablePreferences().apply {
                     // P2e: preserve the user's mode — onEnabled fires when the first
