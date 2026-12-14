@@ -404,7 +404,12 @@ public actor FocusEngine {
     /// task surviving until delivery: a quick startTapped (or the AppFeature
     /// stop→start path) used to cancel it and drop the session. Nil when idle.
     public func abandonSession() -> FocusSessionResult? {
-        takeTerminalResult(completed: false)
+        // #1112: stopping Chrono or Flow is how they end, so a work phase of a
+        // minute or more counts as completed; any other manual stop is an abandon.
+        let completed = state.map {
+            ManualStopRule.countsAsCompleted(mode: $0.mode, phase: $0.phase, elapsed: $0.elapsedSeconds)
+        } ?? false
+        return takeTerminalResult(completed: completed)
     }
 
     /// Shared terminal-result builder: cancels timing, folds the final phase into
@@ -944,5 +949,23 @@ public actor FocusEngine {
         breakSuggestionEmitted = false
         midpointEmitted = false
         phaseTimerEnd = nil
+    }
+}
+
+// MARK: - Manual stop rule (#1112)
+
+/// Whether a session the user stops by hand counts as completed.
+///
+/// Stopwatch (Chrono) and Flowtime have no target: stopping them is how they end,
+/// so a work phase of at least `minimumCompletedSeconds` counts toward today's
+/// sessions, the streak and milestones. Before, every manual stop was an abandon
+/// and a stopwatch-only user never built a streak. Pomodoro and Time Block stopped
+/// early are still abandoned; breaks never count. Mirrors `ManualStopRule` on Android.
+public enum ManualStopRule {
+    /// Shorter stops are treated as an accidental start.
+    public static let minimumCompletedSeconds: TimeInterval = 60
+
+    public static func countsAsCompleted(mode: FocusMode, phase: FocusPhase, elapsed: TimeInterval) -> Bool {
+        mode.direction == .countUp && phase.isWork && elapsed >= minimumCompletedSeconds
     }
 }

@@ -480,7 +480,10 @@ class FocusEngine @Inject constructor(
         )
         scope.launch {
             if (snapshot.elapsedMillis > 0 && snapshot.sessionStartTime > 0) {
-                recordSession(snapshot, wasCompleted = false)
+                recordSession(
+                    snapshot,
+                    wasCompleted = ManualStopRule.countsAsCompleted(snapshot.mode, snapshot.phase, snapshot.elapsedMillis),
+                )
             }
         }
     }
