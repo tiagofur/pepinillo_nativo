@@ -1,6 +1,6 @@
 # Mapa de producto — qué existe hoy
 
-**Última reconciliación**: 2026-12-04 (fuente ejecutable: código + tests +
+**Última reconciliación**: 2026-12-14 (fuente ejecutable: código + tests +
 `contracts/openapi.yaml`). Distingue siempre **implemented today** de
 **target/visión** (`docs/prd-v2.md`).
 
@@ -10,10 +10,10 @@
 
 | Plataforma | Estado | Base local | Build |
 | :--- | :--- | :--- | :--- |
-| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, v1.3.0 build 16) | SwiftData `SchemaV6` (`PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
+| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, 1.3.0 publicada; `main` en v1.3.1 build 17) | SwiftData `SchemaV8` (CloudKit-safe `#1055`, `PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
 | **watchOS** | Activa, companion completo (timer/tasks/dashboard) | Compartida con iOS vía `WatchConnectivityClient` (ticks 1 Hz) | scheme `Pepinillo Dev` (embed watch) |
-| **macOS (`PepinilloMac`)** | Activa, App Store (`com.pepinillo.app`, v1.3.0 build 16; menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV6` compartido; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
-| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; 3.1.0 publicada, `main` lleva v3.2.0 build 32 lista para envío — #1074) | Room v16 (7 entidades, `schemas/` 8–16; auto-reparación `users.birthDate` #1082) | `./gradlew :app:assembleDebug` |
+| **macOS (`PepinilloMac`)** | Activa, App Store (`com.pepinillo.app`, 1.3.0 publicada; `main` en v1.3.1 build 17 con Live Activities Mac en SDK 27.3+; menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV8` local; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
+| **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; 3.1.0 publicada, `main` lleva v3.2.0 build 32 lista para envío con Live Updates Android 16+ — #1074) | Room v16 (7 entidades, `schemas/` 8–16; auto-reparación `users.birthDate` #1082) | `./gradlew :app:assembleDebug` |
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
 | **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000021`) | `go test ./...`, `deploy.yml` |
 | **Web (`web/`)** | **SHIPPED + PARIDAD MAC** (epic #809 cerrado + issue #871: PWA `app.pepinillo.app` + landing `pepinillo.app`; design system idéntico a PepinilloMac — tokens AppTheme.classic, sidebar Reminders con filtros de Plan, toolbars por panel, ring de Foco con malla ambiente y PhaseColors, menús contextuales, Panel = Mac Today; móvil con gramática Mac táctil) | IndexedDB (`idb`) | `pnpm test` / `make test-web` |
