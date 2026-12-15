@@ -10,8 +10,8 @@ macOS: [`docs/macos-design-contract.md`](docs/macos-design-contract.md).
 
 - `Pepinillo.xcodeproj` **se genera** con `xcodegen generate` (está en
   `.gitignore`). Nunca editar el `.xcodeproj` a mano ni commitearlo.
-- **11 targets** (`MARKETING_VERSION: "1.3.0"`,
-  `CURRENT_PROJECT_VERSION: "16"`): `Pepinillo` (iOS 17+), `PepinilloMac`
+- **11 targets** (`MARKETING_VERSION: "1.3.1"`,
+  `CURRENT_PROJECT_VERSION: "17"`): `Pepinillo` (iOS 17+), `PepinilloMac`
   (macOS 15+), `PepinilloWidgetExtension`, `PepinilloShareExtension`,
   `PepinilloWidgetMacExtension`, `PepinilloWatch` (watchOS 10+),
   `PepinilloWatchWidgetExtension`, `PepinilloControlCenter` (iOS 18+),
