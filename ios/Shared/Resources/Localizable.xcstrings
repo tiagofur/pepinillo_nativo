@@ -748,22 +748,6 @@
         }
       }
     },
-    "%@ complete!" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¡%@ completado!"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ concluído!"
-          }
-        }
-      }
-    },
     "%@ focused" : {
       "localizations" : {
         "es" : {
@@ -6124,16 +6108,22 @@
     },
     "Block" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocks"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloque"
+            "value" : "Bloques"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloco"
+            "value" : "Blocos"
           }
         }
       }
@@ -10338,20 +10328,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Flowtime"
+            "state" : "translated",
+            "value" : "Flow"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flowtime"
+            "value" : "Flow"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flowtime"
+            "value" : "Flow"
           }
         }
       }
@@ -10386,14 +10376,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Stopwatch"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cronómetro"
+            "value" : "Crono"
           }
         },
         "pt" : {
@@ -10410,20 +10400,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Time Block"
+            "state" : "translated",
+            "value" : "Blocks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloque de tiempo"
+            "value" : "Bloques"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloco de tempo"
+            "value" : "Blocos"
           }
         }
       }
@@ -11082,13 +11072,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flujo"
+            "value" : "Flow"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fluxo"
+            "value" : "Flow"
           }
         }
       }
@@ -11098,19 +11088,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flowtime"
+            "value" : "Flow"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiempo fluido"
+            "value" : "Flow"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fluxo"
+            "value" : "Flow"
           }
         }
       }
@@ -11118,16 +11108,22 @@
     "Flowtime, Time Block, unlimited tasks" : {
       "extractionState" : "stale",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flow, Blocks, unlimited tasks"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flowtime, Bloques de Tiempo, tareas ilimitadas"
+            "value" : "Flow, Bloques, tareas ilimitadas"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flowtime, Blocos de Tempo, tarefas ilimitadas"
+            "value" : "Flow, Blocos, tarefas ilimitadas"
           }
         }
       }
@@ -11135,16 +11131,22 @@
     "flowtime, time blocks, and stopwatch" : {
       "extractionState" : "stale",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flow, Blocks, and Stopwatch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "flowtime, bloques de tiempo y cronómetro"
+            "value" : "Flow, Bloques y Crono"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "flowtime, blocos de tempo e cronômetro"
+            "value" : "Flow, Blocos e Cronômetro"
           }
         }
       }
@@ -11160,7 +11162,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foco"
+            "value" : "Enfoque"
           }
         },
         "pt" : {
@@ -12006,32 +12008,44 @@
     },
     "For an afternoon session, try Flowtime — let your natural rhythm guide the length." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For an afternoon session, try Flow — let your natural rhythm guide the length."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para una sesión vespertina, prueba Flowtime — deja que tu ritmo natural guíe la duración."
+            "value" : "Para una sesión vespertina, prueba Flow — deja que tu ritmo natural guíe la duración."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para uma sessão vespertina, experimente o Flowtime — deixe seu ritmo natural guiar a duração."
+            "value" : "Para uma sessão vespertina, experimente o Flow — deixe seu ritmo natural guiar a duração."
           }
         }
       }
     },
     "For an evening session, try a Time Block — set a fixed duration to avoid going too late." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For an evening session, try Blocks — set a fixed duration to avoid going too late."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para una sesión nocturna, prueba un Bloque de tiempo — establece una duración fija para no terminar muy tarde."
+            "value" : "Para una sesión nocturna, prueba Bloques — establece una duración fija para no terminar muy tarde."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para uma sessão noturna, experimente um Bloco de tempo — defina uma duração fixa para não ir muito tarde."
+            "value" : "Para uma sessão noturna, experimente Blocos — defina uma duração fixa para não ir muito tarde."
           }
         }
       }
@@ -14570,20 +14584,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Flowtime"
+            "state" : "translated",
+            "value" : "Flow"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiempo fluido"
+            "value" : "Flow"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fluxo"
+            "value" : "Flow"
           }
         }
       }
@@ -14689,14 +14703,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Stopwatch"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cronómetro"
+            "value" : "Crono"
           }
         },
         "pt" : {
@@ -14713,20 +14727,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Time Block"
+            "state" : "translated",
+            "value" : "Blocks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloque de tiempo"
+            "value" : "Bloques"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloco de tempo"
+            "value" : "Blocos"
           }
         }
       }
@@ -14834,14 +14848,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Focus"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foco"
+            "value" : "Enfoque"
           }
         },
         "pt" : {
@@ -17508,16 +17522,22 @@
       "comment" : "FAQ answer for how focus modes work.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pepinillo offers four focus modes: Pomodoro (25/5 cycles), Flow (start when ready, stop when done), Blocks (fixed schedule), and Stopwatch (simple timer). Choose the mode that fits your work style from the Focus tab."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pepinillo ofrece cuatro modos de enfoque: Pomodoro (ciclos de 25/5), Flowtime (empieza cuando estés listo, para cuando termines), Bloques de tiempo (horario fijo) y Cronómetro (temporizador simple). Elige el modo que mejor se adapte a tu estilo desde la pestaña Enfoque."
+            "value" : "Pepinillo ofrece cuatro modos de enfoque: Pomodoro (ciclos de 25/5), Flow (empieza cuando estés listo, para cuando termines), Bloques (horario fijo) y Crono (temporizador simple). Elige el modo que mejor se adapte a tu estilo desde la pestaña Enfoque."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Pepinillo oferece quatro modos de foco: Pomodoro (ciclos de 25/5), Flowtime (comece quando estiver pronto, pare quando terminar), Blocos de tempo (agenda fixa) e Cronômetro (temporizador simples). Escolha o modo que melhor se adapta ao seu estilo na aba Foco."
+            "value" : "O Pepinillo oferece quatro modos de foco: Pomodoro (ciclos de 25/5), Flow (comece quando estiver pronto, pare quando terminar), Blocos (agenda fixa) e Cronômetro (temporizador simples). Escolha o modo que melhor se adapta ao seu estilo na aba Foco."
           }
         }
       }
@@ -22111,7 +22131,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cronómetro"
+            "value" : "Crono"
           }
         },
         "pt" : {
@@ -23202,19 +23222,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time Block"
+            "value" : "Blocks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloque de tiempo"
+            "value" : "Bloques"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloco de tempo"
+            "value" : "Blocos"
           }
         }
       }
@@ -24222,23 +24242,6 @@
         }
       }
     },
-    "Watch" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crono"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crono"
-          }
-        }
-      }
-    },
     "We sent a 6-digit code to\n**%@**" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -24749,7 +24752,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foco"
+            "value" : "Enfoque"
           }
         },
         "pt" : {
@@ -26035,16 +26038,22 @@
     "Flowtime and Time Block are part of Pepinillo+" : {
       "comment" : "Paywall header for this trigger (#1133).",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flow and Blocks are part of Pepinillo+"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiempo fluido y Bloque de tiempo son parte de Pepinillo+"
+            "value" : "Flow y Bloques son parte de Pepinillo+"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fluxo e Bloco de tempo fazem parte do Pepinillo+"
+            "value" : "Flow e Blocos fazem parte do Pepinillo+"
           }
         }
       }
@@ -26106,7 +26115,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomodoro y Cronómetro siguen siendo gratis, siempre."
+            "value" : "Pomodoro y Crono siguen siendo gratis, siempre."
           }
         },
         "pt" : {

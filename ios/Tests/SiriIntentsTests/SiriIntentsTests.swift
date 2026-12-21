@@ -23,12 +23,11 @@ struct SiriIntentsTests {
         #expect(FocusModeEntity.stopwatch.id == "stopwatch")
     }
 
-    @Test("FocusModeEntity display names are human-readable")
-    func focusModeEntityDisplayNames() {
-        #expect(FocusModeEntity.pomodoro.displayName == "Pomodoro")
-        #expect(FocusModeEntity.flowtime.displayName == "Flowtime")
-        #expect(FocusModeEntity.timeBlock.displayName == "Time Block")
-        #expect(FocusModeEntity.stopwatch.displayName == "Stopwatch")
+    @Test("Siri names each mode like the Focus screen, in any language (#1163)")
+    func focusModeEntityDisplayNamesMatchFocus() {
+        for entity in FocusModeEntity.allCases {
+            #expect(entity.displayName == FocusMode(rawValue: entity.rawValue)?.displayName)
+        }
     }
 
     @Test("FocusModeEntity emoji icons are correct")

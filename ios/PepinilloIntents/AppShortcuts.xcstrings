@@ -526,19 +526,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar modo flujo en ${applicationName}"
+            "value": "Iniciar modo Flow en ${applicationName}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar modo fluxo no ${applicationName}"
+            "value": "Iniciar modo Flow no ${applicationName}"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar modo fluxo no ${applicationName}"
+            "value": "Iniciar modo Flow no ${applicationName}"
           }
         }
       }

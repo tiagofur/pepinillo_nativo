@@ -67,9 +67,9 @@
 
     <!-- Modes -->
     <string name="mode_pomodoro">Pomodoro</string>
-    <string name="mode_flow">Tiempo Fluido</string>
+    <string name="mode_flow">Flow</string>
     <string name="mode_blocks">Bloques</string>
-    <string name="mode_chrono">Cronómetro</string>
+    <string name="mode_chrono">Crono</string>
 
     <!-- Notification phase labels -->
     <string name="phase_focus">Enfoque</string>

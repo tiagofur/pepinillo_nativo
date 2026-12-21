@@ -410,7 +410,7 @@ struct MacTodayView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(mode?.macDisplayName ?? session.mode)
+                    Text(mode?.displayName ?? session.mode)
                         .font(.body.weight(.medium))
                     Text("·")
                         .foregroundStyle(.tertiary)

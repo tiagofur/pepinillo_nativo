@@ -99,20 +99,18 @@ extension NotificationClient {
                 content.sound = .default
 
                 let modeEmoji: String
-                let modeName: String
                 switch mode {
-                case "pomodoro":  modeEmoji = "🍅"; modeName = "Pomodoro"
-                case "flowtime":  modeEmoji = "🌊"; modeName = "Flowtime"
-                case "timeBlock": modeEmoji = "📦"; modeName = "Time Block"
-                case "stopwatch": modeEmoji = "⏱️"; modeName = "Stopwatch"
-                default:           modeEmoji = "🧠"; modeName = "Focus"
+                case "pomodoro":  modeEmoji = "🍅"
+                case "flowtime":  modeEmoji = "🌊"
+                case "timeBlock": modeEmoji = "📦"
+                case "stopwatch": modeEmoji = "⏱️"
+                default:           modeEmoji = "🧠"
                 }
 
+                content.title = "\(modeEmoji) \(String(localized: "Session complete!"))"
                 if let task = taskTitle, !task.isEmpty {
-                    content.title = "\(modeEmoji) \(String(localized: "Session complete!"))"
                     content.body = String(localized: "Great work on \(task). Take a well-deserved break.")
                 } else {
-                    content.title = "\(modeEmoji) \(String(localized: "\(modeName) complete!"))"
                     content.body = String(localized: "Nice work! Time to step away for a bit.")
                 }
 

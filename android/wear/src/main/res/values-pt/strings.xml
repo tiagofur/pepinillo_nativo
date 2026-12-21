@@ -48,8 +48,8 @@
 
     <!-- Modes -->
     <string name="mode_pomodoro">Pomodoro</string>
-    <string name="mode_flow">Tempo Fluido</string>
-    <string name="mode_blocks">Blocos de Tempo</string>
+    <string name="mode_flow">Flow</string>
+    <string name="mode_blocks">Blocos</string>
     <string name="mode_chrono">Cronômetro</string>
 
     <!-- Tiles -->
