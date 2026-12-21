@@ -297,6 +297,8 @@ struct TaskListFeature {
             case taskDeleted(UUID)
             case taskCompletionChanged(UUID, Bool)
             case showPaywall
+            /// The free active-task cap blocked an add (#1133: paywall says so).
+            case showTaskLimitPaywall
         }
 
         // Task detail sheet
@@ -517,7 +519,7 @@ struct TaskListFeature {
                         !$0.isCompleted && !$0.isRecurringTemplate
                     }.count
                     if activeCount >= Self.freeActiveTaskLimit {
-                        return .send(.delegate(.showPaywall))
+                        return .send(.delegate(.showTaskLimitPaywall))
                     }
                 }
 
@@ -1086,7 +1088,7 @@ struct TaskListFeature {
                 // Free tier: same active-task cap as manual adds (#216, S7).
                 // Without this, imports bypassed the limit entirely.
                 if !state.isProUser, baseActiveCount >= Self.freeActiveTaskLimit {
-                    return .send(.delegate(.showPaywall))
+                    return .send(.delegate(.showTaskLimitPaywall))
                 }
                 let isProUser = state.isProUser
                 return .run { [spotlight, remindersClient] send in
@@ -1131,7 +1133,7 @@ struct TaskListFeature {
                         }
                         await send(.remindersImported(imported: imported, skipped: skipped))
                         if capped {
-                            await send(.delegate(.showPaywall))
+                            await send(.delegate(.showTaskLimitPaywall))
                         }
                         return
                     } catch {

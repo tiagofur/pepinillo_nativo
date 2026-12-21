@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.feature.paywall.PaywallReason
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,7 @@ import androidx.compose.material.icons.rounded.BarChart
 @Composable
 fun DashboardAdaptiveLayout(
     onCalendarClick: () -> Unit,
-    onNavigateToPaywall: () -> Unit,
+    onNavigateToPaywall: (PaywallReason) -> Unit,
     onStartFocusClick: () -> Unit,
     onNavigateToAIReport: () -> Unit,
 ) {

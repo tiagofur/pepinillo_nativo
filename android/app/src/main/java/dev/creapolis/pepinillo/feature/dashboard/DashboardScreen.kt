@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.feature.paywall.PaywallReason
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lock
@@ -62,7 +63,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
     onCalendarClick: () -> Unit = {},
-    onNavigateToPaywall: () -> Unit = {},
+    onNavigateToPaywall: (PaywallReason) -> Unit = {},
     onStartFocusClick: () -> Unit = {},
     onNavigateToAIReport: () -> Unit = {},
 ) {
@@ -125,7 +126,7 @@ fun DashboardScreen(
                     state = rememberTooltipState()
                 ) {
                     IconButton(onClick = {
-                        if (canUseAI) onNavigateToAIReport() else onNavigateToPaywall()
+                        if (canUseAI) onNavigateToAIReport() else onNavigateToPaywall(PaywallReason.AiReport)
                     }) {
                         ProLockedIcon(
                             icon = Icons.Rounded.AutoAwesome,
@@ -144,7 +145,7 @@ fun DashboardScreen(
                     state = rememberTooltipState()
                 ) {
                     IconButton(onClick = {
-                        if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall()
+                        if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall(PaywallReason.Reviews)
                     }) {
                         ProLockedIcon(
                             icon = Icons.Rounded.Summarize,
@@ -163,7 +164,7 @@ fun DashboardScreen(
                     state = rememberTooltipState()
                 ) {
                     IconButton(onClick = {
-                        if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall()
+                        if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall(PaywallReason.Reviews)
                     }) {
                         // #1134: DateRange looked like the Calendar action next to it.
                         ProLockedIcon(
@@ -229,7 +230,7 @@ fun DashboardScreen(
             selected = stats.selectedPeriod,
             onSelect = { period ->
                 if (!hasLocalPremium && period != AnalyticsPeriod.Week) {
-                    onNavigateToPaywall()
+                    onNavigateToPaywall(PaywallReason.General)
                 } else {
                     viewModel.setPeriod(period)
                 }
@@ -296,7 +297,7 @@ fun DashboardScreen(
                 icon = Icons.Rounded.Summarize,
                 tintColor = DomainColors.ReviewWeekly, // Orange
                 onClick = {
-                    if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall()
+                    if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall(PaywallReason.Reviews)
                 }
             )
 
@@ -317,7 +318,7 @@ fun DashboardScreen(
                 icon = Icons.Rounded.DateRange,
                 tintColor = DomainColors.ReviewMonthly, // Purple
                 onClick = {
-                    if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall()
+                    if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall(PaywallReason.Reviews)
                 }
             )
         }

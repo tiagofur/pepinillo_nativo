@@ -1264,7 +1264,7 @@ struct TaskListFeatureTests {
         }
 
         await store.send(.addTaskTapped)
-        await store.receive(.delegate(.showPaywall))
+        await store.receive(.delegate(.showTaskLimitPaywall))
         #expect(store.state.tasks.count == limit)
         #expect(store.state.newTaskTitle == "Fourth task")
     }
@@ -2242,7 +2242,7 @@ struct TaskListFeatureTests {
 
         await store.send(.importFromRemindersTapped)
         // S7 RED pre-fix: proceeds to fetch (real EventKit) instead of paywall.
-        await store.receive(.delegate(.showPaywall))
+        await store.receive(.delegate(.showTaskLimitPaywall))
     }
 
     @Test("reminders import stops at free limit mid-run")
@@ -2274,7 +2274,7 @@ struct TaskListFeatureTests {
 
         await store.send(.importFromRemindersTapped)
         await store.receive(\.remindersImported)
-        await store.receive(.delegate(.showPaywall))
+        await store.receive(.delegate(.showTaskLimitPaywall))
 
         // S7 RED pre-fix: all 5 import with no cap and no paywall.
         #expect(savedCount.value == 1)
@@ -2414,7 +2414,7 @@ struct TaskListFeatureTests {
 
         await store.send(.capturedTaskReady)
         await store.receive(.addTaskTapped)
-        await store.receive(.delegate(.showPaywall))
+        await store.receive(.delegate(.showTaskLimitPaywall))
 
         // The capture must survive for the retry after the paywall.
         #expect(store.state.newTaskTitle == "One more capture")

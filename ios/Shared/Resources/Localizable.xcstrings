@@ -26031,6 +26031,159 @@
           }
         }
       }
+    },
+    "Flowtime and Time Block are part of Pepinillo+" : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo fluido y Bloque de tiempo son parte de Pepinillo+"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluxo e Bloco de tempo fazem parte do Pepinillo+"
+          }
+        }
+      }
+    },
+    "You've reached %lld active tasks" : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegaste a %lld tareas activas"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você chegou a %lld tarefas ativas"
+          }
+        }
+      }
+    },
+    "Weekly and monthly reviews are part of Pepinillo+" : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los resúmenes semanales y mensuales son parte de Pepinillo+"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os resumos semanais e mensais fazem parte do Pepinillo+"
+          }
+        }
+      }
+    },
+    "AI reports come with Everywhere/AI+" : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los informes de IA vienen con Everywhere/AI+"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os relatórios de IA vêm com o Everywhere/AI+"
+          }
+        }
+      }
+    },
+    "Pomodoro and Stopwatch stay free, always." : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro y Cronómetro siguen siendo gratis, siempre."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro e Cronômetro continuam grátis, sempre."
+          }
+        }
+      }
+    },
+    "Complete or delete a task to add another, or get unlimited tasks with Pepinillo+." : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa o borra una tarea para añadir otra, o ten tareas ilimitadas con Pepinillo+."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conclua ou exclua uma tarefa para adicionar outra, ou tenha tarefas ilimitadas com o Pepinillo+."
+          }
+        }
+      }
+    },
+    "Your free dashboard keeps showing this week's focus." : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu panel gratis sigue mostrando el enfoque de esta semana."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu painel grátis continua mostrando o foco desta semana."
+          }
+        }
+      }
+    },
+    "A monthly analysis of how you focus, written for you." : {
+      "comment" : "Paywall header for this trigger (#1133).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un análisis mensual de cómo te enfocas, escrito para ti."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma análise mensal de como você se concentra, escrita para você."
+          }
+        }
+      }
+    },
+    "Focus deeper. Sync when you need it." : {
+      "comment" : "General paywall headline (#1133): leads with focus, not sync.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfócate más. Sincroniza cuando lo necesites."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foque mais. Sincronize quando precisar."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

@@ -441,6 +441,14 @@
     <!-- Paywall -->
     <string name="paywall_title">Eleva tu Enfoque</string>
     <string name="paywall_subtitle">Elige el plan que se adapte a tu flujo de trabajo</string>
+    <string name="paywall_reason_mode_title">Flow y Bloques de Tiempo son parte de Pepinillo+</string>
+    <string name="paywall_reason_mode_subtitle">Pomodoro y Crono siguen siendo gratis, siempre.</string>
+    <string name="paywall_reason_tasks_title">Llegaste a 10 tareas activas</string>
+    <string name="paywall_reason_tasks_subtitle">Completa o borra una tarea para añadir otra, o ten tareas ilimitadas con Pepinillo+.</string>
+    <string name="paywall_reason_reviews_title">Los resúmenes semanales y mensuales son parte de Pepinillo+</string>
+    <string name="paywall_reason_reviews_subtitle">Tu panel gratis sigue mostrando el enfoque de esta semana.</string>
+    <string name="paywall_reason_ai_title">Los informes de IA vienen con Everywhere/AI+</string>
+    <string name="paywall_reason_ai_subtitle">Un análisis mensual de cómo te enfocas, escrito para ti.</string>
     <string name="paywall_one_time">Pago \u00fanico</string>
     <string name="paywall_subscription">Suscripci\u00f3n</string>
     <string name="paywall_monthly">Mensual</string>

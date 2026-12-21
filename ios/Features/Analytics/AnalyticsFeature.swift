@@ -127,7 +127,7 @@ struct AnalyticsFeature {
         case aiReportTapped(ReportPeriod)
         case aiReportDismissed
         case aiReport(PresentationAction<AIReportFeature.Action>)
-        case paywallRequested
+        case paywallRequested(PaywallReason)
     }
 
     /// Value-type snapshot for transferring daily aggregated data across concurrency boundaries.
@@ -181,7 +181,7 @@ struct AnalyticsFeature {
 
             case .periodChanged(let period):
                 if !state.isProUser && period != .week {
-                    return .send(.paywallRequested)
+                    return .send(.paywallRequested(.general))
                 }
                 state.period = period
                 state.isLoading = true
@@ -270,7 +270,7 @@ struct AnalyticsFeature {
                 return loadData(for: state.period, isPro: state.isProUser)
 
             case .weeklyReviewTapped:
-                guard state.isProUser else { return .send(.paywallRequested) }
+                guard state.isProUser else { return .send(.paywallRequested(.reviews)) }
                 state.weeklyReview = WeeklyReviewFeature.State()
                 return .none
 
@@ -282,7 +282,7 @@ struct AnalyticsFeature {
                 return .none
 
             case .monthlyReviewTapped:
-                guard state.isProUser else { return .send(.paywallRequested) }
+                guard state.isProUser else { return .send(.paywallRequested(.reviews)) }
                 state.monthlyReview = MonthlyReviewFeature.State()
                 return .none
 
@@ -294,7 +294,7 @@ struct AnalyticsFeature {
                 return .none
 
             case .aiReportTapped(let period):
-                guard state.isProUser else { return .send(.paywallRequested) }
+                guard state.isProUser else { return .send(.paywallRequested(.aiReport)) }
                 state.aiReport = AIReportFeature.State(period: period)
                 return .none
 

@@ -1255,8 +1255,48 @@ struct AppFeatureIntegrationTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.analytics(.paywallRequested)) {
+        await store.send(.analytics(.paywallRequested(.reviews))) {
+            $0.paywall.reason = .reviews
             $0.focus.showPaywall = true
+        }
+    }
+
+    @Test("A task-limit paywall says so, and a later upgrade tap resets it (#1133)")
+    func paywallReasonFollowsTheTrigger() async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.tasks(.delegate(.showTaskLimitPaywall))) {
+            $0.paywall.reason = .taskLimit
+            $0.focus.showPaywall = true
+        }
+        await store.send(.upgradeTapped) {
+            $0.paywall.reason = .general
+        }
+    }
+
+    @Test("Choosing a locked focus mode opens the paywall about modes (#1133)")
+    func lockedModePaywallReason() async {
+        var initialState = AppFeature.State()
+        initialState.focus.isProUser = false
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.focus(.modeSelected(.flowtime))) {
+            $0.focus.showPaywall = true
+            $0.paywall.reason = .focusMode
         }
     }
 

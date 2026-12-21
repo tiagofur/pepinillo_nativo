@@ -357,7 +357,7 @@ struct AnalyticsFeatureTests {
         store.exhaustivity = .off
 
         await store.send(.periodChanged(.month))
-        await store.receive(.paywallRequested)
+        await store.receive(.paywallRequested(.general))
         #expect(store.state.period == .week)
     }
 
@@ -374,7 +374,7 @@ struct AnalyticsFeatureTests {
         store.exhaustivity = .off
 
         await store.send(.periodChanged(.year))
-        await store.receive(.paywallRequested)
+        await store.receive(.paywallRequested(.general))
         #expect(store.state.period == .week)
     }
 
@@ -410,7 +410,7 @@ struct AnalyticsFeatureTests {
         store.exhaustivity = .off
 
         await store.send(.weeklyReviewTapped)
-        await store.receive(.paywallRequested)
+        await store.receive(.paywallRequested(.reviews))
         #expect(store.state.weeklyReview == nil)
     }
 
@@ -423,7 +423,7 @@ struct AnalyticsFeatureTests {
         store.exhaustivity = .off
 
         await store.send(.monthlyReviewTapped)
-        await store.receive(.paywallRequested)
+        await store.receive(.paywallRequested(.reviews))
         #expect(store.state.monthlyReview == nil)
     }
 
@@ -436,7 +436,7 @@ struct AnalyticsFeatureTests {
         store.exhaustivity = .off
 
         await store.send(.aiReportTapped(.week))
-        await store.receive(.paywallRequested)
+        await store.receive(.paywallRequested(.aiReport))
         #expect(store.state.aiReport == nil)
     }
 

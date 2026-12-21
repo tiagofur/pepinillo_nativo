@@ -80,6 +80,7 @@ fun PaywallScreen(
     onDismiss: () -> Unit,
     onNavigateToAuth: () -> Unit = {},
     modifier: Modifier = Modifier,
+    reason: PaywallReason = PaywallReason.General,
     viewModel: PaywallViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -169,14 +170,15 @@ fun PaywallScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.paywall_title),
+                // #1133: the header names what opened the paywall.
+                text = stringResource(reason.titleRes),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.paywall_subtitle),
+                text = stringResource(reason.subtitleRes),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
