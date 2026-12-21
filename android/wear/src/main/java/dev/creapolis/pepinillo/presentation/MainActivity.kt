@@ -195,6 +195,7 @@ private fun WearApp(viewModel: WearViewModel, isAmbient: Boolean = false) {
                             onResume = viewModel::resumeTimer,
                             onStop = viewModel::stopTimer,
                             onSkip = viewModel::skipPhase,
+                            onCompleteLinkedTask = viewModel::completeLinkedTask,
                         )
                         2 -> TasksScreen(
                             tasks = tasks,

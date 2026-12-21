@@ -33,6 +33,8 @@
     <string name="tasks_count">Tareas (%d)</string>
     <string name="in_progress">En progreso</string>
     <string name="complete_task">\u00bfCompletar tarea?</string>
+    <string name="complete_linked_task">Completar</string>
+    <string name="cd_complete_named_task">Completar %1$s</string>
     <string name="no_active_tasks">Sin tareas activas</string>
     <string name="linked_to_timer">Vinculada al temporizador</string>
 
