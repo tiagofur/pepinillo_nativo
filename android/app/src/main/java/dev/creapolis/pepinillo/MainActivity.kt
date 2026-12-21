@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -522,6 +523,10 @@ fun PepinilloApp(
         // Snackbar floats above NavigationSuiteScaffold so it's always visible
         // regardless of which navigation type is active.
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+            val navLayoutType = if (!showBottomBar) NavigationSuiteType.None
+                                else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(
+                                    currentWindowAdaptiveInfo(),
+                                )
             NavigationSuiteScaffold(
                 navigationSuiteItems = {
                     TopLevelDestination.entries.forEach { destination ->
@@ -548,10 +553,7 @@ fun PepinilloApp(
                         )
                     }
                 },
-                layoutType = if (!showBottomBar) NavigationSuiteType.None
-                             else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(
-                                 currentWindowAdaptiveInfo(),
-                             ),
+                layoutType = navLayoutType,
             ) {
                 Column(
                     // safeDrawingPadding handles both status and navigation bars automatically
@@ -950,11 +952,25 @@ fun PepinilloApp(
             } // NavigationSuiteScaffold
             SnackbarHost(
                 hostState = snackbarController.hostState,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                // #1139: the host sits over the whole scaffold — lift it above
+                // the bottom navigation bar instead of covering the tabs.
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        bottom = if (navLayoutType == NavigationSuiteType.NavigationBar) {
+                            BOTTOM_NAV_BAR_HEIGHT
+                        } else {
+                            0.dp
+                        },
+                    ),
             )
         } // Box
     } // CompositionLocalProvider
 }
+
+/** Material 3 navigation bar height, used to keep snackbars above it (#1139). */
+private val BOTTOM_NAV_BAR_HEIGHT = 80.dp
 
 /**
  * Subtle offline banner shown at the top of the app content when there's no connection.

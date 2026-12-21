@@ -108,6 +108,10 @@ fun SessionJournalSheet(
                 ratingOptions.forEach { option ->
                     val isSelected = selectedRating == option.id
                     val label = stringResource(option.labelResId)
+                    // #1136: TalkBack read «Difícil, 1 out of 5» in English.
+                    val ratingDescription = stringResource(
+                        R.string.cd_journal_rating, label, option.id, JOURNAL_RATING_MAX,
+                    )
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
@@ -125,7 +129,7 @@ fun SessionJournalSheet(
                                 selectedRating = if (selectedRating == option.id) 0 else option.id
                             }
                             .padding(8.dp)
-                            .semantics { contentDescription = "$label, ${option.id} out of 5" },
+                            .semantics { contentDescription = ratingDescription },
                     ) {
                         Text(
                             text = option.emoji,
@@ -207,3 +211,5 @@ fun SessionJournalSheet(
         }
     }
 }
+
+private const val JOURNAL_RATING_MAX = 5
