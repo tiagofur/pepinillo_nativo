@@ -411,6 +411,14 @@
     <!-- Paywall -->
     <string name="paywall_title">Elevate Your Focus</string>
     <string name="paywall_subtitle">Choose the plan that fits your workflow</string>
+    <string name="paywall_reason_mode_title">Flow and Time Blocks are part of Pepinillo+</string>
+    <string name="paywall_reason_mode_subtitle">Pomodoro and Stopwatch stay free, always.</string>
+    <string name="paywall_reason_tasks_title">You\'ve reached 10 active tasks</string>
+    <string name="paywall_reason_tasks_subtitle">Complete or delete a task to add another, or get unlimited tasks with Pepinillo+.</string>
+    <string name="paywall_reason_reviews_title">Weekly and monthly reviews are part of Pepinillo+</string>
+    <string name="paywall_reason_reviews_subtitle">Your free dashboard keeps showing this week\'s focus.</string>
+    <string name="paywall_reason_ai_title">AI reports come with Everywhere/AI+</string>
+    <string name="paywall_reason_ai_subtitle">A monthly analysis of how you focus, written for you.</string>
     <string name="paywall_one_time">One-time</string>
     <string name="paywall_subscription">Subscription</string>
     <string name="paywall_monthly">Monthly</string>

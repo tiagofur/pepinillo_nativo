@@ -96,6 +96,7 @@ import dev.creapolis.pepinillo.feature.more.MoreScreen
 import dev.creapolis.pepinillo.feature.more.HelpSupportScreen
 import dev.creapolis.pepinillo.feature.more.AboutScreen
 import dev.creapolis.pepinillo.feature.more.ExportScreen
+import dev.creapolis.pepinillo.feature.paywall.PaywallReason
 import dev.creapolis.pepinillo.feature.paywall.PaywallScreen
 import dev.creapolis.pepinillo.feature.profile.ProfileScreen
 import dev.creapolis.pepinillo.feature.settings.AppSetupScreen
@@ -592,7 +593,8 @@ fun PepinilloApp(
                         }
                     },
                 ) {
-                    navController.navigate("paywall")
+                    // FocusViewModel only opens the paywall for a locked mode.
+                    navController.navigate(PaywallReason.FocusMode.route)
                 }
             }
             composable(TopLevelDestination.Plan.route) {
@@ -601,8 +603,9 @@ fun PepinilloApp(
                         onNavigateToAnalytics = { taskId ->
                             navController.navigate("tasks/$taskId/analytics")
                         },
+                        // TasksViewModel only opens the paywall at the free task cap.
                         onNavigateToPaywall = {
-                            navController.navigate("paywall")
+                            navController.navigate(PaywallReason.TaskLimit.route)
                         },
                     ) {
                         navController.navigate(TopLevelDestination.Focus.route) {
@@ -663,7 +666,7 @@ fun PepinilloApp(
                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                     DashboardAdaptiveLayout(
                         onCalendarClick = { navController.navigate("calendar") },
-                        onNavigateToPaywall = { navController.navigate("paywall") },
+                        onNavigateToPaywall = { reason -> navController.navigate(reason.route) },
                         onStartFocusClick = {
                             navController.navigate(TopLevelDestination.Focus.route) {
                                 popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -876,11 +879,18 @@ fun PepinilloApp(
             }
 
             composable(
-                "paywall",
+                PaywallReason.ROUTE_PATTERN,
+                arguments = listOf(
+                    androidx.navigation.navArgument(PaywallReason.ARG) {
+                        type = androidx.navigation.NavType.StringType
+                        defaultValue = PaywallReason.General.routeValue
+                    },
+                ),
                 enterTransition = NavigationTransitions.detailEnter(detailDur),
                 popExitTransition = NavigationTransitions.detailPopExit(detailDur),
-            ) {
+            ) { entry ->
                 PaywallScreen(
+                    reason = PaywallReason.fromRouteValue(entry.arguments?.getString(PaywallReason.ARG)),
                     onDismiss = { navController.popBackStack() },
                     // Guest-rescue: the nudge's CTA routes to sign-in so the RC
                     // alias transfers the fresh purchase to the new account.

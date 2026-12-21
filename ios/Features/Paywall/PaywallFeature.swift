@@ -93,6 +93,8 @@ struct PaywallFeature {
         /// Resolved on appear via the keychain; guests get the nudge instead
         /// of the plain welcome alert so the entitlement can follow them.
         var isGuest = false
+        /// What opened the paywall (#1133). Set by the presenter before showing it.
+        var reason: PaywallReason = .general
 
         /// Whether the primary purchase action should be enabled for the current selection.
         var isPurchaseEnabled: Bool {

@@ -386,6 +386,7 @@ struct AppFeature {
                 if let modeID = requestedModeID,
                    let mode = FocusMode(rawValue: modeID) {
                     guard mode.isFreeTier || state.focus.isProUser else {
+                        state.paywall.reason = .focusMode
                         state.focus.showPaywall = true
                         return .concatenate(
                             .send(.focus(.modeSelected(mode))),
@@ -883,6 +884,7 @@ struct AppFeature {
             // MARK: - Upgrade (from Account tab)
 
             case .upgradeTapped:
+                state.paywall.reason = .general
                 state.focus.showPaywall = true
                 return .send(.paywall(.appeared))
 
@@ -913,6 +915,7 @@ struct AppFeature {
                 if state.subscriptionState.isPro {
                     state.analytics.weeklyReview = WeeklyReviewFeature.State()
                 } else {
+                    state.paywall.reason = .reviews
                     state.focus.showPaywall = true
                     return .send(.paywall(.appeared))
                 }
@@ -1406,6 +1409,8 @@ struct AppFeature {
                 }
 
             case .focus(.startTapped):
+                // A locked mode blocked the start (#1133).
+                if state.focus.showPaywall { state.paywall.reason = .focusMode }
                 // Phone-initiated start: push the fresh session immediately
                 // with context so the watch leaves idle/waiting even if the
                 // first tick races its reachability (#785).
@@ -1551,6 +1556,7 @@ struct AppFeature {
             // MARK: - Settings: paywall
 
             case .settings(.upgradeTapped):
+                state.paywall.reason = .general
                 state.focus.showPaywall = true
                 return .send(.paywall(.appeared))
 
@@ -1574,7 +1580,8 @@ struct AppFeature {
                     }
                 )
 
-            case .analytics(.paywallRequested):
+            case .analytics(.paywallRequested(let reason)):
+                state.paywall.reason = reason
                 state.focus.showPaywall = true
                 return .send(.paywall(.appeared))
 
@@ -1756,12 +1763,24 @@ struct AppFeature {
                 return sessionEventRefreshEffects(&state)
 
             case .tasks(.delegate(.showPaywall)):
+                state.paywall.reason = .general
+                state.focus.showPaywall = true
+                return .send(.paywall(.appeared))
+
+            case .tasks(.delegate(.showTaskLimitPaywall)):
+                state.paywall.reason = .taskLimit
                 state.focus.showPaywall = true
                 return .send(.paywall(.appeared))
 
             case .focus(.paywallTapped):
+                state.paywall.reason = .general
                 state.focus.showPaywall = true
                 return .send(.paywall(.appeared))
+
+            case .focus(.modeSelected):
+                // FocusFeature opens the paywall itself for a locked mode (#1133).
+                if state.focus.showPaywall { state.paywall.reason = .focusMode }
+                return .none
 
             case .focus, .tasks, .analytics, .settings, .paywall:
                 return .none

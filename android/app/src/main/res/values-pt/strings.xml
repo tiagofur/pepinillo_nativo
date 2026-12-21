@@ -696,6 +696,14 @@
     <!-- Paywall -->
     <string name="paywall_title">Eleve seu Foco</string>
     <string name="paywall_subtitle">Escolha o plano que se adapta ao seu fluxo de trabalho</string>
+    <string name="paywall_reason_mode_title">Flow e Blocos de Tempo fazem parte do Pepinillo+</string>
+    <string name="paywall_reason_mode_subtitle">Pomodoro e Cronômetro continuam grátis, sempre.</string>
+    <string name="paywall_reason_tasks_title">Você chegou a 10 tarefas ativas</string>
+    <string name="paywall_reason_tasks_subtitle">Conclua ou exclua uma tarefa para adicionar outra, ou tenha tarefas ilimitadas com o Pepinillo+.</string>
+    <string name="paywall_reason_reviews_title">Os resumos semanais e mensais fazem parte do Pepinillo+</string>
+    <string name="paywall_reason_reviews_subtitle">Seu painel grátis continua mostrando o foco desta semana.</string>
+    <string name="paywall_reason_ai_title">Os relatórios de IA vêm com o Everywhere/AI+</string>
+    <string name="paywall_reason_ai_subtitle">Uma análise mensal de como você se concentra, escrita para você.</string>
     <string name="paywall_one_time">Pagamento único</string>
     <string name="paywall_subscription">Assinatura</string>
     <string name="paywall_monthly">Mensal</string>

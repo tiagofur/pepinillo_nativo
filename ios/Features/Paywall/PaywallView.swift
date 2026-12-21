@@ -109,7 +109,7 @@ struct PaywallContentBody: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 26) {
-                PaywallHeaderSection()
+                PaywallHeaderSection(reason: store.reason)
                     .readableContent(maxWidth: 720)
 
                 PaywallTierComparisonSection()
@@ -134,6 +134,8 @@ struct PaywallContentBody: View {
 // MARK: - Header
 
 struct PaywallHeaderSection: View {
+    /// #1133: what opened the paywall; a specific reason replaces the pitch.
+    var reason: PaywallReason = .general
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
 
@@ -146,23 +148,18 @@ struct PaywallHeaderSection: View {
                     .foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "Pepinillo plans"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(String(localized: "Apple-first focus. Sync when you need it."))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                }
+                Text(String(localized: "Pepinillo plans"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "Unlock the right kind of sync."))
+                Text(reason.title ?? String(localized: "Focus deeper. Sync when you need it."))
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .lineLimit(3)
                     .minimumScaleFactor(0.86)
 
-                Text(String(localized: PaywallCommercialClaims.headerBody))
+                Text(reason.subtitle ?? String(localized: PaywallCommercialClaims.headerBody))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
