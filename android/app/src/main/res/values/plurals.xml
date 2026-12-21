@@ -13,6 +13,11 @@
     </plurals>
 
     <!-- N active tasks (TasksScreen counter) -->
+    <plurals name="tasks_free_left">
+        <item quantity="one">%d task left on the free plan</item>
+        <item quantity="other">%d tasks left on the free plan</item>
+    </plurals>
+
     <plurals name="tasks_active_count">
         <item quantity="one">%d active</item>
         <item quantity="other">%d active</item>

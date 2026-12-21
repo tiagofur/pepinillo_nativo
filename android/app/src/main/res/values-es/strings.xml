@@ -557,7 +557,7 @@
     <string name="tasks_title">Plan</string>
     <string name="select_task_to_view_details">Selecciona una tarea para ver sus detalles</string>
     <string name="select_dashboard_detail">Selecciona un elemento para ver los detalles</string>
-    <string name="tasks_active_limit">%1$d/%2$d activas</string>
+    <string name="tasks_free_limit_reached">Llegaste a las %d tareas activas del plan gratis</string>
     <string name="tasks_no_tasks">Sin tareas a\u00fan</string>
     <string name="tasks_empty_desc">Escribe debajo para a\u00f1adir tu primera tarea</string>
     <string name="tasks_btn_create_first">Crear mi primera tarea</string>

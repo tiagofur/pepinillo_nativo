@@ -368,6 +368,19 @@ class TasksViewModelTest {
     }
 
     @Test
+    fun `addQuickTask blocked by the free limit hands the typed title back (#1130)`() = runTest {
+        every { taskRepository.getActiveCount() } returns flowOf(10)
+        every { featureGate.canAddTask(10) } returns false
+
+        viewModel.addQuickTask("Planificar viaje")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Planificar viaje", viewModel.blockedQuickAddTitle.value)
+        viewModel.consumeBlockedQuickAddTitle()
+        assertNull(viewModel.blockedQuickAddTitle.value)
+    }
+
+    @Test
     fun `addQuickTask derives sort order from max plus one`() = runTest {
         tasksFlow.value = listOf(
             Task(id = "a", title = "A", sortOrder = 3),

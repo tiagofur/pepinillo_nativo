@@ -179,11 +179,17 @@ fun TasksScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
+                    // #1130: the free limit is only mentioned once it's near —
+                    // a new user sees their count, not a cap, from the first second.
+                    val freeTasksLeft = FeatureGate.FREE_TASK_LIMIT - uiState.activeCount
                     Text(
-                        text = if (!uiState.isPro) {
-                            stringResource(R.string.tasks_active_limit, uiState.activeCount, FeatureGate.FREE_TASK_LIMIT)
-                        } else {
-                            pluralStringResource(R.plurals.tasks_active_count, uiState.activeCount, uiState.activeCount)
+                        text = when {
+                            uiState.isPro || freeTasksLeft > FREE_LIMIT_HINT_THRESHOLD ->
+                                pluralStringResource(R.plurals.tasks_active_count, uiState.activeCount, uiState.activeCount)
+                            freeTasksLeft > 0 ->
+                                pluralStringResource(R.plurals.tasks_free_left, freeTasksLeft, freeTasksLeft)
+                            else ->
+                                stringResource(R.string.tasks_free_limit_reached, FeatureGate.FREE_TASK_LIMIT)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (!uiState.isPro && uiState.activeCount >= FeatureGate.FREE_TASK_LIMIT) {
@@ -508,12 +514,18 @@ fun TasksScreen(
 
             // ── 4. QUICK ADD BAR ──
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            val blockedQuickAddTitle by viewModel.blockedQuickAddTitle.collectAsState()
             QuickAddBar(
                 placeholder = stringResource(uiState.selectedFilter.quickAddPlaceholderRes()),
                 onAdd = viewModel::addQuickTask,
                 focusRequester = quickAddFocusRequester,
                 expanded = quickAddExpanded,
                 onExpandedChange = { quickAddExpanded = it },
+                restoredTitle = blockedQuickAddTitle,
+                onRestoredTitleConsumed = {
+                    quickAddExpanded = true
+                    viewModel.consumeBlockedQuickAddTitle()
+                },
             )
         }
 
@@ -619,6 +631,9 @@ fun TasksScreen(
     }
 }
 
+/** Remaining free active tasks at which the Plan header starts warning (#1130). */
+private const val FREE_LIMIT_HINT_THRESHOLD = 2
+
 @Composable
 private fun QuickAddBar(
     placeholder: String,
@@ -626,8 +641,18 @@ private fun QuickAddBar(
     focusRequester: FocusRequester = FocusRequester(),
     expanded: Boolean = false,
     onExpandedChange: (Boolean) -> Unit = {},
+    restoredTitle: String? = null,
+    onRestoredTitleConsumed: () -> Unit = {},
 ) {
     var title by rememberSaveable { mutableStateOf("") }
+
+    // #1130: a title the free limit blocked comes back into the field.
+    LaunchedEffect(restoredTitle) {
+        if (restoredTitle != null) {
+            title = restoredTitle
+            onRestoredTitleConsumed()
+        }
+    }
 
     AnimatedContent(
         targetState = expanded,

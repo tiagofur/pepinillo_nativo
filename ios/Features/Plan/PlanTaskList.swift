@@ -411,6 +411,29 @@ struct PlanTaskList: View {
     // MARK: - Quick-Add Row (minimal expanding)
 
     private var addTaskBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let left = store.freeTasksLeftHint {
+                freeLimitHint(left: left)
+            }
+            quickAddRow
+        }
+    }
+
+    /// #1130: the free cap is announced before it's hit, where the user types.
+    private func freeLimitHint(left: Int) -> some View {
+        Text(
+            left == 0
+                ? String(localized: "You've reached the free plan's \(TaskListFeature.freeActiveTaskLimit) active tasks")
+                : left == 1
+                    ? String(localized: "1 task left on the free plan")
+                    : String(localized: "\(left) tasks left on the free plan")
+        )
+        .font(.footnote)
+        .foregroundStyle(left == 0 ? Color.red : Color.secondary)
+        .padding(.horizontal, 20)
+    }
+
+    private var quickAddRow: some View {
         Group {
             if quickAddExpanded {
                 // Expanded: inline text field + submit button pinned to keyboard

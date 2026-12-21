@@ -9,6 +9,11 @@
         <item quantity="other">%d sessões</item>
     </plurals>
 
+    <plurals name="tasks_free_left">
+        <item quantity="one">Resta %d tarefa no plano grátis</item>
+        <item quantity="other">Restam %d tarefas no plano grátis</item>
+    </plurals>
+
     <plurals name="tasks_active_count">
         <item quantity="one">%d ativa</item>
         <item quantity="other">%d ativas</item>
