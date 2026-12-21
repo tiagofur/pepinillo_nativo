@@ -25947,6 +25947,23 @@
         }
       }
     },
+    "Flowtime and Time Block come with Pepinillo+. You can unlock them later." : {
+      "comment" : "Onboarding mode picker footnote: Pro-only modes can't be the default for a free user (#1128).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo fluido y Bloque de tiempo vienen con Pepinillo+. Puedes desbloquearlos más tarde."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluxo e Bloco de tempo vêm com o Pepinillo+. Você pode desbloqueá-los depois."
+          }
+        }
+      }
+    },
     "You've reached the free plan's %lld active tasks" : {
       "comment" : "Plan quick-add hint at the free active-task cap (#1130).",
       "localizations" : {

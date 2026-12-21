@@ -394,6 +394,7 @@
     <string name="cd_volume_low">Volumen bajo</string>
     <string name="cd_volume_high">Volumen alto</string>
     <string name="cd_cycle_progress">Sesi\u00f3n %1$d de %2$d</string>
+    <string name="cd_journal_rating">%1$s, %2$d de %3$d</string>
     <string name="cd_pro_badge">Funci\u00f3n Pro</string>
     <string name="cd_due_date">Fecha de vencimiento</string>
     <string name="cd_scheduled_today">Programada para hoy</string>
@@ -545,6 +546,8 @@
     <string name="dashboard_no_sessions">Sin sesiones de enfoque a\u00fan</string>
     <string name="dashboard_empty_desc">Inicia tu primera sesi\u00f3n para ver tus anal\u00edticas aqu\u00ed</string>
     <string name="dashboard_btn_start">Iniciar mi primer enfoque</string>
+    <string name="dashboard_btn_view_session">Ver sesión en curso</string>
+    <string name="cd_feature_requires_pro">%1$s, requiere Pro</string>
     <string name="cd_weekly_review">Resumen Semanal</string>
     <string name="cd_monthly_review">Resumen Mensual</string>
     <string name="cd_calendar">Calendario</string>

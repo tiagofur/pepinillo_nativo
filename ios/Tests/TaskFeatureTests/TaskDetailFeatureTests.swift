@@ -95,6 +95,35 @@ struct TaskDetailFeatureTests {
         }
     }
 
+    @Test("rapid edits persist in order: the last write is the last edit (#1120)")
+    func rapidEditsPersistInOrder() async {
+        let taskID = UUID()
+        let written = LockIsolated<[String]>([])
+
+        let store = TestStore(initialState: detailState(taskID: taskID)) {
+            TaskDetailFeature()
+        } withDependencies: {
+            // The first keystroke's save is the slowest, so without ordering it
+            // lands after the later ones and persists a stale title.
+            $0.persistenceClient.saveTask = { dto in
+                let delay: Duration = dto.title == "H" ? .milliseconds(300)
+                    : dto.title == "Ho" ? .milliseconds(150) : .zero
+                try await Task.sleep(for: delay)
+                written.withValue { $0.append(dto.title) }
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.titleChanged("H"))
+        await store.send(.titleChanged("Ho"))
+        await store.send(.titleChanged("Hola"))
+        await store.send(.notesChanged("Notas"))
+        await store.finish()
+
+        #expect(written.value.last == "Hola")
+        #expect(written.value == written.value.sorted { $0.count < $1.count })
+    }
+
     @Test("subtask toggle failure restores subtask state (#189)")
     func subtaskToggleFailureRollsBack() async {
         struct TestError: Error {}

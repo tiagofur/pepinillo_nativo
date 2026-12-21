@@ -88,6 +88,81 @@ public enum TaskPlanning {
         return isOnOrBefore(plannedDate, now, calendar: calendar)
     }
 
+    // MARK: - Today's work (#1028)
+
+    /// An active task that sits in «Hoy» right now.
+    public static func isActiveToday(
+        plannedDate: Date?,
+        dueDate: Date?,
+        scheduledForToday: Bool,
+        isCompleted: Bool,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard !isCompleted else { return false }
+        if case .today = bucket(
+            plannedDate: plannedDate,
+            dueDate: dueDate,
+            scheduledForToday: scheduledForToday,
+            isCompleted: false,
+            now: now,
+            calendar: calendar
+        ) {
+            return true
+        }
+        return false
+    }
+
+    /// A task completed today. Rows from before `completedAt` existed count
+    /// when their plan was today or earlier (legacy flag fallback, #991 S6).
+    public static func isCompletedToday(
+        isCompleted: Bool,
+        completedAt: Date?,
+        plannedDate: Date?,
+        scheduledForToday: Bool,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard isCompleted else { return false }
+        if let completedAt {
+            return calendar.isDate(completedAt, inSameDayAs: now)
+        }
+        if let plannedDate {
+            return isOnOrBefore(plannedDate, now, calendar: calendar)
+        }
+        return scheduledForToday
+    }
+
+    /// Today's work: the active tasks in «Hoy» plus the ones completed today.
+    /// The watch list, its Tasks complication and the watch dashboard all
+    /// count «done / total» from this set, so finishing the day reads «3/3»
+    /// and not «3/0» (#1028).
+    public static func isTodaysWork(
+        plannedDate: Date?,
+        dueDate: Date?,
+        scheduledForToday: Bool,
+        isCompleted: Bool,
+        completedAt: Date?,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        isActiveToday(
+            plannedDate: plannedDate,
+            dueDate: dueDate,
+            scheduledForToday: scheduledForToday,
+            isCompleted: isCompleted,
+            now: now,
+            calendar: calendar
+        ) || isCompletedToday(
+            isCompleted: isCompleted,
+            completedAt: completedAt,
+            plannedDate: plannedDate,
+            scheduledForToday: scheduledForToday,
+            now: now,
+            calendar: calendar
+        )
+    }
+
     // MARK: - Day comparisons
 
     static func isOnOrBefore(_ date: Date, _ reference: Date, calendar: Calendar) -> Bool {

@@ -417,7 +417,10 @@ struct AppFeature {
                     try await persistence.savePreferences(prefs)
                 }
 
-            case .onboardingCompletedWithMode(let mode):
+            case .onboardingCompletedWithMode(let chosenMode):
+                // #1128: a free user never leaves onboarding on a Pro-only mode —
+                // their first «Start» would open the paywall instead of a session.
+                let mode = chosenMode.isFreeTier || state.focus.isProUser ? chosenMode : .pomodoro
                 state.hasCompletedOnboarding = true
                 UserDefaults.standard.set(true, forKey: AppLaunchDefaults.hasCompletedOnboardingKey)
                 state.settings.defaultMode = mode
@@ -1851,34 +1854,28 @@ struct AppFeature {
         .run { [watchClient, persistence] _ in
             guard let stats = try? await persistence.fetchDailyStats(Date.now) else { return }
             let tasks = (try? await persistence.fetchTasks()) ?? []
-            // S7 (#991): the watch dashboard reads the unified «Hoy» rule for
-            // the ACTIVE total, but completed-today is counted separately —
-            // bucket(.completed) would zero it by construction (juez PR-c).
-            let startOfDay = Calendar.current.startOfDay(for: Date.now)
+            // S7 (#991) + #1028: today's work is the active «Hoy» tasks plus the
+            // ones completed today — the same rule as the watch list and its
+            // Tasks complication (`TaskPlanning.isTodaysWork`).
+            let now = Date.now
+            let startOfDay = Calendar.current.startOfDay(for: now)
             let todayTasks = tasks.filter { dto in
-                !dto.isCompleted
-                    && {
-                        if case .today = TaskPlanning.bucket(
-                            plannedDate: dto.plannedDate,
-                            dueDate: dto.dueDate,
-                            scheduledForToday: dto.scheduledForToday,
-                            isCompleted: false,
-                            now: Date.now
-                        ) {
-                            return true
-                        }
-                        return false
-                    }()
+                TaskPlanning.isActiveToday(
+                    plannedDate: dto.plannedDate,
+                    dueDate: dto.dueDate,
+                    scheduledForToday: dto.scheduledForToday,
+                    isCompleted: dto.isCompleted,
+                    now: now
+                )
             }
             let completedToday = tasks.filter { dto in
-                guard dto.isCompleted else { return false }
-                if let completedAt = dto.completedAt {
-                    return Calendar.current.isDateInToday(completedAt)
-                }
-                if let planned = dto.plannedDate {
-                    return planned <= startOfDay
-                }
-                return dto.scheduledForToday
+                TaskPlanning.isCompletedToday(
+                    isCompleted: dto.isCompleted,
+                    completedAt: dto.completedAt,
+                    plannedDate: dto.plannedDate,
+                    scheduledForToday: dto.scheduledForToday,
+                    now: now
+                )
             }
             let sessions = (try? await persistence.fetchSessions(startOfDay, Date.now)) ?? []
             let longestMinutes = sessions.map { Int($0.actualDuration) / 60 }.max() ?? 0
@@ -2401,18 +2398,18 @@ extension CelebrationMilestone {
 
 
 /// Unified «Hoy» rule for the watch payload (issue #991 S7): the watch list,
-/// complications and stats read the same buckets as the app.
+/// complications and stats read the same buckets as the app. Tasks completed
+/// today travel too, so the list and the Tasks complication count «done /
+/// total» like the dashboard (#1028).
 fileprivate extension AppFeature {
     static func isWatchTodayTask(_ task: TaskListFeature.TaskItemState) -> Bool {
-        if case .today = TaskPlanning.bucket(
+        TaskPlanning.isTodaysWork(
             plannedDate: task.plannedDate,
             dueDate: task.dueDate,
             scheduledForToday: task.scheduledForToday,
-            isCompleted: task.isCompleted
-        ) {
-            return true
-        }
-        return false
+            isCompleted: task.isCompleted,
+            completedAt: task.completedAt
+        )
     }
 
 }

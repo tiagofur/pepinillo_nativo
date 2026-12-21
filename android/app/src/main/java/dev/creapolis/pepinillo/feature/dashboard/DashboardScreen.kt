@@ -1,5 +1,10 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.BadgedBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -122,10 +127,10 @@ fun DashboardScreen(
                     IconButton(onClick = {
                         if (canUseAI) onNavigateToAIReport() else onNavigateToPaywall()
                     }) {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = stringResource(R.string.ai_report_button),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ProLockedIcon(
+                            icon = Icons.Rounded.AutoAwesome,
+                            label = stringResource(R.string.ai_report_button),
+                            locked = !canUseAI,
                         )
                     }
                 }
@@ -141,10 +146,10 @@ fun DashboardScreen(
                     IconButton(onClick = {
                         if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall()
                     }) {
-                        Icon(
-                            Icons.Rounded.Summarize,
-                            contentDescription = stringResource(R.string.cd_weekly_review),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ProLockedIcon(
+                            icon = Icons.Rounded.Summarize,
+                            label = stringResource(R.string.cd_weekly_review),
+                            locked = !hasLocalPremium,
                         )
                     }
                 }
@@ -160,10 +165,11 @@ fun DashboardScreen(
                     IconButton(onClick = {
                         if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall()
                     }) {
-                        Icon(
-                            Icons.Rounded.DateRange,
-                            contentDescription = stringResource(R.string.cd_monthly_review),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // #1134: DateRange looked like the Calendar action next to it.
+                        ProLockedIcon(
+                            icon = Icons.Rounded.Insights,
+                            label = stringResource(R.string.cd_monthly_review),
+                            locked = !hasLocalPremium,
                         )
                     }
                 }
@@ -206,8 +212,10 @@ fun DashboardScreen(
                         .weight(1f),
                 )
             } else {
+                val isSessionActive by viewModel.isSessionActive.collectAsState()
                 EmptyDashboardState(
                     onStartFocusClick = onStartFocusClick,
+                    isSessionActive = isSessionActive,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -447,5 +455,36 @@ private fun focusScoreQualifier(score: Int): Int? = when {
 private fun DashboardScreenPreview() {
     PepinilloTheme {
         DashboardScreen()
+    }
+}
+
+/**
+ * Header action icon that shows a small lock while the feature needs Pro
+ * (#1134): three of the four day-1 icons opened the paywall with no hint.
+ */
+@Composable
+private fun ProLockedIcon(icon: ImageVector, label: String, locked: Boolean) {
+    val description = if (locked) {
+        stringResource(R.string.cd_feature_requires_pro, label)
+    } else {
+        label
+    }
+    BadgedBox(
+        badge = {
+            if (locked) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

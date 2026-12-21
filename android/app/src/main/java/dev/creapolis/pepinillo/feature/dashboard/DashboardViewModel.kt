@@ -1,5 +1,9 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import dev.creapolis.pepinillo.domain.timer.TimerStatus
+import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,7 +44,14 @@ class DashboardViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val taskRepository: TaskRepository,
     private val featureGate: FeatureGate,
+    focusEngine: FocusEngine,
 ) : ViewModel() {
+
+    /** A focus session is running or paused (#1134): the empty Panel points to it. */
+    val isSessionActive: StateFlow<Boolean> = focusEngine.state
+        .map { it.status == TimerStatus.Running || it.status == TimerStatus.Paused }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val hasLocalPremium: StateFlow<Boolean> = featureGate.subscriptionState.let { flow ->
         kotlinx.coroutines.flow.MutableStateFlow(flow.value.hasLocalPremium).also { mutable ->

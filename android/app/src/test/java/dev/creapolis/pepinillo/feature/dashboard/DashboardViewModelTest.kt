@@ -1,5 +1,8 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.domain.timer.TimerStatus
+import dev.creapolis.pepinillo.domain.timer.FocusTimerState
+import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.core.billing.SubscriptionManager
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
@@ -113,11 +116,33 @@ class DashboardViewModelTest {
      * Create a ViewModel with current flow states. Must be called AFTER setting
      * the desired flow values (weekSessionsFlow, etc.).
      */
+    private val timerState = kotlinx.coroutines.flow.MutableStateFlow(FocusTimerState())
+    private val focusEngine: FocusEngine = mockk(relaxed = true) {
+        every { state } returns timerState
+    }
+
     private fun createViewModel(): DashboardViewModel = DashboardViewModel(
         sessionRepository = sessionRepository,
         taskRepository = taskRepository,
         featureGate = featureGate,
+        focusEngine = focusEngine,
     )
+
+    @Test
+    fun `isSessionActive follows the focus engine (#1134)`() = runTest {
+        val vm = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.isSessionActive.collect {} }
+        assertFalse(vm.isSessionActive.value)
+
+        timerState.value = FocusTimerState(status = TimerStatus.Running)
+        assertTrue(vm.isSessionActive.value)
+
+        timerState.value = FocusTimerState(status = TimerStatus.Paused)
+        assertTrue(vm.isSessionActive.value)
+
+        timerState.value = FocusTimerState(status = TimerStatus.Idle)
+        assertFalse(vm.isSessionActive.value)
+    }
 
     private fun TestScope.collectStats(vm: DashboardViewModel) {
         backgroundScope.launch { vm.stats.collect {} }
