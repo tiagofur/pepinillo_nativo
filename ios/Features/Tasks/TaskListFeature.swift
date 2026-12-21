@@ -60,6 +60,15 @@ struct TaskListFeature {
         /// card — every other state renders nothing.
         var focusGapsState: FocusGapsState = .idle
         var isProUser: Bool = false
+
+        /// Free active tasks left, shown above the composer only once the cap is
+        /// near (#1130): `nil` for Pro users or with more than two left.
+        var freeTasksLeftHint: Int? {
+            guard !isProUser else { return nil }
+            let active = tasks.filter { !$0.isCompleted && !$0.isRecurringTemplate }.count
+            let left = max(0, TaskListFeature.freeActiveTaskLimit - active)
+            return left <= 2 ? left : nil
+        }
         /// When true the task list renders sections by energy level.
         var isGroupedByEnergy: Bool = false
         /// Whether the time-of-day energy suggestion banner has been dismissed
@@ -501,7 +510,7 @@ struct TaskListFeature {
                 let title = state.newTaskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !title.isEmpty else { return .none }
 
-                // Free tier: max 3 active (non-completed, non-template) tasks (#216).
+                // Free tier: max `freeActiveTaskLimit` active (non-completed, non-template) tasks (#216).
                 // Premium (Pepinillo+ / Everywhere) is unlimited via isProUser.
                 if !state.isProUser {
                     let activeCount = state.tasks.filter {

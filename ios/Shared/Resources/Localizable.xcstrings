@@ -25946,6 +25946,57 @@
           }
         }
       }
+    },
+    "You've reached the free plan's %lld active tasks" : {
+      "comment" : "Plan quick-add hint at the free active-task cap (#1130).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegaste a las %lld tareas activas del plan gratis"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você chegou às %lld tarefas ativas do plano grátis"
+          }
+        }
+      }
+    },
+    "1 task left on the free plan" : {
+      "comment" : "Plan quick-add hint, one free active task left (#1130).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te queda 1 tarea en el plan gratis"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta 1 tarefa no plano grátis"
+          }
+        }
+      }
+    },
+    "%lld tasks left on the free plan" : {
+      "comment" : "Plan quick-add hint, free active tasks left (#1130).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te quedan %lld tareas en el plan gratis"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restam %lld tarefas no plano grátis"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
