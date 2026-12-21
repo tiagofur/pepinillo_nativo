@@ -52,7 +52,7 @@ abstract class BaseTaskAppFunctionService : AppFunctionService() {
      * @return The created task with its id (for later updates) and stored
      *   title.
      * @throws AppFunctionInvalidArgumentException when the title is blank, or
-     *   when the free plan already has 3 active tasks and the user is not a
+     *   when the free plan is already at [FeatureGate.FREE_TASK_LIMIT] active tasks and the user is not a
      *   Pepinillo+ subscriber — the message tells the agent to suggest
      *   upgrading in the app.
      */

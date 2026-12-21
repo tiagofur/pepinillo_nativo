@@ -42,7 +42,7 @@
   (`POST /api/v1/tasks/recurrences/generate`, máx. 370 días).
 - Import desde **Apple Reminders** (iOS) y **EventKit Calendar** (iOS);
   **Calendar** propio multiplataforma (mes + detalle día).
-- Límite free: **3 tareas activas** (`FREE_TASK_LIMIT` Android, cap iOS #216).
+- Límite free: **10 tareas activas** (antes 3, #1118) (`FREE_TASK_LIMIT` Android, cap iOS #216).
 - Reordenamiento drag-and-drop (iOS/Mac sí; Android vía arrastre desde el mango en Plan con orden «Personalizado», en teléfono y tablet).
 
 ### Ecosistema Apple

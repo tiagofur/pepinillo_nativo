@@ -46,7 +46,7 @@ struct CreateTaskIntent: AppIntent {
             isProUser: AppGroupDefaults.isProUser,
             activeCount: activeCount
         ) else {
-            return .result(dialog: "Free allows up to 3 active tasks. Upgrade in Pepinillo to add more.")
+            return .result(dialog: "Free allows up to 10 active tasks. Upgrade in Pepinillo to add more.")
         }
 
         guard CreateTaskService.insertTask(
@@ -66,7 +66,7 @@ struct CreateTaskIntent: AppIntent {
 enum CreateTaskService {
 
     /// Free plan cap on active tasks — mirrors `TaskListFeature.freeActiveTaskLimit` (#216).
-    static let freeActiveTaskLimit = 3
+    static let freeActiveTaskLimit = 10
 
     struct InsertResult: Equatable {
         let sortOrder: Int

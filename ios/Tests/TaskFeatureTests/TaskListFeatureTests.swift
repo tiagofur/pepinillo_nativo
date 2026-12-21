@@ -1245,15 +1245,14 @@ struct TaskListFeatureTests {
 
     // MARK: - Issue #216 / #218: Free-tier active task limit
 
-    @Test("Free user with 3 active tasks is redirected to paywall on 4th add")
+    @Test("Free user at the active limit is redirected to paywall on the next add")
     func freeUserFourthActiveTaskShowsPaywall() async {
+        let limit = TaskListFeature.freeActiveTaskLimit
         var initialState = TaskListFeature.State()
         initialState.isProUser = false
-        initialState.tasks = [
-            makeTask(id: UUID(0), title: "A", scheduledForToday: true, isCompleted: false, sortOrder: 0),
-            makeTask(id: UUID(1), title: "B", scheduledForToday: true, isCompleted: false, sortOrder: 1),
-            makeTask(id: UUID(2), title: "C", scheduledForToday: true, isCompleted: false, sortOrder: 2),
-        ]
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<limit).map { index in
+            makeTask(id: UUID(index), title: "Task \(index)", scheduledForToday: true, isCompleted: false, sortOrder: index)
+        })
         initialState.newTaskTitle = "Fourth task"
 
         let store = TestStore(initialState: initialState) {
@@ -1266,7 +1265,7 @@ struct TaskListFeatureTests {
 
         await store.send(.addTaskTapped)
         await store.receive(.delegate(.showPaywall))
-        #expect(store.state.tasks.count == 3)
+        #expect(store.state.tasks.count == limit)
         #expect(store.state.newTaskTitle == "Fourth task")
     }
 

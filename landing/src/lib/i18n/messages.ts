@@ -528,7 +528,7 @@ const en: Dict = {
 	'onboarding.body':
 		'Use Focus, Plan, and Dashboard on a large screen without installing another app. This is a companion surface — widgets, tray, watch, and Live Activity stay on native apps.',
 	'onboarding.limits':
-		'Free includes Pomodoro + Stopwatch, up to 3 active tasks, and analytics for today + the last 7 days.',
+		'Free includes Pomodoro + Stopwatch, up to 10 active tasks, and analytics for today + the last 7 days.',
 	'onboarding.browserOnly':
 		'Free data lives in this browser only. Clearing site data, using another browser, or resetting the profile will lose it.',
 	'onboarding.timerHonesty':
@@ -568,10 +568,10 @@ const en: Dict = {
 	'focus.phase.completed': 'Done',
 	'plan.title': 'Plan',
 	'plan.add': 'Add task',
-	'plan.empty': 'No tasks yet. Add up to 3 active tasks on Free.',
-	'plan.capBlocked': 'Free allows up to 3 active tasks.',
+	'plan.empty': 'No tasks yet. Add up to 10 active tasks on Free.',
+	'plan.capBlocked': 'Free allows up to 10 active tasks.',
 	'plan.upgradeTeaser':
-		'Need more than 3 active tasks, subtasks, or recurrence? Everywhere unlocks them after you restore on a store app.',
+		'Need more than 10 active tasks, subtasks, or recurrence? Everywhere unlocks them after you restore on a store app.',
 	'plan.priority': 'Priority',
 	'plan.energy': 'Energy',
 	'plan.estPomos': 'Est. pomodoros',
@@ -876,7 +876,7 @@ const en: Dict = {
 	'upgrade.note.everywhere': 'Everything in Pepinillo+, across every screen you own.',
 	'upgrade.flag.best': 'Most complete',
 	'upgrade.free.pomodoro': 'Pomodoro + Stopwatch',
-	'upgrade.free.stopwatch': '3 active tasks',
+	'upgrade.free.stopwatch': '10 active tasks',
 	'upgrade.free.tasks': 'Analytics: today + 7 days',
 	'upgrade.free.analytics': 'Complete offline, no account needed',
 	'upgrade.plus.modes': 'Flowtime + Time Block',
@@ -1004,7 +1004,7 @@ const en: Dict = {
 	'landing.faq.devices.q': 'Which devices are supported?',
 	'landing.faq.devices.a': 'iPhone, iPad, Mac, Android, Wear OS and this web app. Your engine, tasks and stats behave the same everywhere.',
 	'landing.faq.price.q': 'Is the web version free?',
-	'landing.faq.price.a': 'Yes. The web app is free with the same limits as mobile free: Pomodoro + Stopwatch, 3 active tasks and 7 days of analytics. Pepinillo+ and Everywhere/AI+ unlock the rest.',
+	'landing.faq.price.a': 'Yes. The web app is free with the same limits as mobile free: Pomodoro + Stopwatch, 10 active tasks and 7 days of analytics. Pepinillo+ and Everywhere/AI+ unlock the rest.',
 	'landing.faq.account.q': 'Do I need an account?',
 	'landing.faq.account.a': 'No. You can use everything offline without signing up. An account is only needed for cloud sync and AI (Everywhere/AI+).',
 	'guides.title': 'User guides',
@@ -1063,7 +1063,7 @@ const es: Dict = {
 	'onboarding.body':
 		'Usá Focus, Plan y Dashboard en pantalla grande sin instalar otra app. Es una superficie compañera: widgets, bandeja, reloj y Live Activity siguen en las apps nativas.',
 	'onboarding.limits':
-		'Free incluye Pomodoro + Cronómetro, hasta 3 tareas activas y analíticas de hoy + últimos 7 días.',
+		'Free incluye Pomodoro + Cronómetro, hasta 10 tareas activas y analíticas de hoy + últimos 7 días.',
 	'onboarding.browserOnly':
 		'Los datos Free viven solo en este navegador. Borrar datos del sitio, usar otro navegador o resetear el perfil los pierde.',
 	'onboarding.timerHonesty':
@@ -1104,10 +1104,10 @@ const es: Dict = {
 	'focus.phase.completed': 'Listo',
 	'plan.title': 'Plan',
 	'plan.add': 'Agregar tarea',
-	'plan.empty': 'Sin tareas aún. En Free podés tener hasta 3 activas.',
-	'plan.capBlocked': 'Free permite hasta 3 tareas activas.',
+	'plan.empty': 'Sin tareas aún. En Free podés tener hasta 10 activas.',
+	'plan.capBlocked': 'Free permite hasta 10 tareas activas.',
 	'plan.upgradeTeaser':
-		'¿Más de 3 tareas activas, subtareas o recurrencia? Everywhere las desbloquea al restaurar en una app de tienda.',
+		'¿Más de 10 tareas activas, subtareas o recurrencia? Everywhere las desbloquea al restaurar en una app de tienda.',
 	'plan.priority': 'Prioridad',
 	'plan.energy': 'Energía',
 	'plan.estPomos': 'Pomodoros est.',
@@ -1428,7 +1428,7 @@ const es: Dict = {
 	'upgrade.note.everywhere': 'Todo lo de Pepinillo+, en todas tus pantallas.',
 	'upgrade.flag.best': 'El más completo',
 	'upgrade.free.pomodoro': 'Pomodoro + Cronómetro',
-	'upgrade.free.stopwatch': '3 tareas activas',
+	'upgrade.free.stopwatch': '10 tareas activas',
 	'upgrade.free.tasks': 'Analítica: hoy + 7 días',
 	'upgrade.free.analytics': 'Offline completo, sin cuenta',
 	'upgrade.plus.modes': 'Flowtime + Bloques de tiempo',
@@ -1556,7 +1556,7 @@ const es: Dict = {
 	'landing.faq.devices.q': '¿Qué dispositivos están soportados?',
 	'landing.faq.devices.a': 'iPhone, iPad, Mac, Android, Wear OS y esta app web. Tu motor, tareas y estadísticas se comportan igual en todos lados.',
 	'landing.faq.price.q': '¿La versión web es gratis?',
-	'landing.faq.price.a': 'Sí. La app web es gratis con los mismos límites que mobile free: Pomodoro + Cronómetro, 3 tareas activas y 7 días de analítica. Pepinillo+ y Everywhere/AI+ desbloquean el resto.',
+	'landing.faq.price.a': 'Sí. La app web es gratis con los mismos límites que mobile free: Pomodoro + Cronómetro, 10 tareas activas y 7 días de analítica. Pepinillo+ y Everywhere/AI+ desbloquean el resto.',
 	'landing.faq.account.q': '¿Necesito una cuenta?',
 	'landing.faq.account.a': 'No. Podés usar todo offline sin registrarte. La cuenta solo hace falta para la sync cloud y la IA (Everywhere/AI+).',
 	'guides.title': 'Guías de usuario',
@@ -1599,7 +1599,7 @@ const pt: Dict = {
 	'onboarding.body':
 		'Use Focus, Plan e Dashboard em tela grande sem instalar outro app. É uma superfície companheira — widgets, bandeja, relógio e Live Activity ficam nos apps nativos.',
 	'onboarding.limits':
-		'Free inclui Pomodoro + Cronômetro, até 3 tarefas ativas e analytics de hoje + últimos 7 dias.',
+		'Free inclui Pomodoro + Cronômetro, até 10 tarefas ativas e analytics de hoje + últimos 7 dias.',
 	'onboarding.browserOnly':
 		'Os dados Free ficam só neste navegador. Limpar dados do site, usar outro navegador ou resetar o perfil os perde.',
 	'onboarding.timerHonesty':
@@ -1640,10 +1640,10 @@ const pt: Dict = {
 	'focus.phase.completed': 'Concluído',
 	'plan.title': 'Plano',
 	'plan.add': 'Adicionar tarefa',
-	'plan.empty': 'Nenhuma tarefa ainda. No Free você pode ter até 3 ativas.',
-	'plan.capBlocked': 'Free permite até 3 tarefas ativas.',
+	'plan.empty': 'Nenhuma tarefa ainda. No Free você pode ter até 10 ativas.',
+	'plan.capBlocked': 'Free permite até 10 tarefas ativas.',
 	'plan.upgradeTeaser':
-		'Precisa de mais de 3 tarefas ativas, subtarefas ou recorrência? Everywhere desbloqueia após restaurar em um app de loja.',
+		'Precisa de mais de 10 tarefas ativas, subtarefas ou recorrência? Everywhere desbloqueia após restaurar em um app de loja.',
 	'plan.priority': 'Prioridade',
 	'plan.energy': 'Energia',
 	'plan.estPomos': 'Pomodoros est.',
@@ -1964,7 +1964,7 @@ const pt: Dict = {
 	'upgrade.note.everywhere': 'Tudo do Pepinillo+, em todas as suas telas.',
 	'upgrade.flag.best': 'O mais completo',
 	'upgrade.free.pomodoro': 'Pomodoro + Cronômetro',
-	'upgrade.free.stopwatch': '3 tarefas ativas',
+	'upgrade.free.stopwatch': '10 tarefas ativas',
 	'upgrade.free.tasks': 'Métricas: hoje + 7 dias',
 	'upgrade.free.analytics': 'Offline completo, sem conta',
 	'upgrade.plus.modes': 'Flowtime + Blocos de tempo',
@@ -2092,7 +2092,7 @@ const pt: Dict = {
 	'landing.faq.devices.q': 'Quais dispositivos são suportados?',
 	'landing.faq.devices.a': 'iPhone, iPad, Mac, Android, Wear OS e este app web. Seu motor, tarefas e estatísticas se comportam igual em todos.',
 	'landing.faq.price.q': 'A versão web é grátis?',
-	'landing.faq.price.a': 'Sim. O app web é grátis com os mesmos limites do mobile free: Pomodoro + Cronômetro, 3 tarefas ativas e 7 dias de métricas. Pepinillo+ e Everywhere/AI+ desbloqueiam o resto.',
+	'landing.faq.price.a': 'Sim. O app web é grátis com os mesmos limites do mobile free: Pomodoro + Cronômetro, 10 tarefas ativas e 7 dias de métricas. Pepinillo+ e Everywhere/AI+ desbloqueiam o resto.',
 	'landing.faq.account.q': 'Preciso de uma conta?',
 	'landing.faq.account.a': 'Não. Você pode usar tudo offline sem cadastro. A conta só é necessária para sync cloud e IA (Everywhere/AI+).',
 	'guides.title': 'Guias do usuário',

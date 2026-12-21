@@ -1074,7 +1074,7 @@ struct TaskListFeature {
                 let baseActiveCount = state.tasks.filter {
                     !$0.isCompleted && !$0.isRecurringTemplate
                 }.count
-                // Free tier: same 3-active cap as manual adds (#216, S7).
+                // Free tier: same active-task cap as manual adds (#216, S7).
                 // Without this, imports bypassed the limit entirely.
                 if !state.isProUser, baseActiveCount >= Self.freeActiveTaskLimit {
                     return .send(.delegate(.showPaywall))
@@ -1231,7 +1231,7 @@ struct TaskListFeature {
 
     /// Free-tier cap for concurrent active tasks (issue #216). Premium is unlimited.
     /// Active = not completed and not a recurring template anchor.
-    static let freeActiveTaskLimit = 3
+    static let freeActiveTaskLimit = 10
 
     /// Share-Extension captures cap at the same length the Mac Quick Capture
     /// enforces (`MacQuickCaptureController.submit`), so a multi-KB selection
