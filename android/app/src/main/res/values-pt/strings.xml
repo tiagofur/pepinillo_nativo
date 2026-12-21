@@ -548,7 +548,13 @@
     <string name="daily_reminder_channel_name">Lembrete Diário</string>
     <string name="daily_reminder_channel_description">Notificações diárias de lembrete de foco</string>
     <string name="daily_reminder_title">Hora de focar!</string>
-    <string name="daily_reminder_text">Inicie uma sessão de foco hoje e mantenha sua sequência.</string>
+    <string name="daily_reminder_title_today_tasks">Seu plano para hoje</string>
+    <plurals name="daily_reminder_text_today_tasks">
+        <item quantity="one">Você tem %1$d tarefa para hoje. Escolha-a e comece a focar.</item>
+        <item quantity="other">Você tem %1$d tarefas para hoje. Escolha uma e comece a focar.</item>
+    </plurals>
+    <string name="daily_reminder_title_plan">Planeje seu dia</string>
+    <string name="daily_reminder_text_plan">Adicione o que quer fazer hoje e comece sua primeira sessão de foco.</string>
     <plurals name="daily_reminder_text_with_streak">
         <item quantity="one">Sequência de %1$d dia 🔥 — uma sessão hoje a mantém.</item>
         <item quantity="other">Sequência de %1$d dias 🔥 — uma sessão hoje a mantém.</item>

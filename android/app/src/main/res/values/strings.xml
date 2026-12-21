@@ -238,7 +238,13 @@
     <string name="daily_reminder_channel_name">Daily Reminder</string>
     <string name="daily_reminder_channel_description">Daily focus reminder notifications</string>
     <string name="daily_reminder_title">Time to focus!</string>
-    <string name="daily_reminder_text">Start a focus session today and keep your streak going.</string>
+    <string name="daily_reminder_title_today_tasks">Your plan for today</string>
+    <plurals name="daily_reminder_text_today_tasks">
+        <item quantity="one">You have %1$d task for today. Pick it and start focusing.</item>
+        <item quantity="other">You have %1$d tasks for today. Pick one and start focusing.</item>
+    </plurals>
+    <string name="daily_reminder_title_plan">Plan your day</string>
+    <string name="daily_reminder_text_plan">Add what you want to get done today and start your first focus session.</string>
     <plurals name="daily_reminder_text_with_streak">
         <item quantity="one">%1$d-day streak 🔥 — one session today keeps it alive.</item>
         <item quantity="other">%1$d-day streak 🔥 — one session today keeps it alive.</item>

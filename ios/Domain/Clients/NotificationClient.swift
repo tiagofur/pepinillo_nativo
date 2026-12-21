@@ -27,11 +27,10 @@ struct NotificationClient: Sendable {
     /// Schedule a break-end reminder after `minutes` minutes.
     var scheduleBreakEnd: @Sendable (_ minutes: Int) async -> Void = { _ in }
 
-    /// Schedule a daily streak reminder at a given hour:minute (local time).
-    /// `streakDays` personalizes the copy (≥ 1 shows the real streak, 0 keeps the
-    /// generic pitch) — iOS repeating triggers carry fixed content, so callers
-    /// re-schedule whenever the streak changes (#732).
-    var scheduleDailyReminder: @Sendable (_ hour: Int, _ minute: Int, _ streakDays: Int) async -> Void = { _, _, _ in }
+    /// Replace the pending daily reminders with `occurrences` (#1119). iOS
+    /// notifications carry fixed content, so the app re-plans this window
+    /// (`DailyReminderPlanner`) whenever tasks, focus or settings change.
+    var scheduleDailyReminders: @Sendable (_ occurrences: [DailyReminderOccurrence]) async -> Void = { _ in }
 
     /// Update the active session notification with current timer display (fallback when Live Activity unavailable).
     var updateActiveSession: @Sendable (_ displayTime: String, _ mode: String, _ phase: String) async -> Void = { _, _, _ in }
@@ -45,12 +44,8 @@ struct NotificationClient: Sendable {
     /// Cancel all pending Pepinillo notifications.
     var cancelAll: @Sendable () async -> Void = {}
 
-    /// Cancel only the daily streak reminder (#225).
+    /// Cancel only the daily reminders (#225).
     var cancelDailyReminder: @Sendable () async -> Void = {}
-
-    /// After the user completes a focus session today, skip today's daily nag (#223)
-    /// and re-arm tomorrow's copy with the fresh streak count (#732).
-    var rescheduleDailyReminderAfterFocus: @Sendable (_ hour: Int, _ minute: Int, _ streakDays: Int) async -> Void = { _, _, _ in }
 
     /// Schedule the opt-in weekly recap for the next Sunday 18:00 local with the
     /// week's real numbers. One-time trigger re-scheduled in cascade by the app
@@ -176,28 +171,33 @@ extension NotificationClient {
                 try? await center().add(request)
             },
 
-            scheduleDailyReminder: { hour, minute, streakDays in
-                let content = UNMutableNotificationContent()
-                content.title = "🔥 \(String(localized: "Keep your streak alive!"))"
-                content.body = NotificationCopy.dailyReminderBody(streakDays: streakDays)
-                content.sound = .default
-                content.categoryIdentifier = "DAILY_REMINDER"
+            scheduleDailyReminders: { occurrences in
+                let notificationCenter = center()
+                await removeDailyReminders(from: notificationCenter)
 
-                var dateComponents = DateComponents()
-                dateComponents.hour = hour
-                dateComponents.minute = minute
+                let calendar = Calendar.current
+                for occurrence in occurrences {
+                    let content = UNMutableNotificationContent()
+                    content.title = NotificationCopy.dailyReminderTitle(occurrence.message)
+                    content.body = NotificationCopy.dailyReminderBody(occurrence.message)
+                    content.sound = .default
+                    content.categoryIdentifier = "DAILY_REMINDER"
 
-                let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: dateComponents,
-                    repeats: true
-                )
-                let request = UNNotificationRequest(
-                    identifier: "daily-reminder",
-                    content: content,
-                    trigger: trigger
-                )
-                center().removePendingNotificationRequests(withIdentifiers: ["daily-reminder"])
-                try? await center().add(request)
+                    let fireComponents = calendar.dateComponents(
+                        [.year, .month, .day, .hour, .minute],
+                        from: occurrence.fireDate
+                    )
+                    let trigger = UNCalendarNotificationTrigger(
+                        dateMatching: fireComponents,
+                        repeats: false
+                    )
+                    let request = UNNotificationRequest(
+                        identifier: DailyReminderPlanner.identifier(for: occurrence.fireDate, calendar: calendar),
+                        content: content,
+                        trigger: trigger
+                    )
+                    try? await notificationCenter.add(request)
+                }
             },
 
             updateActiveSession: { displayTime, mode, phase in
@@ -243,50 +243,7 @@ extension NotificationClient {
             },
 
             cancelDailyReminder: {
-                let notificationCenter = center()
-                notificationCenter.removeDeliveredNotifications(withIdentifiers: ["daily-reminder"])
-                notificationCenter.removePendingNotificationRequests(withIdentifiers: ["daily-reminder"])
-            },
-
-            rescheduleDailyReminderAfterFocus: { hour, minute, streakDays in
-                let notificationCenter = center()
-                notificationCenter.removeDeliveredNotifications(withIdentifiers: ["daily-reminder"])
-                notificationCenter.removePendingNotificationRequests(withIdentifiers: ["daily-reminder"])
-
-                let calendar = Calendar.current
-                let now = Date.now
-                var nextComponents = DateComponents(hour: hour, minute: minute)
-                guard var nextDate = calendar.nextDate(
-                    after: now,
-                    matching: nextComponents,
-                    matchingPolicy: .nextTime
-                ) else { return }
-
-                if calendar.isDateInToday(nextDate) {
-                    guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: nextDate) else { return }
-                    nextDate = tomorrow
-                }
-
-                let fireComponents = calendar.dateComponents(
-                    [.year, .month, .day, .hour, .minute],
-                    from: nextDate
-                )
-                let content = UNMutableNotificationContent()
-                content.title = "🔥 \(String(localized: "Keep your streak alive!"))"
-                content.body = NotificationCopy.dailyReminderBody(streakDays: streakDays)
-                content.sound = .default
-                content.categoryIdentifier = "DAILY_REMINDER"
-
-                let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: fireComponents,
-                    repeats: false
-                )
-                let request = UNNotificationRequest(
-                    identifier: "daily-reminder",
-                    content: content,
-                    trigger: trigger
-                )
-                try? await notificationCenter.add(request)
+                await removeDailyReminders(from: center())
             },
 
             scheduleWeeklyRecap: { minutes, sessionCount in
@@ -335,6 +292,27 @@ extension NotificationClient {
             }
         )
     }()
+}
+
+/// Removes every daily reminder — the rolling window (#1119) and the legacy
+/// repeating `daily-reminder` — pending or already delivered.
+private func removeDailyReminders(from notificationCenter: UNUserNotificationCenter) async {
+    let isDailyReminder: (String) -> Bool = {
+        $0 == DailyReminderPlanner.legacyIdentifier
+            || $0.hasPrefix(DailyReminderPlanner.identifierPrefix)
+    }
+    let pending = await notificationCenter.pendingNotificationRequests()
+        .map(\.identifier)
+        .filter(isDailyReminder)
+    let delivered = await notificationCenter.deliveredNotifications()
+        .map(\.request.identifier)
+        .filter(isDailyReminder)
+    notificationCenter.removePendingNotificationRequests(
+        withIdentifiers: pending + [DailyReminderPlanner.legacyIdentifier]
+    )
+    notificationCenter.removeDeliveredNotifications(
+        withIdentifiers: delivered + [DailyReminderPlanner.legacyIdentifier]
+    )
 }
 
 // MARK: - Notification Categories (call once at app launch)
@@ -406,6 +384,31 @@ enum NotificationCopy {
             return String(localized: "Haven't focused today yet. Open Pepinillo and get a session in.")
         }
         return String(localized: "Day \(streakDays) of your streak — one session today keeps it alive.")
+    }
+
+    /// Daily reminder title per message (#1119).
+    static func dailyReminderTitle(_ message: DailyReminderMessage) -> String {
+        switch message {
+        case .todayTasks:
+            return String(localized: "Your plan for today")
+        case .streak:
+            return "🔥 \(String(localized: "Keep your streak alive!"))"
+        case .planInvite:
+            return String(localized: "Plan your day")
+        }
+    }
+
+    /// Daily reminder body per message (#1119): today's tasks first, then the
+    /// streak, then an invitation to plan.
+    static func dailyReminderBody(_ message: DailyReminderMessage) -> String {
+        switch message {
+        case .todayTasks(let count):
+            return String(localized: "You have \(count) tasks for today. Pick one and start focusing.")
+        case .streak(let days):
+            return dailyReminderBody(streakDays: days)
+        case .planInvite:
+            return String(localized: "Add what you want to get done today and start your first focus session.")
+        }
     }
 
     /// Weekly recap body (#735): data sentence, or a guilt-free re-activation

@@ -240,7 +240,13 @@
     <string name="daily_reminder_channel_name">Recordatorio Diario</string>
     <string name="daily_reminder_channel_description">Notificaciones diarias de recordatorio de enfoque</string>
     <string name="daily_reminder_title">\u00a1Es hora de enfocarse!</string>
-    <string name="daily_reminder_text">Inicia una sesi\u00f3n de enfoque hoy y mant\u00e9n tu racha.</string>
+    <string name="daily_reminder_title_today_tasks">Tu plan para hoy</string>
+    <plurals name="daily_reminder_text_today_tasks">
+        <item quantity="one">Tienes %1$d tarea para hoy. Elígela y empieza a enfocarte.</item>
+        <item quantity="other">Tienes %1$d tareas para hoy. Elige una y empieza a enfocarte.</item>
+    </plurals>
+    <string name="daily_reminder_title_plan">Planifica tu día</string>
+    <string name="daily_reminder_text_plan">Añade lo que quieres hacer hoy y empieza tu primera sesión de enfoque.</string>
     <plurals name="daily_reminder_text_with_streak">
         <item quantity="one">Racha de %1$d d\u00eda 🔥 — una sesi\u00f3n hoy la mantiene.</item>
         <item quantity="other">Racha de %1$d d\u00edas 🔥 — una sesi\u00f3n hoy la mantiene.</item>
