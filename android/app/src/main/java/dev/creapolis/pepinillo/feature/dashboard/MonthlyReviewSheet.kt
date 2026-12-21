@@ -100,7 +100,7 @@ fun MonthlyReviewSheet(
             // ── HERO HEADLINE — emotional "wrap-up" sentence ──
             MonthlyReviewHeadline(
                 minutes = report.currentMonthMinutes,
-                hasSessions = report.currentMonthSessions > 0,
+                hasFocus = report.hasFocus,
                 trend = report.minutesTrend,
                 deltaMinutes = abs(report.minutesDelta),
             )
@@ -114,7 +114,7 @@ fun MonthlyReviewSheet(
             ) {
                 MonthlyTrendCard(
                     title = stringResource(R.string.review_focus_time),
-                    value = formatMonthlyMinutes(report.currentMonthMinutes, report.currentMonthSessions > 0),
+                    value = formatMonthlyMinutes(report.currentMonthMinutes, report.hasFocus),
                     delta = report.minutesDelta,
                     deltaLabel = stringResource(R.string.review_delta_minutes, abs(report.minutesDelta)),
                     trend = report.minutesTrend,
@@ -398,8 +398,8 @@ private fun monthlyModeEmoji(mode: String): String = when (mode) {
 }
 
 @Composable
-private fun formatMonthlyMinutes(totalMinutes: Int, hasSessions: Boolean = false): String {
-    if (totalMinutes == 0 && hasSessions) return stringResource(R.string.duration_under_minute)
+private fun formatMonthlyMinutes(totalMinutes: Int, hasFocus: Boolean = false): String {
+    if (totalMinutes == 0 && hasFocus) return stringResource(R.string.duration_under_minute)
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return if (hours > 0) {
@@ -414,11 +414,11 @@ private fun formatMonthlyMinutes(totalMinutes: Int, hasSessions: Boolean = false
 @Composable
 private fun MonthlyReviewHeadline(
     minutes: Int,
-    hasSessions: Boolean,
+    hasFocus: Boolean,
     trend: dev.creapolis.pepinillo.feature.dashboard.model.Trend,
     deltaMinutes: Int,
 ) {
-    val timeStr = formatMonthlyMinutes(minutes, hasSessions)
+    val timeStr = formatMonthlyMinutes(minutes, hasFocus)
     val headlineRes = when (trend) {
         dev.creapolis.pepinillo.feature.dashboard.model.Trend.Up -> R.string.review_monthly_headline_up
         dev.creapolis.pepinillo.feature.dashboard.model.Trend.Down -> R.string.review_monthly_headline_down

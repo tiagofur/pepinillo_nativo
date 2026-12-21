@@ -8,9 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.creapolis.pepinillo.core.billing.FeatureGate
+import dev.creapolis.pepinillo.data.local.dailyFocusStats
 import dev.creapolis.pepinillo.data.local.entity.DailyStatsEntity
 import dev.creapolis.pepinillo.domain.streak.StreakProtectionService
 import dev.creapolis.pepinillo.data.local.entity.FocusSessionEntity
+import dev.creapolis.pepinillo.data.local.focusTotals
+import dev.creapolis.pepinillo.data.local.isWork
 import dev.creapolis.pepinillo.data.repository.SessionRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.feature.dashboard.model.Achievement
@@ -82,33 +85,28 @@ class DashboardViewModel @Inject constructor(
 
     val stats: StateFlow<DashboardStats> = _selectedPeriod.flatMapLatest { period ->
         combine(
-            sessionRepository.getTodayStats(),
-            getStatsForPeriod(period),
             sessionRepository.getAllDaysWithSessions(),
             getSessionsForPeriod(period),
             featureGate.subscriptionState,
-        ) { todayStats, periodStats, allDays, periodSessions, _ ->
-            buildStats(todayStats, periodStats, allDays, periodSessions, period)
+        ) { allDays, periodSessions, _ ->
+            buildStats(allDays, periodSessions, period)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardStats())
 
     val weeklyReport: StateFlow<WeeklyReportData> = combine(
         sessionRepository.getWeekSessions(),
         sessionRepository.getPreviousWeekSessions(),
-        sessionRepository.getWeekStats(),
         sessionRepository.getAllDaysWithSessions(),
         featureGate.subscriptionState,
-    ) { currentWeekSessions, previousWeekSessions, currentWeekStats, allDays, _ ->
-        buildWeeklyReport(currentWeekSessions, previousWeekSessions, currentWeekStats, allDays)
+    ) { currentWeekSessions, previousWeekSessions, allDays, _ ->
+        buildWeeklyReport(currentWeekSessions, previousWeekSessions, allDays)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WeeklyReportData())
 
     val monthlyReport: StateFlow<MonthlyReportData> = combine(
         sessionRepository.getMonthSessions(),
         sessionRepository.getPreviousMonthSessions(),
-        sessionRepository.getMonthStats(),
-        sessionRepository.getAllDaysWithSessions(),
-    ) { currentMonthSessions, previousMonthSessions, currentMonthStats, _ ->
-        buildMonthlyReport(currentMonthSessions, previousMonthSessions, currentMonthStats)
+    ) { currentMonthSessions, previousMonthSessions ->
+        buildMonthlyReport(currentMonthSessions, previousMonthSessions)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MonthlyReportData())
 
     val reflectionPreviews: StateFlow<ReflectionPreviews> = combine(
@@ -157,12 +155,6 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private fun getStatsForPeriod(period: AnalyticsPeriod) = when (period) {
-        AnalyticsPeriod.Week -> sessionRepository.getWeekStats()
-        AnalyticsPeriod.Month -> sessionRepository.getMonthStats()
-        AnalyticsPeriod.Year -> sessionRepository.getYearStats()
-    }
-
     private fun getSessionsForPeriod(period: AnalyticsPeriod): Flow<List<FocusSessionEntity>> = when (period) {
         AnalyticsPeriod.Week -> sessionRepository.getWeekSessions()
         AnalyticsPeriod.Month -> sessionRepository.getMonthSessions()
@@ -170,22 +162,16 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun buildStats(
-        today: DailyStatsEntity?,
-        periodStats: List<DailyStatsEntity>,
         allDays: List<DailyStatsEntity>,
         periodSessions: List<FocusSessionEntity>,
         period: AnalyticsPeriod,
     ): DashboardStats {
-        val todayMinutes = today?.totalMinutes ?: 0
-        val todaySess = today?.sessionsCompleted ?: 0
-
-        // Filter out break sessions — only count work sessions in stats
-        val workSessions = periodSessions.filter { it.phase == null || it.phase == "Work" }
-
-        // Compute totals from RAW sessions for accuracy (avoids DailyStats truncation)
-        val periodTotalMillis = workSessions.sumOf { it.durationMillis }
-        val periodMinutes = (periodTotalMillis / 60_000).toInt()
-        val periodSessionCount = workSessions.size
+        // Every figure below comes from the same work sessions and the same rule (#1169).
+        val workSessions = periodSessions.filter { it.isWork }
+        val totals = focusTotals(workSessions)
+        val periodStats = dailyFocusStats(workSessions)
+        val todayStart = SessionRepository.startOfDay(System.currentTimeMillis())
+        val today = periodStats.find { it.date == todayStart }
 
         val streakResult = StreakProtectionService.computeProtectedStreak(
             history = allDays,
@@ -194,7 +180,6 @@ class DashboardViewModel @Inject constructor(
         val streak = streakResult.days
         val bestStreak = sessionRepository.calculateBestStreak(allDays)
 
-        // Chart data (DailyStats is fine for per-day bars — visual approximation)
         val chartData = buildChartData(periodStats, period)
 
         // Mode breakdown from raw sessions (accurate, breaks excluded)
@@ -206,29 +191,30 @@ class DashboardViewModel @Inject constructor(
         val focusScore = computeFocusScore(periodStats, period)
 
         // Completion rate from work sessions (rounded to 2 decimal places per spec)
-        val completedCount = workSessions.count { it.wasCompleted }
-        val rawRate = if (periodSessionCount > 0) completedCount.toDouble() / periodSessionCount else 0.0
+        val rawRate = if (workSessions.isEmpty()) 0.0 else totals.sessionsCompleted.toDouble() / workSessions.size
         val completionRate = kotlin.math.round(rawRate * 100.0) / 100.0
 
         // Achievements
         val achievements = dashboardAchievements(allDays, streak)
 
         return DashboardStats(
-            todayMinutes = todayMinutes,
-            todaySessions = todaySess,
-            weekMinutes = if (period == AnalyticsPeriod.Week) periodMinutes else 0,
-            weekSessions = if (period == AnalyticsPeriod.Week) periodSessionCount else 0,
+            todayMinutes = today?.totalMinutes ?: 0,
+            todaySessions = today?.sessionsCompleted ?: 0,
+            todayHasFocus = today != null,
+            weekMinutes = if (period == AnalyticsPeriod.Week) totals.minutes else 0,
+            weekSessions = if (period == AnalyticsPeriod.Week) totals.sessionsCompleted else 0,
             currentStreak = streak,
             bestStreak = bestStreak,
             streakProtectionApplied = streakResult.protectionApplied,
-            longestSessionMinutes = workSessions.maxOfOrNull { (it.durationMillis / 60_000).toInt() } ?: 0,
+            longestSessionMinutes = totals.longestMinutes,
             weeklyData = if (period == AnalyticsPeriod.Week) chartData else emptyList(),
             modeBreakdown = modeBreakdown,
             isLoading = false,
             hasHistory = allDays.isNotEmpty(),
             selectedPeriod = period,
-            periodMinutes = periodMinutes,
-            periodSessions = periodSessionCount,
+            periodMinutes = totals.minutes,
+            periodSessions = totals.sessionsCompleted,
+            periodHasFocus = totals.millis > 0,
             chartData = chartData,
             peakHourRange = peakHours,
             bestDayOfWeek = bestDay,
@@ -297,7 +283,7 @@ class DashboardViewModel @Inject constructor(
             if (modeMillis == 0L) return@mapNotNull null
             ModeUsage(
                 modeLabel = mode,
-                sessions = modeSessions.size,
+                sessions = modeSessions.count { it.wasCompleted },
                 totalMinutes = (modeMillis / 60_000).toInt(),
                 fraction = modeMillis.toFloat() / totalMillis,
             )
@@ -325,18 +311,15 @@ class DashboardViewModel @Inject constructor(
     private fun buildWeeklyReport(
         currentWeekSessions: List<FocusSessionEntity>,
         previousWeekSessions: List<FocusSessionEntity>,
-        currentWeekStats: List<DailyStatsEntity>,
         allDays: List<DailyStatsEntity>,
     ): WeeklyReportData {
         // Filter out break sessions
-        val currentWork = currentWeekSessions.filter { it.phase == null || it.phase == "Work" }
-        val previousWork = previousWeekSessions.filter { it.phase == null || it.phase == "Work" }
+        val currentWork = currentWeekSessions.filter { it.isWork }
+        val previousWork = previousWeekSessions.filter { it.isWork }
 
-        // Accurate totals from raw sessions (breaks excluded)
-        val currentMinutes = (currentWork.sumOf { it.durationMillis } / 60_000).toInt()
-        val currentSessionCount = currentWork.size
-        val previousMinutes = (previousWork.sumOf { it.durationMillis } / 60_000).toInt()
-        val previousSessionCount = previousWork.size
+        val currentWeekStats = dailyFocusStats(currentWork)
+        val currentTotals = focusTotals(currentWork)
+        val previousTotals = focusTotals(previousWork)
         val streak = StreakProtectionService.computeProtectedStreak(
             history = allDays,
             isPro = featureGate.isPro,
@@ -362,7 +345,7 @@ class DashboardViewModel @Inject constructor(
             val modeSessions = byMode[mode] ?: return@mapNotNull null
             val millis = modeSessions.sumOf { it.durationMillis }
             if (millis == 0L) return@mapNotNull null
-            ModeUsage(mode, modeSessions.size, (millis / 60_000).toInt(), millis.toFloat() / totalMillis)
+            ModeUsage(mode, modeSessions.count { it.wasCompleted }, (millis / 60_000).toInt(), millis.toFloat() / totalMillis)
         }
 
         // Weekly chart (DailyStats for per-day bars)
@@ -377,10 +360,11 @@ class DashboardViewModel @Inject constructor(
         }
 
         return WeeklyReportData(
-            currentWeekMinutes = currentMinutes,
-            currentWeekSessions = currentSessionCount,
-            previousWeekMinutes = previousMinutes,
-            previousWeekSessions = previousSessionCount,
+            currentWeekMinutes = currentTotals.minutes,
+            currentWeekSessions = currentTotals.sessionsCompleted,
+            hasFocus = currentTotals.millis > 0,
+            previousWeekMinutes = previousTotals.minutes,
+            previousWeekSessions = previousTotals.sessionsCompleted,
             dominantMode = dominant,
             bestDayName = bestDayName,
             bestDayMinutes = bestDay?.totalMinutes ?: 0,
@@ -394,21 +378,18 @@ class DashboardViewModel @Inject constructor(
     private suspend fun buildMonthlyReport(
         currentMonthSessions: List<FocusSessionEntity>,
         previousMonthSessions: List<FocusSessionEntity>,
-        currentMonthStats: List<DailyStatsEntity>,
     ): MonthlyReportData {
         // Filter out break sessions
-        val currentWork = currentMonthSessions.filter { it.phase == null || it.phase == "Work" }
-        val previousWork = previousMonthSessions.filter { it.phase == null || it.phase == "Work" }
+        val currentWork = currentMonthSessions.filter { it.isWork }
+        val previousWork = previousMonthSessions.filter { it.isWork }
 
-        // Accurate totals from raw sessions
-        val currentMinutes = (currentWork.sumOf { it.durationMillis } / 60_000).toInt()
-        val currentSessionCount = currentWork.size
-        val previousMinutes = (previousWork.sumOf { it.durationMillis } / 60_000).toInt()
-        val previousSessionCount = previousWork.size
+        val currentMonthStats = dailyFocusStats(currentWork)
+        val currentTotals = focusTotals(currentWork)
+        val previousTotals = focusTotals(previousWork)
 
         // Completion rate
-        val completedCount = currentWork.count { it.wasCompleted }
-        val completionRate = if (currentSessionCount > 0) completedCount.toDouble() / currentSessionCount else 0.0
+        val completionRate =
+            if (currentWork.isEmpty()) 0.0 else currentTotals.sessionsCompleted.toDouble() / currentWork.size
 
         // Dominant mode from raw sessions
         val byMode = currentWork.groupBy { it.mode }
@@ -449,7 +430,7 @@ class DashboardViewModel @Inject constructor(
             val modeSessions = byMode[mode] ?: return@mapNotNull null
             val millis = modeSessions.sumOf { it.durationMillis }
             if (millis == 0L) return@mapNotNull null
-            ModeUsage(mode, modeSessions.size, (millis / 60_000).toInt(), millis.toFloat() / totalMillis)
+            ModeUsage(mode, modeSessions.count { it.wasCompleted }, (millis / 60_000).toInt(), millis.toFloat() / totalMillis)
         }
 
         // Monthly chart (DailyStats for per-day bars)
@@ -464,10 +445,11 @@ class DashboardViewModel @Inject constructor(
         }
 
         return MonthlyReportData(
-            currentMonthMinutes = currentMinutes,
-            currentMonthSessions = currentSessionCount,
-            previousMonthMinutes = previousMinutes,
-            previousMonthSessions = previousSessionCount,
+            currentMonthMinutes = currentTotals.minutes,
+            currentMonthSessions = currentTotals.sessionsCompleted,
+            hasFocus = currentTotals.millis > 0,
+            previousMonthMinutes = previousTotals.minutes,
+            previousMonthSessions = previousTotals.sessionsCompleted,
             dominantMode = dominant,
             bestWeekLabel = bestWeekLabel,
             bestWeekMinutes = bestWeekMinutes,

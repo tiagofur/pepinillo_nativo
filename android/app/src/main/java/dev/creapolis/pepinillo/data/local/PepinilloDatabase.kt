@@ -458,9 +458,7 @@ internal const val MILLIS_PER_DAY = 86_400_000L
  * streaks/history and entitled users would lose those two counters on every wipe.
  *
  * Semantics deliberately mirror [SessionRepository.recordSession]: sessions are bucketed
- * by local start-of-day, minutes are rounded (not truncated), break phases are skipped,
- * only completed work sessions count toward sessionsCompleted, and mode minutes go to
- * the matching bucket. Task occurrences count once per row per day.
+ * by local start-of-day and counted with [focusTotals], the rule the Panel uses. Task occurrences count once per row per day.
  *
  * Produced rows are server-derived: clean (isDirty=false) with syncedAt=now.
  */
@@ -470,23 +468,8 @@ internal fun recomputeDailyStats(
     now: Long,
 ): List<DailyStatsEntity> {
     val byDay = LinkedHashMap<Long, DailyStatsEntity>()
-    for (s in sessions.sortedBy { it.startTime }) {
-        if (s.phase == "ShortBreak" || s.phase == "LongBreak") continue
-        if (s.durationMillis <= 0L || s.startTime <= 0L) continue
-        val day = dbStartOfDay(s.startTime)
-        val minutes = ((s.durationMillis + 30_000L) / 60_000L).toInt()
-        val e = byDay[day] ?: DailyStatsEntity(date = day)
-        byDay[day] = e.copy(
-            totalMinutes = e.totalMinutes + minutes,
-            sessionsCompleted = e.sessionsCompleted + if (s.wasCompleted) 1 else 0,
-            longestSessionMinutes = maxOf(e.longestSessionMinutes, minutes),
-            pomodoroMinutes = e.pomodoroMinutes + if (s.mode == "Pomodoro") minutes else 0,
-            flowMinutes = e.flowMinutes + if (s.mode == "Flow") minutes else 0,
-            blocksMinutes = e.blocksMinutes + if (s.mode == "Blocks") minutes else 0,
-            stopwatchMinutes = e.stopwatchMinutes + if (s.mode == "Chrono") minutes else 0,
-            isDirty = false,
-            syncedAt = now,
-        )
+    for (row in dailyFocusStats(sessions)) {
+        byDay[row.date] = row.copy(isDirty = false, syncedAt = now)
     }
     for (t in tasks) {
         val doneAt = t.completedAt ?: t.lastCompletedAt ?: continue
@@ -527,7 +510,7 @@ internal fun normalizeLegacyDueDate(utcMidnightMillis: Long, zone: java.util.Tim
  * SessionRepository.startOfDay (the canonical helper): this file must not depend
  * on the repository layer, so the truncation lives here too with identical semantics.
  */
-private fun dbStartOfDay(millis: Long): Long {
+internal fun dbStartOfDay(millis: Long): Long {
     val cal = java.util.Calendar.getInstance(java.util.TimeZone.getDefault())
     cal.timeInMillis = millis
     cal.set(java.util.Calendar.HOUR_OF_DAY, 0)

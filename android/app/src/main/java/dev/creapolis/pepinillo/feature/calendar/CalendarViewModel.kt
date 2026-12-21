@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
+import dev.creapolis.pepinillo.data.local.focusTotals
+import dev.creapolis.pepinillo.data.local.isWork
 import dev.creapolis.pepinillo.data.repository.SessionRepository
 import dev.creapolis.pepinillo.data.repository.TaskRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,13 +83,13 @@ class CalendarViewModel @Inject constructor(
                 sessionRepository.getSessionsForDate(dateMillis),
                 taskRepository.getTasksForDateFlow(startOfDay, endOfDay),
             ) { sessions, tasks ->
-                val focusSessions = sessions.filter { it.phase == null || it.phase == "Work" }
-                val totalMinutes = focusSessions.sumOf { (it.durationMillis / 60_000).toInt() }
+                val focusSessions = sessions.filter { it.isWork }
+                val totals = focusTotals(focusSessions)
 
                 DayDetail(
                     dateLabel = dateFormat.format(dateMillis),
-                    totalMinutes = totalMinutes,
-                    sessionsCompleted = focusSessions.size,
+                    totalMinutes = totals.minutes,
+                    sessionsCompleted = totals.sessionsCompleted,
                     taskCount = tasks.size,
                     sessions = focusSessions.map { s ->
                         SessionSummary(

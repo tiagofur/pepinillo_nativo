@@ -2,6 +2,9 @@ package dev.creapolis.pepinillo.data.repository
 
 import android.util.Log
 import dev.creapolis.pepinillo.data.local.PepinilloDatabase
+import dev.creapolis.pepinillo.data.local.focusTotals
+import dev.creapolis.pepinillo.data.local.isWork
+import dev.creapolis.pepinillo.data.local.plus
 import dev.creapolis.pepinillo.data.local.dao.DailyStatsDao
 import dev.creapolis.pepinillo.data.local.dao.FocusSessionDao
 import dev.creapolis.pepinillo.data.local.entity.DailyStatsEntity
@@ -91,24 +94,14 @@ class SessionRepository @Inject constructor(
                 targetDurationMillis = targetDurationMillis,
             )
 
-            // Only update daily summary stats for completed work sessions (not breaks)
-            val isBreakPhase = phase == "ShortBreak" || phase == "LongBreak"
-            val updatedStats = if (!isBreakPhase) {
+            // Daily stats follow the Panel's counting rule (#1169); breaks never touch them.
+            val updatedStats = if (sessionEntity.isWork) {
                 val sessionDay = startOfDay(startTime)
-                val minutes = ((durationMillis + 30_000) / 60_000).toInt() // round instead of truncate
+                val daySessions = sessionDao.getSessionsInRangeSync(sessionDay, addDays(sessionDay, 1))
                 val existing = dailyStatsDao.getStatsForDate(sessionDay) ?: DailyStatsEntity(date = sessionDay)
-
-                existing.copy(
-                    totalMinutes = existing.totalMinutes + minutes,
-                    // Only count completed work sessions toward the "sessions completed" tally
-                    sessionsCompleted = existing.sessionsCompleted + if (wasCompleted) 1 else 0,
-                    longestSessionMinutes = maxOf(existing.longestSessionMinutes, minutes),
-                    pomodoroMinutes = existing.pomodoroMinutes + if (mode == "Pomodoro") minutes else 0,
-                    flowMinutes = existing.flowMinutes + if (mode == "Flow") minutes else 0,
-                    blocksMinutes = existing.blocksMinutes + if (mode == "Blocks") minutes else 0,
-                    stopwatchMinutes = existing.stopwatchMinutes + if (mode == "Chrono") minutes else 0,
-                    isDirty = true,
-                )
+                existing
+                    .plus(before = focusTotals(daySessions), after = focusTotals(daySessions + sessionEntity))
+                    .copy(isDirty = true)
             } else null
 
             if (database != null) {

@@ -20,6 +20,7 @@ import dagger.assisted.AssistedInject
 import dev.creapolis.pepinillo.MainActivity
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
+import dev.creapolis.pepinillo.data.local.focusTotals
 import dev.creapolis.pepinillo.data.repository.SessionRepository
 import dev.creapolis.pepinillo.navigation.TopLevelDestination
 import kotlinx.coroutines.flow.first
@@ -60,11 +61,10 @@ class WeeklyRecapWorker @AssistedInject constructor(
         }
 
         val week = sessionRepository.getWeekSessions().first()
-            .filter { it.phase == null || it.phase == "Work" }
-        val minutes = (week.sumOf { it.durationMillis } / 60_000).toInt()
+        val totals = focusTotals(week)
 
         ensureNotificationChannel()
-        showRecapNotification(minutes, week.size)
+        showRecapNotification(totals.minutes, totals.sessionsCompleted)
         userPreferencesRepository.updateWeeklyRecapLastSentAt(now)
         rescheduleNext(prefs)
         return Result.success()

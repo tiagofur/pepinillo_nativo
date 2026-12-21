@@ -100,7 +100,7 @@ fun WeeklyReviewSheet(
             // ── HERO HEADLINE — emotional "wrap-up" sentence tying the data together ──
             ReviewHeadline(
                 minutes = report.currentWeekMinutes,
-                hasSessions = report.currentWeekSessions > 0,
+                hasFocus = report.hasFocus,
                 trend = report.minutesTrend,
                 deltaMinutes = abs(report.minutesDelta),
                 streak = report.currentStreak,
@@ -115,7 +115,7 @@ fun WeeklyReviewSheet(
             ) {
                 TrendCard(
                     title = stringResource(R.string.review_focus_time),
-                    value = formatMinutes(report.currentWeekMinutes, report.currentWeekSessions > 0),
+                    value = formatMinutes(report.currentWeekMinutes, report.hasFocus),
                     delta = report.minutesDelta,
                     deltaLabel = stringResource(R.string.review_delta_minutes, abs(report.minutesDelta)),
                     trend = report.minutesTrend,
@@ -365,12 +365,12 @@ private fun modeEmoji(mode: String): String = when (mode) {
 @Composable
 private fun ReviewHeadline(
     minutes: Int,
-    hasSessions: Boolean,
+    hasFocus: Boolean,
     trend: Trend,
     deltaMinutes: Int,
     streak: Int,
 ) {
-    val timeStr = formatMinutes(minutes, hasSessions)
+    val timeStr = formatMinutes(minutes, hasFocus)
     val headlineRes = when (trend) {
         Trend.Up -> R.string.review_headline_up
         Trend.Down -> R.string.review_headline_down
