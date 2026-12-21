@@ -545,6 +545,8 @@
     <string name="dashboard_no_sessions">Sin sesiones de enfoque a\u00fan</string>
     <string name="dashboard_empty_desc">Inicia tu primera sesi\u00f3n para ver tus anal\u00edticas aqu\u00ed</string>
     <string name="dashboard_btn_start">Iniciar mi primer enfoque</string>
+    <string name="dashboard_btn_view_session">Ver sesión en curso</string>
+    <string name="cd_feature_requires_pro">%1$s, requiere Pro</string>
     <string name="cd_weekly_review">Resumen Semanal</string>
     <string name="cd_monthly_review">Resumen Mensual</string>
     <string name="cd_calendar">Calendario</string>

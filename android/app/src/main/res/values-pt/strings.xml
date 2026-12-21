@@ -773,6 +773,8 @@
     <string name="dashboard_no_sessions">Sem sessões de foco ainda</string>
     <string name="dashboard_empty_desc">Inicie sua primeira sessão para ver suas análises aqui</string>
     <string name="dashboard_btn_start">Iniciar seu primeiro foco</string>
+    <string name="dashboard_btn_view_session">Ver sessão em andamento</string>
+    <string name="cd_feature_requires_pro">%1$s, requer Pro</string>
     <string name="cd_weekly_review">Resumo Semanal</string>
     <string name="cd_monthly_review">Resumo Mensal</string>
     <string name="cd_calendar">Calendário</string>
