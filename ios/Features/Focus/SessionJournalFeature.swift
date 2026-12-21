@@ -24,6 +24,8 @@ struct SessionJournalFeature {
         /// Vibration master pref, captured at creation so the record hero's
         /// haptic respects the same gate as the rest of the app.
         var hapticEnabled: Bool = true
+        /// "Did you finish the task?" (#1137); answered by FocusFeature.
+        var taskPrompt: LinkedTaskPrompt? = nil
     }
 
     enum Action: Equatable {
@@ -32,6 +34,7 @@ struct SessionJournalFeature {
         case saveTapped
         case skipTapped
         case saved
+        case taskPrompt(LinkedTaskPrompt.Action)
     }
 
     @Dependency(\.persistenceClient) var persistence
@@ -63,7 +66,7 @@ struct SessionJournalFeature {
             case .skipTapped:
                 return .send(.saved)
 
-            case .saved:
+            case .saved, .taskPrompt:
                 return .none
             }
         }
