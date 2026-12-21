@@ -103,7 +103,7 @@ struct MacMenuBarView: View {
         HStack(spacing: 6) {
             Image(systemName: focus.selectedMode.systemImage)
                 .foregroundStyle(.secondary)
-            Text(focus.selectedMode.macDisplayName)
+            Text(focus.selectedMode.displayName)
                 .font(.headline)
             Spacer()
             Text(focus.phaseLabel)

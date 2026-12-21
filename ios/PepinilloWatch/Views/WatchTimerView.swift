@@ -649,7 +649,7 @@ extension FocusMode {
         case .pomodoro:  return String(localized: "Pomo")
         case .flowtime:  return String(localized: "Flow")
         case .timeBlock: return String(localized: "Block")
-        case .stopwatch: return String(localized: "Watch")
+        case .stopwatch: return String(localized: "Chrono")
         }
     }
 }

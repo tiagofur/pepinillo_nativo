@@ -459,7 +459,7 @@
     <!-- Paywall -->
     <string name="paywall_title">Eleva tu Enfoque</string>
     <string name="paywall_subtitle">Elige el plan que se adapte a tu flujo de trabajo</string>
-    <string name="paywall_reason_mode_title">Flow y Bloques de Tiempo son parte de Pepinillo+</string>
+    <string name="paywall_reason_mode_title">Flow y Bloques son parte de Pepinillo+</string>
     <string name="paywall_reason_mode_subtitle">Pomodoro y Crono siguen siendo gratis, siempre.</string>
     <string name="paywall_reason_tasks_title">Llegaste a 10 tareas activas</string>
     <string name="paywall_reason_tasks_subtitle">Completa o borra una tarea para añadir otra, o ten tareas ilimitadas con Pepinillo+.</string>
@@ -488,7 +488,7 @@
     <string name="feature_local_premium">Premium Local</string>
     <string name="feature_local_premium_desc">Todos los temas, sonidos y widgets</string>
     <string name="feature_adv_timer">Temporizador Avanzado</string>
-    <string name="feature_adv_timer_desc">Flowtime y Bloques de Tiempo</string>
+    <string name="feature_adv_timer_desc">Flow y Bloques</string>
     <string name="feature_unlimited_tasks">Tareas Ilimitadas</string>
     <string name="feature_unlimited_tasks_desc">Subtareas y recurrencia</string>
     <string name="feature_wearos">App Wear OS</string>
@@ -674,7 +674,7 @@
     <string name="settings_time_block_duration">Duración de bloque de tiempo</string>
     <string name="settings_midpoint_checkin">Control a mitad de camino</string>
     <string name="settings_midpoint_checkin_sub">Recordatorio a mitad de camino en bloques de tiempo</string>
-    <string name="settings_sec_flowtime">Flowtime</string>
+    <string name="settings_sec_flowtime">Flow</string>
     <string name="settings_flowtime_min">Sesión mínima</string>
     <string name="settings_flowtime_min_sub">Tiempo mínimo de enfoque antes de sugerir un descanso</string>
     <string name="settings_sec_behavior">Comportamiento</string>
@@ -850,13 +850,13 @@
     <string name="widget_stop">Detener</string>
     <string name="widget_mode_pomodoro">Modo Pomodoro</string>
     <string name="widget_mode_flow">Modo Flow</string>
-    <string name="widget_mode_blocks">Modo bloques de tiempo</string>
-    <string name="widget_mode_chrono">Modo cronómetro</string>
+    <string name="widget_mode_blocks">Modo Bloques</string>
+    <string name="widget_mode_chrono">Modo Crono</string>
     <string name="widget_stats_locked_title">Desbloquea con Pepinillo+</string>
     <string name="widget_stats_locked_cd">Widget de estadísticas bloqueado. Toca para ver opciones de suscripción.</string>
     <!-- Widget picker previews (were hard-coded, mixing Spanish and English) -->
     <string name="widget_preview_chip_pomodoro">Pomo</string>
-    <string name="widget_preview_chip_flow">Flujo</string>
+    <string name="widget_preview_chip_flow">Flow</string>
     <string name="widget_preview_chip_blocks">Bloques</string>
     <string name="widget_preview_chip_chrono">Crono</string>
     <string name="widget_preview_start">\u25B6  Iniciar enfoque</string>
@@ -1036,7 +1036,7 @@
     <string name="focus_gaps_error">No se pudo leer tu calendario.</string>
     <string name="focus_gaps_retry">Reintentar</string>
     <string name="focus_gaps_see_more">Ver más en Plan</string>
-    <string name="focus_gaps_sheet_title">Iniciar un Time Block (%1$s, %2$s) con:</string>
+    <string name="focus_gaps_sheet_title">Iniciar un bloque (%1$s, %2$s) con:</string>
     <string name="focus_gaps_chip_label">%1$s · %2$s</string>
     <string name="focus_gaps_chip_cd">Hueco libre de %1$s a %2$s, %3$s minutos. Doble toque para elegir tarea.</string>
     <string name="focus_gaps_disclosure_title">Tu calendario, solo para enfocar</string>

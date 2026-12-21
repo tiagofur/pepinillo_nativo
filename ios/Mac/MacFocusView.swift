@@ -93,7 +93,7 @@ struct MacFocusView: View {
                 ToolbarItem(placement: .principal) {
                     Picker("Focus mode", selection: selectedModeBinding) {
                         ForEach(FocusMode.allCases) { mode in
-                            Text(mode.macDisplayName).tag(mode)
+                            Text(mode.displayName).tag(mode)
                         }
                     }
                     .pickerStyle(.segmented)

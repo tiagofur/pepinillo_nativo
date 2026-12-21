@@ -99,9 +99,9 @@ enum FocusModeEntity: String, AppEnum, CaseIterable {
     var displayName: String {
         switch self {
         case .pomodoro: return "Pomodoro"
-        case .flowtime: return "Flowtime"
-        case .timeBlock: return "Time Block"
-        case .stopwatch: return "Stopwatch"
+        case .flowtime: return String(localized: "Flowtime")
+        case .timeBlock: return String(localized: "Time Block")
+        case .stopwatch: return String(localized: "Stopwatch")
         }
     }
 

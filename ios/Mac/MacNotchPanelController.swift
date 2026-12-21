@@ -271,7 +271,7 @@ private struct MacNotchIslandView: View {
     private var headerTitle: String {
         let mode = focus.activeMode ?? focus.selectedMode
         guard mode == .pomodoro, let number = focus.pomodoroNumber else {
-            return mode.macDisplayName
+            return mode.displayName
         }
         return String(localized: "Pomodoro \(number) of \(focus.config.pomodorosPerCycle)")
     }

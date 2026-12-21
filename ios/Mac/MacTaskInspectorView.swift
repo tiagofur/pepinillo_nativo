@@ -381,7 +381,7 @@ struct MacTaskInspectorView: View {
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(FocusMode(rawValue: session.mode)?.macDisplayName ?? session.mode.capitalized)
+                            Text(FocusMode(rawValue: session.mode)?.displayName ?? session.mode.capitalized)
                                 .font(.callout)
                             Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption)
