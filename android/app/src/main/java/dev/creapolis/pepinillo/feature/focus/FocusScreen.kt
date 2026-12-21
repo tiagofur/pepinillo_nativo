@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.focus
 
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -580,10 +581,22 @@ fun FocusScreen(
                     stringResource(R.string.soundscape_choose)
                 },
                 leadingIcon = {
-                    Text(
-                        text = uiState.selectedSoundscape?.emoji ?: "\uD83D\uDD07",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    val soundscape = uiState.selectedSoundscape
+                    if (soundscape != null) {
+                        Text(
+                            text = soundscape.emoji,
+                            style = MaterialTheme.typography.titleMedium,
+                            // The chip text already names the soundscape.
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    } else {
+                        // #1139: a Material icon, not the 🔇 emoji TalkBack read aloud.
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 },
                 trailingIcon = {
                     Icon(
