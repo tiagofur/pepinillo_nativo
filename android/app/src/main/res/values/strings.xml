@@ -279,18 +279,26 @@
     </plurals>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Welcome to Pepinillo</string>
-    <string name="onboarding_welcome_desc">Your deep work companion. Focus better, achieve more, and discover your optimal productivity style.</string>
-    <string name="onboarding_modes_title">4 Focus Modes</string>
-    <string name="onboarding_modes_desc">Pomodoro, Flow, Time Blocks, and Stopwatch. Find the technique that works best for you.</string>
-    <string name="onboarding_ready_title">Ready to Focus!</string>
-    <string name="onboarding_ready_desc">Track your progress with detailed analytics. Let\'s start your first focus session.</string>
-    <string name="onboarding_reminder_title">Make it a daily habit</string>
-    <string name="onboarding_reminder_desc">Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings.</string>
+    <string name="onboarding_welcome_title">Plan it, focus, finish it</string>
+    <string name="onboarding_welcome_desc">Pepinillo is your focus garden: pick a task, give it some distraction-free time and watch your progress grow.</string>
+    <string name="onboarding_task_title">What do you want to finish today?</string>
+    <string name="onboarding_task_desc">Plant your first task. You\'ll find it in Plan, ready to start in Focus.</string>
+    <string name="onboarding_task_placeholder">Call the bank</string>
+    <string name="cd_onboarding_task_field">Your first task</string>
+    <string name="onboarding_task_create">Create task</string>
+    <string name="onboarding_mode_title">Your way to focus</string>
+    <string name="onboarding_mode_desc">2 modes are free and 2 come with Pepinillo+. You can change this in Settings.</string>
+    <string name="onboarding_mode_pomodoro">Classic 25/5 cycles</string>
+    <string name="onboarding_mode_flow">Follow your natural flow</string>
+    <string name="onboarding_mode_blocks">Commit to a fixed block</string>
+    <string name="onboarding_mode_chrono">Zero pressure tracking</string>
+    <string name="onboarding_reminder_title">Water your garden every day</string>
+    <string name="onboarding_reminder_desc">We\'ll remind you every day at %1$s to plan your day. You can change the time or turn it off in Settings.</string>
     <string name="onboarding_reminder_enable">Remind me daily at %1$s</string>
-    <string name="onboarding_reminder_not_now">Not now</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="cd_onboarding_step">Step %1$d of %2$d</string>
     <string name="btn_skip">Skip</string>
-    <string name="btn_next">Next</string>
     <string name="btn_get_started">Get Started</string>
     <string name="btn_start_first_focus">Start First Focus</string>
 

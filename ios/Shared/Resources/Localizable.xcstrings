@@ -1968,6 +1968,214 @@
         }
       }
     },
+    "2 modes are free and 2 come with Pepinillo+. You can change this in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 modos son gratis y 2 vienen con Pepinillo+. Puedes cambiarlo en Ajustes."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 modos são grátis e 2 vêm com o Pepinillo+. Você pode mudar em Configurações."
+          }
+        }
+      }
+    },
+    "Call the bank" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamar al banco"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar para o banco"
+          }
+        }
+      }
+    },
+    "Continue without a first task" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar sin una primera tarea"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar sem uma primeira tarefa"
+          }
+        }
+      }
+    },
+    "Create task" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear tarea"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar tarefa"
+          }
+        }
+      }
+    },
+    "Pepinillo is your focus garden: pick a task, give it some distraction-free time and watch your progress grow." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pepinillo es tu huerto de enfoque: eliges una tarea, le dedicas un rato sin distracciones y ves crecer tu progreso."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Pepinillo é a sua horta de foco: escolha uma tarefa, dedique um tempo sem distrações e veja seu progresso crescer."
+          }
+        }
+      }
+    },
+    "Plan it, focus, finish it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifica, enfócate, termina"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planeje, foque, conclua"
+          }
+        }
+      }
+    },
+    "Plant your first task. You'll find it in Plan, ready to start in Focus." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planta tu primera tarea. La tendrás en Plan, lista para empezar en Foco."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plante sua primeira tarefa. Ela fica em Plano, pronta para começar em Foco."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso %1$lld de %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etapa %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Water your garden every day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riega tu huerto cada día"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regue sua horta todos os dias"
+          }
+        }
+      }
+    },
+    "We'll remind you every day at %@ to plan your day. You can change the time or turn it off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te avisamos cada día a las %@ para planificar tu día. Puedes cambiar la hora o desactivarlo en Ajustes."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisamos todos os dias às %@ para planejar o seu dia. Você pode mudar o horário ou desativar em Configurações."
+          }
+        }
+      }
+    },
+    "What do you want to finish today?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué quieres terminar hoy?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você quer terminar hoje?"
+          }
+        }
+      }
+    },
+    "Your first task" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu primera tarea"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua primeira tarefa"
+          }
+        }
+      }
+    },
+    "Your way to focus" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu forma de enfocarte"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu jeito de focar"
+          }
+        }
+      }
+    },
     "•" : {
       "comment" : "A period separator.",
       "isCommentAutoGenerated" : true,
@@ -2281,24 +2489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 dia de sequência"
-          }
-        }
-      }
-    },
-    "4 modes, 1 goal" : {
-      "comment" : "Subtitle for the onboarding page that explains the 4 focus modes.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 modos, 1 objetivo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 modos, 1 objetivo"
           }
         }
       }
@@ -5002,24 +5192,6 @@
         }
       }
     },
-    "Analyze Your Growth" : {
-      "comment" : "Title of a onboarding page that describes the dashboard and insights feature.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analiza tu crecimiento"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analise seu crescimento"
-          }
-        }
-      }
-    },
     "Analyzing your focus patterns and productivity data" : {
       "localizations" : {
         "es" : {
@@ -6675,42 +6847,6 @@
         }
       }
     },
-    "Choose your default focus style. You can change this later in settings." : {
-      "comment" : "A description of the onboarding view's mode selection.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige tu estilo de enfoque predeterminado. Puedes cambiarlo más tarde en la configuración."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha seu estilo de foco padrão. Você pode alterar isso mais tarde nas configurações."
-          }
-        }
-      }
-    },
-    "Choose Your Focus" : {
-      "comment" : "Title of the first onboarding page.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige tu enfoque"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha seu foco"
-          }
-        }
-      }
-    },
     "Choose Your Plan" : {
       "comment" : "The title of the paywall view.",
       "isCommentAutoGenerated" : true,
@@ -7452,22 +7588,6 @@
         }
       }
     },
-    "Continue to next page" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar a la siguiente página"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar para a próxima página"
-          }
-        }
-      }
-    },
     "Continue with Apple" : {
       "comment" : "A label displayed on the Apple button.",
       "isCommentAutoGenerated" : true,
@@ -8064,24 +8184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Painel"
-          }
-        }
-      }
-    },
-    "Dashboard & Insights" : {
-      "comment" : "Title of a feature that shows a user's productivity streaks and deep work trends.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Panel e insights"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Painel e insights"
           }
         }
       }
@@ -9048,24 +9150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modo Dominante"
-          }
-        }
-      }
-    },
-    "Don't just track time; track progress. Plan your deep work sessions directly from your task list." : {
-      "comment" : "Description of the task manager feature in the onboarding.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No solo registres el tiempo; registra el progreso. Planifica tus sesiones de trabajo profundo directamente desde tu lista de tareas."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não apenas registre o tempo; registre o progresso. Planeje suas sessões de trabalho profundo diretamente da sua lista de tarefas."
           }
         }
       }
@@ -13656,24 +13740,6 @@
         }
       }
     },
-    "Integrated Task Manager" : {
-      "comment" : "A description of how the task manager is integrated into the onboarding flow.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gestor de tareas integrado"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gerenciador de tarefas integrado"
-          }
-        }
-      }
-    },
     "Interruptions" : {
       "localizations" : {
         "es" : {
@@ -13771,22 +13837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPhone desconectado"
-          }
-        }
-      }
-    },
-    "Jump to mode selection" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir a la selección de modo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir para seleção de modo"
           }
         }
       }
@@ -16879,24 +16929,6 @@
         }
       }
     },
-    "Organize Your Day" : {
-      "comment" : "Subtitle for the onboarding page that describes the integrated task manager feature.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Organiza tu día"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Organize seu dia"
-          }
-        }
-      }
-    },
     "Outstanding" : {
       "comment" : "A description of a productivity score of 90-100.",
       "isCommentAutoGenerated" : true,
@@ -19098,24 +19130,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pronto para mergulhar de volta? Sua próxima sessão está esperando."
-          }
-        }
-      }
-    },
-    "Ready to focus?" : {
-      "comment" : "A heading for the \"Ready to focus?\" section of the onboarding.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Listo para enfocarte?"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronto para focar?"
           }
         }
       }
@@ -24130,24 +24144,6 @@
         }
       }
     },
-    "Visualize your productivity streaks and deep work trends. Knowledge is power to improve your focus." : {
-      "comment" : "Description of the dashboard and insights feature in the onboarding flow.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualiza tus rachas de productividad y tendencias de trabajo profundo. El conocimiento es poder para mejorar tu enfoque."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualize suas sequências de produtividade e tendências de trabalho profundo. Conhecimento é poder para melhorar seu foco."
-          }
-        }
-      }
-    },
     "Volume" : {
       "localizations" : {
         "es" : {
@@ -24503,24 +24499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O que foi bem? O que foi desafiador?"
-          }
-        }
-      }
-    },
-    "Whether it's Pomodoro, Flowtime, or Time Blocks, we have the perfect scientific method to keep you in the zone." : {
-      "comment" : "Description of the onboarding page that explains the 4 focus modes, their names, and how they work.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya sea Pomodoro, Flowtime o Bloques de tiempo, tenemos el método científico perfecto para mantenerte en zona."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seja Pomodoro, Flowtime ou Blocos de tempo, temos o método científico perfeito para mantê-lo na zona."
           }
         }
       }
@@ -25911,55 +25889,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lembre-me todos os dias às %@"
-          }
-        }
-      }
-    },
-    "Make it a daily habit" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hazlo un hábito diario"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transforme em um hábito diário"
-          }
-        }
-      }
-    },
-    "Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recibe cada día un aviso amable para planificar tus tareas y empezar una sesión de foco. Puedes cambiar la hora o desactivarlo en Ajustes."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receba todos os dias um lembrete gentil para planejar suas tarefas e começar uma sessão de foco. Você pode mudar o horário ou desativá-lo em Ajustes."
-          }
-        }
-      }
-    },
-    "Flowtime and Time Block come with Pepinillo+. You can unlock them later." : {
-      "comment" : "Onboarding mode picker footnote: Pro-only modes can't be the default for a free user (#1128).",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo fluido y Bloque de tiempo vienen con Pepinillo+. Puedes desbloquearlos más tarde."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fluxo e Bloco de tempo vêm com o Pepinillo+. Você pode desbloqueá-los depois."
           }
         }
       }

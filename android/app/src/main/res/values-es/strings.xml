@@ -281,18 +281,26 @@
     </plurals>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Bienvenido a Pepinillo</string>
-    <string name="onboarding_welcome_desc">Tu compa\u00f1ero de trabajo profundo. Enf\u00f3cate mejor, logra m\u00e1s y descubre tu estilo de productividad ideal.</string>
-    <string name="onboarding_modes_title">4 Modos de Enfoque</string>
-    <string name="onboarding_modes_desc">Pomodoro, Flow, Bloques de Tiempo y Crono. Encuentra la t\u00e9cnica que mejor funcione para ti.</string>
-    <string name="onboarding_ready_title">\u00a1Listo para enfocarte!</string>
-    <string name="onboarding_ready_desc">Sigue tu progreso con an\u00e1lisis detallados. Comencemos tu primera sesi\u00f3n de enfoque.</string>
-    <string name="onboarding_reminder_title">Hazlo un hábito diario</string>
-    <string name="onboarding_reminder_desc">Recibe cada día un aviso amable para planificar tus tareas y empezar una sesión de foco. Puedes cambiar la hora o desactivarlo en Ajustes.</string>
+    <string name="onboarding_welcome_title">Planifica, enfócate, termina</string>
+    <string name="onboarding_welcome_desc">Pepinillo es tu huerto de enfoque: eliges una tarea, le dedicas un rato sin distracciones y ves crecer tu progreso.</string>
+    <string name="onboarding_task_title">¿Qué quieres terminar hoy?</string>
+    <string name="onboarding_task_desc">Planta tu primera tarea. La tendrás en Plan, lista para empezar en Foco.</string>
+    <string name="onboarding_task_placeholder">Llamar al banco</string>
+    <string name="cd_onboarding_task_field">Tu primera tarea</string>
+    <string name="onboarding_task_create">Crear tarea</string>
+    <string name="onboarding_mode_title">Tu forma de enfocarte</string>
+    <string name="onboarding_mode_desc">2 modos son gratis y 2 vienen con Pepinillo+. Puedes cambiarlo en Ajustes.</string>
+    <string name="onboarding_mode_pomodoro">Ciclos clásicos 25/5</string>
+    <string name="onboarding_mode_flow">Sigue tu flujo natural</string>
+    <string name="onboarding_mode_blocks">Comprométete con un bloque fijo</string>
+    <string name="onboarding_mode_chrono">Seguimiento sin presión</string>
+    <string name="onboarding_reminder_title">Riega tu huerto cada día</string>
+    <string name="onboarding_reminder_desc">Te avisamos cada día a las %1$s para planificar tu día. Puedes cambiar la hora o desactivarlo en Ajustes.</string>
     <string name="onboarding_reminder_enable">Recuérdame cada día a las %1$s</string>
-    <string name="onboarding_reminder_not_now">Ahora no</string>
-    <string name="btn_skip">Omitir</string>
-    <string name="btn_next">Siguiente</string>
+    <string name="onboarding_continue">Continuar</string>
+    <string name="onboarding_not_now">Ahora no</string>
+    <string name="cd_onboarding_step">Paso %1$d de %2$d</string>
+    <string name="btn_skip">Saltar</string>
     <string name="btn_get_started">Comenzar</string>
     <string name="btn_start_first_focus">Iniciar Primer Enfoque</string>
 

@@ -4,7 +4,6 @@ import android.content.Context
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,7 +15,6 @@ import dev.creapolis.pepinillo.data.repository.TaskRepository
 import dev.creapolis.pepinillo.domain.tasks.CompletionCelebration
 import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 import dev.creapolis.pepinillo.domain.tasks.DueDateEncoding
-import dev.creapolis.pepinillo.domain.tasks.NaturalDateParser
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.domain.tasks.FocusGaps
 import dev.creapolis.pepinillo.domain.timer.TimerStatus
@@ -338,56 +336,30 @@ class TasksViewModel @Inject constructor(
                 return@launch
             }
             val currentFilter = _selectedFilter.value
-            // #994: a natural-language date typed at the END of the text
-            // replaces/refreshes the pill default; the recognized span leaves
-            // the title and «Quitar fecha» can put it back (S4/S5).
-            val trimmedTitle = title.trim()
-            val parsed = NaturalDateParser.parse(trimmedTitle, System.currentTimeMillis())
-            val effectiveTitle = parsed.title.ifBlank { trimmedTitle }
             // S5 (#991): quick add inherits a planned date — today from «Hoy»,
             // tomorrow from «Próximas». No deadline is invented anymore.
-            val plannedDate = parsed.plannedDate ?: when (currentFilter) {
+            val defaultPlannedDate = when (currentFilter) {
                 TaskFilter.Today -> TaskPlanning.plannedDay()
-                TaskFilter.Upcoming -> TaskPlanning.plannedDay(
-                    Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
-                )
+                TaskFilter.Upcoming -> TaskPlanning.tomorrow()
                 else -> null
             }
+            val trimmedTitle = title.trim()
+            // max+1 over the repository snapshot: tasks.size collides with an
+            // existing sort order when the list contains non-contiguous orders.
             val newSortOrder =
                 (taskRepository.getAllTasks().first().maxOfOrNull { it.sortOrder } ?: -1) + 1
-            // The caller assigns the id so the undo binds to THIS row without
-            // a post-insert lookup that a concurrent insert could hijack
-            // (judge A/B P2, #994 PR-d).
-            val newTaskId = UUID.randomUUID().toString()
-            // The legacy flag follows the EFFECTIVE date (iOS/web parity):
-            // a parsed future date lands in «Próximas», never in «Hoy» just
-            // because the pill said so (judge A/B P2, #994 PR-d).
-            val scheduledForToday = parsed.plannedDate?.let { planned ->
-                !DueDateEncoding.normalizedLocalDate(planned)
-                    .after(DueDateEncoding.normalizedLocalDate(System.currentTimeMillis()))
-            } ?: (currentFilter == TaskFilter.Today)
+            val (newTask, parsedDate) = quickAddTask(trimmedTitle, defaultPlannedDate, newSortOrder)
 
-            taskRepository.addTask(
-                Task(
-                    id = newTaskId,
-                    title = effectiveTitle.take(MAX_TASK_TITLE_LENGTH),
-                    scheduledForToday = scheduledForToday,
-                    plannedDate = plannedDate,
-                    dueDate = null,
-                    // max+1 over the repository snapshot: tasks.size collides with an
-                    // existing sort order when the list contains non-contiguous orders.
-                    sortOrder = newSortOrder,
-                ),
-            ).onSuccess {
-                if (parsed.plannedDate != null) {
+            taskRepository.addTask(newTask).onSuccess {
+                if (parsedDate != null) {
                     // The undo snackbar replaces the plain «añadida» toast for
                     // this add — one transient surface, not two.
                     parsedDateUndoExpiryJob?.cancel()
                     _parsedDateUndoEvent.value = ParsedDateUndoState(
-                        taskId = newTaskId,
+                        taskId = newTask.id,
                         title = trimmedTitle,
                         dateText = SimpleDateFormat("EEE d", Locale.getDefault())
-                            .format(Date(parsed.plannedDate)),
+                            .format(Date(parsedDate)),
                     )
                     parsedDateUndoExpiryJob = launch {
                         delay(UNDO_SNACKBAR_DURATION_MS)

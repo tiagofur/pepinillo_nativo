@@ -210,9 +210,12 @@ struct AppFeature {
         case settings(SettingsFeature.Action)
         case paywall(PaywallFeature.Action)
         case onboardingCompleted
-        case onboardingCompletedWithMode(FocusMode)
-        /// The user accepted the daily reminder on the last onboarding page (#1119).
-        case onboardingDailyReminderAccepted
+        /// The user left onboarding with these choices (#1138).
+        case onboardingFinished(OnboardingResult, enableReminder: Bool)
+        /// Quick add ran for the onboarding task: link the new one to Focus.
+        case onboardingFirstTaskAdded(existingIDs: Set<UUID>)
+        /// The user accepted the daily reminder on the last onboarding step (#1119).
+        case onboardingDailyReminderAccepted(OnboardingResult)
         /// Notification permission granted for the onboarding reminder.
         case onboardingDailyReminderAuthorized
         /// Re-plan the daily reminder window from the current state (#1119).
@@ -418,30 +421,61 @@ struct AppFeature {
                     try await persistence.savePreferences(prefs)
                 }
 
-            case .onboardingCompletedWithMode(let chosenMode):
+            case .onboardingDailyReminderAccepted(let result):
+                // Ask while the reminder step is still on screen: onboarding
+                // only finishes once the system alert is resolved (#1138), and
+                // the Settings "denied" alert never shows up here (#1119).
+                return .run { [notificationClient] send in
+                    let isAuthorized = await Self.ensureNotificationAuthorized(
+                        notificationClient: notificationClient
+                    )
+                    await send(.onboardingFinished(result, enableReminder: isAuthorized))
+                }
+
+            case .onboardingFinished(let result, let enableReminder):
+                guard !state.hasCompletedOnboarding else { return .none }
                 // #1128: a free user never leaves onboarding on a Pro-only mode —
                 // their first «Start» would open the paywall instead of a session.
-                let mode = chosenMode.isFreeTier || state.focus.isProUser ? chosenMode : .pomodoro
+                let mode = result.mode.isFreeTier || state.focus.isProUser ? result.mode : .pomodoro
                 state.hasCompletedOnboarding = true
                 UserDefaults.standard.set(true, forKey: AppLaunchDefaults.hasCompletedOnboardingKey)
                 state.settings.defaultMode = mode
                 state.focus.selectedMode = mode
-                return .run { [mode] send in
-                    var prefs = try await persistence.fetchPreferences()
-                    prefs.hasCompletedOnboarding = true
-                    prefs.defaultMode = mode.rawValue
-                    try await persistence.savePreferences(prefs)
+                state.selectedTab = .focus
+
+                let savePreferences: Effect<Action> = .run { [mode] send in
+                    do {
+                        var prefs = try await persistence.fetchPreferences()
+                        prefs.hasCompletedOnboarding = true
+                        prefs.defaultMode = mode.rawValue
+                        try await persistence.savePreferences(prefs)
+                    } catch {
+                        appLaunchLogger.error("Saving onboarding preferences failed: \(String(describing: error), privacy: .public)")
+                    }
+                    // After the save: enabling the reminder writes the same
+                    // preferences record and must not race with it.
+                    if enableReminder { await send(.onboardingDailyReminderAuthorized) }
                 }
 
-            case .onboardingDailyReminderAccepted:
-                // Ask for permission here, with context, instead of letting the
-                // Settings toggle path raise its "denied" alert later (#1119).
-                return .run { [notificationClient] send in
-                    guard await Self.ensureNotificationAuthorized(
-                        notificationClient: notificationClient
-                    ) else { return }
-                    await send(.onboardingDailyReminderAuthorized)
+                guard let title = result.firstTaskTitle else { return savePreferences }
+                // The first task goes through the regular quick add (Today,
+                // default energy) and Focus opens with it linked (#1138).
+                let existingIDs = Set(state.tasks.tasks.ids)
+                state.tasks.selectedPlanFilter = .today
+                state.tasks.newTaskTitle = title
+                return .merge(
+                    savePreferences,
+                    .concatenate(
+                        .send(.tasks(.addTaskTapped)),
+                        .send(.onboardingFirstTaskAdded(existingIDs: existingIDs))
+                    )
+                )
+
+            case .onboardingFirstTaskAdded(let existingIDs):
+                guard let task = state.tasks.tasks.first(where: { !existingIDs.contains($0.id) }) else {
+                    return .none
                 }
+                return .send(.focus(.linkTask(task.id, task.title, task.energyLevel.icon)))
 
             case .onboardingDailyReminderAuthorized:
                 // Enable through the Settings path so persistence and scheduling

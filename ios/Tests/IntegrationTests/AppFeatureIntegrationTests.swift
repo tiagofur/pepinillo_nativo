@@ -6,6 +6,7 @@
 
 import Testing
 import Foundation
+import UserNotifications
 import ComposableArchitecture
 @testable import Pepinillo
 
@@ -1382,7 +1383,7 @@ struct AppFeatureIntegrationTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.onboardingCompletedWithMode(.flowtime))
+        await store.send(.onboardingFinished(OnboardingResult(mode: .flowtime), enableReminder: false))
         await store.finish()
 
         #expect(store.state.focus.selectedMode == .pomodoro)
@@ -1402,7 +1403,7 @@ struct AppFeatureIntegrationTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.onboardingCompletedWithMode(.flowtime))
+        await store.send(.onboardingFinished(OnboardingResult(mode: .flowtime), enableReminder: false))
         await store.finish()
 
         #expect(store.state.focus.selectedMode == .flowtime)
@@ -1436,7 +1437,7 @@ struct AppFeatureIntegrationTests {
         }
         store.exhaustivity = .off
 
-        await store.send(.onboardingDailyReminderAccepted)
+        await store.send(.onboardingDailyReminderAccepted(OnboardingResult()))
         await store.receive(\.onboardingDailyReminderAuthorized)
         await store.receive(\.settings.dailyReminderToggled) {
             $0.settings.dailyReminderEnabled = true
@@ -1456,17 +1457,106 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
             $0.notificationClient.authorizationStatus = { .denied }
             $0.notificationClient.scheduleDailyReminders = { _ in
                 Issue.record("Reminder must not be scheduled without permission")
             }
         }
+        store.exhaustivity = .off
 
-        await store.send(.onboardingDailyReminderAccepted)
+        await store.send(.onboardingDailyReminderAccepted(OnboardingResult()))
+        await store.receive(\.onboardingFinished)
         await store.finish()
 
+        #expect(store.state.hasCompletedOnboarding)
         #expect(store.state.settings.dailyReminderEnabled == false)
         #expect(store.state.settings.showNotificationDeniedAlert == false)
+    }
+
+    // MARK: - #1138: shared onboarding script
+
+    @Test("The onboarding task lands in Today, saved and linked to Focus (#1138)")
+    func onboardingFirstTaskIsCreatedAndLinked() async {
+        let saved = LockIsolated<[TaskItemDTO]>([])
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+            $0.date = .constant(Date())
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.fetchDailyStats = { _ in nil }
+            $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.saveTask = { task in saved.withValue { $0.append(task) } }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingFinished(
+            OnboardingResult(mode: .stopwatch, firstTaskTitle: "  Call the bank "),
+            enableReminder: false
+        ))
+        await store.receive(\.focus.linkTask)
+        await store.finish()
+
+        let task = store.state.tasks.tasks.first
+        #expect(store.state.tasks.tasks.count == 1)
+        #expect(task?.title == "Call the bank")
+        #expect(task?.scheduledForToday == true)
+        #expect(saved.value.map(\.title) == ["Call the bank"])
+        #expect(store.state.focus.linkedTaskID == task?.id)
+        #expect(store.state.focus.linkedTaskTitle == "Call the bank")
+        #expect(store.state.focus.selectedMode == .stopwatch)
+        #expect(store.state.selectedTab == .focus)
+    }
+
+    @Test("Skipping the task step creates nothing (#1138)")
+    func onboardingWithoutTaskCreatesNothing() async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.saveTask = { _ in Issue.record("No task was typed") }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingFinished(OnboardingResult(firstTaskTitle: "   "), enableReminder: false))
+        await store.finish()
+
+        #expect(store.state.hasCompletedOnboarding)
+        #expect(store.state.tasks.tasks.isEmpty)
+        #expect(store.state.focus.linkedTaskID == nil)
+    }
+
+    @Test("Onboarding stays on screen until the permission alert is answered (#1138)")
+    func onboardingWaitsForPermissionAnswer() async {
+        let status = LockIsolated(UNAuthorizationStatus.notDetermined)
+        let (answers, answer) = AsyncStream<Bool>.makeStream()
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+            $0.notificationClient.authorizationStatus = { status.value }
+            $0.notificationClient.requestAuthorization = {
+                for await granted in answers { return granted }
+                return false
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingDailyReminderAccepted(OnboardingResult()))
+        #expect(store.state.hasCompletedOnboarding == false)
+
+        status.setValue(.denied)
+        answer.yield(false)
+        await store.receive(\.onboardingFinished)
+        await store.finish()
+
+        #expect(store.state.hasCompletedOnboarding)
+        #expect(store.state.settings.dailyReminderEnabled == false)
     }
 
     @Test("The watch gets today's finished tasks too, so the day ends «3/3» (#1028)")
