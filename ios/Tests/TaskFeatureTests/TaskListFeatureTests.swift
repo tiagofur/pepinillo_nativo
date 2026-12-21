@@ -2211,7 +2211,7 @@ struct TaskListFeatureTests {
     func remindersImportAtLimitShowsPaywall() async {
         var initialState = TaskListFeature.State()
         initialState.isProUser = false
-        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<3).map { i in
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<TaskListFeature.freeActiveTaskLimit).map { i in
             TaskListFeature.TaskItemState.from(TaskItemDTO(title: "T\(i)"))
         })
 
@@ -2233,7 +2233,7 @@ struct TaskListFeatureTests {
 
         var initialState = TaskListFeature.State()
         initialState.isProUser = false
-        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<2).map { i in
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<(TaskListFeature.freeActiveTaskLimit - 1)).map { i in
             TaskListFeature.TaskItemState.from(TaskItemDTO(title: "T\(i)"))
         })
 
@@ -2258,7 +2258,7 @@ struct TaskListFeatureTests {
 
         // S7 RED pre-fix: all 5 import with no cap and no paywall.
         #expect(savedCount.value == 1)
-        #expect(store.state.tasks.count == 3)
+        #expect(store.state.tasks.count == TaskListFeature.freeActiveTaskLimit)
     }
 
     @Test("reminders import surfaces partial progress on mid-run failure")
@@ -2366,7 +2366,7 @@ struct TaskListFeatureTests {
         initialState.hasLoadedData = true
         initialState.isProUser = false
         initialState.pendingCapturedTaskTitle = "One more capture"
-        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<3).map { i in
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: (0..<TaskListFeature.freeActiveTaskLimit).map { i in
             TaskListFeature.TaskItemState(
                 id: UUID(i),
                 title: "Task \(i)",
@@ -2398,7 +2398,7 @@ struct TaskListFeatureTests {
 
         // The capture must survive for the retry after the paywall.
         #expect(store.state.newTaskTitle == "One more capture")
-        #expect(store.state.tasks.count == 3)
+        #expect(store.state.tasks.count == TaskListFeature.freeActiveTaskLimit)
     }
 
     @Test("capturedTaskReady keeps the title parked until tasks load (cold start)")
