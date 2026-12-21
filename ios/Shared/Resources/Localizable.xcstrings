@@ -26184,6 +26184,57 @@
           }
         }
       }
+    },
+    "Did you finish “%@”?" : {
+      "comment" : "Asked when a focus interval with a linked task ends (#1137).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Terminaste «%@»?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminou «%@»?"
+          }
+        }
+      }
+    },
+    "Keep going" : {
+      "comment" : "Answer to 'Did you finish the task?': not yet.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigo con ella"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        }
+      }
+    },
+    "Complete %@" : {
+      "comment" : "VoiceOver label: complete the named task.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

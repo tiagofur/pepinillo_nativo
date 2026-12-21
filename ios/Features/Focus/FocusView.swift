@@ -65,6 +65,7 @@ struct FocusView: View {
         .conditionalAnimation(MotionTokens.snappy, value: store.phaseLabel)
         .conditionalAnimation(MotionTokens.snappy, value: store.modeSuggestion)
         .conditionalAnimation(MotionTokens.snappy, value: store.streakRecordBanner)
+        .conditionalAnimation(MotionTokens.snappy, value: store.taskPrompt)
         #if os(iOS)
         .onChange(of: store.config.keepScreenOn) { _, _ in
             updateIdleTimerDisabled()
@@ -298,6 +299,12 @@ struct FocusView: View {
                 .padding(.top, 12)
             }
 
+            if let prompt = store.taskPrompt {
+                LinkedTaskPromptCard(prompt: prompt) { store.send(.taskPrompt($0)) }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+            }
+
             // Journal-disabled path for a new streak record (#734): quiet banner
             // in the same slot, auto-dismissed by the reducer after 8 s.
             if let recordDays = store.streakRecordBanner {
@@ -341,34 +348,39 @@ struct FocusView: View {
             // Linked task (only in single-column / iPhone layout — companion pane handles it on iPad)
             if sizeClass != .regular {
                 if let taskTitle = store.linkedTaskTitle {
-                    Button {
-                        store.send(.taskPickerTapped)
-                    } label: {
-                        HStack(spacing: 8) {
-                            if let icon = store.linkedTaskIcon {
-                                Image(systemName: icon)
-                                    .font(.subheadline)
-                                    .symbolRenderingMode(.hierarchical)
-                                    .foregroundStyle(.tint)
-                            } else {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.subheadline)
+                    HStack(spacing: 4) {
+                        Button {
+                            store.send(.taskPickerTapped)
+                        } label: {
+                            HStack(spacing: 8) {
+                                if let icon = store.linkedTaskIcon {
+                                    Image(systemName: icon)
+                                        .font(.subheadline)
+                                        .symbolRenderingMode(.hierarchical)
+                                        .foregroundStyle(.tint)
+                                } else {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.subheadline)
+                                }
+
+                                Text(taskTitle)
+                                    .font(.callout.weight(.semibold))
+                                    .lineLimit(1)
+
+                                Image(systemName: "chevron.down")
+                                    .font(.caption)
                             }
-
-                            Text(taskTitle)
-                                .font(.callout.weight(.semibold))
-                                .lineLimit(1)
-
-                            Image(systemName: "chevron.down")
-                                .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .adaptiveGlassCapsule(id: "linked-task-button", namespace: glassNS)
                         }
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .adaptiveGlassCapsule(id: "linked-task-button", namespace: glassNS)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(String(localized: "Linked task: \(taskTitle). Tap to change or unlink."))
+                        if store.isRunning {
+                            CompleteLinkedTaskButton(title: taskTitle) { store.send(.completeLinkedTaskTapped) }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Linked task: \(taskTitle). Tap to change or unlink."))
                     .padding(.top, 8)
                 } else {
                     Button {
