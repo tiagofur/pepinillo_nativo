@@ -667,11 +667,12 @@ private fun QuickAddBar(
                     ),
                     shape = MaterialTheme.shapes.medium,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    // #1129: Enter adds the task and keeps the field open and
+                    // focused, so a brain dump is type → Enter → type → Enter.
                     keyboardActions = KeyboardActions(onDone = {
                         if (title.isNotBlank()) {
                             onAdd(title)
                             title = ""
-                            onExpandedChange(false)
                         }
                     }),
                 )
@@ -681,7 +682,7 @@ private fun QuickAddBar(
                         if (title.isNotBlank()) {
                             onAdd(title)
                             title = ""
-                            onExpandedChange(false)
+                            focusRequester.requestFocus()
                         }
                     },
                     enabled = title.isNotBlank(),

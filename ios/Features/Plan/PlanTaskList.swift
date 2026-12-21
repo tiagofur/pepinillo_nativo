@@ -423,18 +423,20 @@ struct PlanTaskList: View {
                         )
                     )
                     .textFieldStyle(.plain)
-                    .submitLabel(.done)
+                    .submitLabel(.return)
                     .focused($quickAddFocused)
                     .onSubmit {
+                        // #1129: stay open and focused so the user can capture
+                        // task after task; leaving the field collapses it.
                         store.send(.addTaskTapped)
-                        collapseQuickAdd()
+                        quickAddFocused = true
                     }
 
                     if !store.newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty {
                         Button {
                             HapticManager.impact(.light)
                             store.send(.addTaskTapped)
-                            collapseQuickAdd()
+                            quickAddFocused = true
                         } label: {
                             Image(systemName: "arrow.up.circle.fill")
                                 .font(.title3)
@@ -478,11 +480,6 @@ struct PlanTaskList: View {
                 withAnimation(MotionTokens.snappy) { quickAddExpanded = false }
             }
         }
-    }
-
-    private func collapseQuickAdd() {
-        withAnimation(MotionTokens.snappy) { quickAddExpanded = false }
-        quickAddFocused = false
     }
 
     // MARK: - Undo Banner
