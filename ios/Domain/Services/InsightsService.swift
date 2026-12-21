@@ -31,6 +31,7 @@ struct InsightsService {
         periodDays: Int = 7
     ) -> [FocusInsight] {
         var insights: [FocusInsight] = []
+        let completed = sessions.filter(\.wasCompleted).count
 
         // 1. Total focus time
         let totalMinutes = sessions.reduce(0) { $0 + Int($1.actualDuration) } / 60
@@ -39,7 +40,7 @@ struct InsightsService {
             let mins = totalMinutes % 60
             insights.append(FocusInsight(
                 title: String(localized: "Weekly Focus"),
-                body: String(localized: "You focused for \(hours)h \(mins)m this week across \(sessions.count) sessions."),
+                body: String(localized: "You focused for \(hours)h \(mins)m this week across \(completed) sessions."),
                 emoji: "📊",
                 category: .productivity
             ))
@@ -72,7 +73,6 @@ struct InsightsService {
         }
 
         // 4. Completion rate
-        let completed = sessions.filter(\.wasCompleted).count
         if sessions.count >= 3 {
             let rate = Int(Double(completed) / Double(sessions.count) * 100)
             let insight: FocusInsight

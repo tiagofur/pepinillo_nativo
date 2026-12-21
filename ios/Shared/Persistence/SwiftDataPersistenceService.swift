@@ -198,21 +198,21 @@ public final class SwiftDataPersistenceService {
     // `.filter{...}.count` in Swift. Each uses a scoped `fetchCount` (SQLite COUNT),
     // bounded to a `from:` start so it never scans before the data we care about.
 
-    /// Total session count since `from` (inclusive on `startedAt`).
+    /// Completed session count since `from` (inclusive on `startedAt`).
     public func fetchSessionCount(from start: Date) throws -> Int {
         let descriptor = FetchDescriptor<FocusSessionRecord>(
-            predicate: #Predicate { $0.startedAt >= start }
+            predicate: #Predicate { $0.startedAt >= start && $0.wasCompleted == true }
         )
         return try context.fetchCount(descriptor)
     }
 
-    /// Count of sessions started before 08:00 local since `from`.
+    /// Count of completed sessions started before 08:00 local since `from`.
     /// `startedAt` hour is computed in Swift because SwiftData #Predicate cannot
     /// call `Calendar.component` — we instead fetch the candidate `startedAt`
     /// values and count in-memory, which still avoids decoding full rows.
     public func fetchEarlyBirdSessionCount(from start: Date) throws -> Int {
         var descriptor = FetchDescriptor<FocusSessionRecord>(
-            predicate: #Predicate { $0.startedAt >= start }
+            predicate: #Predicate { $0.startedAt >= start && $0.wasCompleted == true }
         )
         descriptor.propertiesToFetch = [\.startedAt]
         let dates = try context.fetch(descriptor).map { $0.startedAt }

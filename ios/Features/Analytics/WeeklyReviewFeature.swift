@@ -115,10 +115,12 @@ struct WeeklyReviewFeature {
                     for record in currentSessions {
                         let secs = Int(record.actualDuration)
                         currentTotal += secs
-                        currentCount += 1
+                        // Abandoned sessions add time, not a session (#1169).
+                        let completed = record.wasCompleted ? 1 : 0
+                        currentCount += completed
                         let day = calendar.startOfDay(for: record.startedAt)
                         let (prevSecs, prevSes) = dailyMap[day] ?? (0, 0)
-                        dailyMap[day] = (prevSecs + secs, prevSes + 1)
+                        dailyMap[day] = (prevSecs + secs, prevSes + completed)
 
                         if let mode = FocusMode(rawValue: record.mode) {
                             modeSecs[mode, default: 0] += secs
@@ -130,7 +132,7 @@ struct WeeklyReviewFeature {
                     var prevCount = 0
                     for record in previousSessions {
                         prevTotal += Int(record.actualDuration)
-                        prevCount += 1
+                        if record.wasCompleted { prevCount += 1 }
                     }
 
                     // Build daily breakdown

@@ -30,7 +30,7 @@ public final class DailyStats {
     public var stopwatchCount: Int = 0
 
     // Streak tracking
-    public var hadFocusSession: Bool = false // Did the user focus at all today?
+    public var hadFocusSession: Bool = false // Did the user complete a session today?
 
     public init(date: Date) {
         self.id = UUID()
@@ -52,26 +52,29 @@ public final class DailyStats {
 
     // MARK: - Update Methods
 
+    /// Counting rule shared with Android (#1169): time includes abandoned
+    /// sessions, but only completed ones count as sessions or keep the streak.
     public func recordSession(_ result: FocusSessionResult) {
         let seconds = Int(result.actualDuration)
+        let completed = result.wasCompleted ? 1 : 0
         totalFocusSeconds += seconds
-        sessionsCompleted += 1
-        hadFocusSession = true
+        sessionsCompleted += completed
+        hadFocusSession = hadFocusSession || result.wasCompleted
 
         // Per-mode breakdown
         switch result.mode {
         case .pomodoro:
             pomodoroSeconds += seconds
-            pomodoroCount += 1
+            pomodoroCount += completed
         case .flowtime:
             flowtimeSeconds += seconds
-            flowtimeCount += 1
+            flowtimeCount += completed
         case .timeBlock:
             timeBlockSeconds += seconds
-            timeBlockCount += 1
+            timeBlockCount += completed
         case .stopwatch:
             stopwatchSeconds += seconds
-            stopwatchCount += 1
+            stopwatchCount += completed
         }
     }
 

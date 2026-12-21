@@ -204,7 +204,7 @@ struct PersistenceServiceTests {
         let todayNoon = try #require(Calendar.current.date(byAdding: .hour, value: 12, to: Calendar.current.startOfDay(for: Date.now)))
         let yesterdayNoon = try #require(Calendar.current.date(byAdding: .day, value: -1, to: todayNoon))
 
-        func insertSession(mode: String, start: Date, seconds: TimeInterval) {
+        func insertSession(mode: String, start: Date, seconds: TimeInterval, completed: Bool = true) {
             context.insert(FocusSessionRecord(
                 mode: mode,
                 phase: "work",
@@ -212,7 +212,7 @@ struct PersistenceServiceTests {
                 endedAt: start.addingTimeInterval(seconds),
                 actualDuration: seconds,
                 targetDuration: seconds,
-                wasCompleted: true,
+                wasCompleted: completed,
                 interruptions: 0,
                 pauseCount: 0,
                 totalPauseDuration: 0
@@ -220,7 +220,7 @@ struct PersistenceServiceTests {
         }
         insertSession(mode: "pomodoro", start: todayNoon, seconds: 1500)
         insertSession(mode: "flowtime", start: todayNoon.addingTimeInterval(3600), seconds: 600)
-        insertSession(mode: "stopwatch", start: yesterdayNoon, seconds: 300)
+        insertSession(mode: "stopwatch", start: yesterdayNoon, seconds: 300, completed: false)
         try context.save()
 
         try service.deleteAllStats()
@@ -238,6 +238,9 @@ struct PersistenceServiceTests {
         let prevDay = try #require(Calendar.current.date(byAdding: .day, value: -1, to: day))
         let yesterdayStats = try #require(stats.first(where: { $0.date == prevDay }))
         #expect(yesterdayStats.totalFocusSeconds == 300)
+        // An abandoned session keeps its time but is no session and no streak day (#1169).
+        #expect(yesterdayStats.sessionsCompleted == 0)
+        #expect(yesterdayStats.hadFocusSession == false)
     }
 
     @Test("saveJournalEntry marks the session dirty for re-push")
@@ -601,7 +604,8 @@ struct PersistenceServiceTests {
         try context.save()
 
         let from = Date.distantPast
-        #expect(try service.fetchSessionCount(from: from) == 7)
+        // Completed only (#1169): the two incomplete ones do not count.
+        #expect(try service.fetchSessionCount(from: from) == 5)
         // Early bird: started < 08:00 → pomodoro@6 + timeBlock@7 = 2
         #expect(try service.fetchEarlyBirdSessionCount(from: from) == 2)
         // Completed pomodoro work-phase: @6, @10, @9 = 3

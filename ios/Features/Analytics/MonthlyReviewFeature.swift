@@ -128,7 +128,6 @@ struct MonthlyReviewFeature {
 
                     // Aggregate current month
                     var currentTotal = 0
-                    var currentCount = 0
                     var completedCount = 0
                     var modeSecs: [FocusMode: Int] = [:]
                     var weeklyTotals: [Int: Int] = [:] // weekOfMonth -> seconds
@@ -137,8 +136,7 @@ struct MonthlyReviewFeature {
                     for record in currentSessions {
                         let secs = Int(record.actualDuration)
                         currentTotal += secs
-                        currentCount += 1
-
+                        // Abandoned sessions add time, not a session (#1169).
                         if record.wasCompleted { completedCount += 1 }
 
                         if let mode = FocusMode(rawValue: record.mode) {
@@ -158,7 +156,7 @@ struct MonthlyReviewFeature {
                     var prevCount = 0
                     for record in previousSessions {
                         prevTotal += Int(record.actualDuration)
-                        prevCount += 1
+                        if record.wasCompleted { prevCount += 1 }
                     }
 
                     // Best week within month
@@ -187,11 +185,11 @@ struct MonthlyReviewFeature {
                         .map { State.ModeMinutes(id: $0.key.rawValue, mode: $0.key, minutes: $0.value / 60) }
 
                     // Completion rate
-                    let completionRate = currentCount > 0 ? Double(completedCount) / Double(currentCount) : 0
+                    let completionRate = currentSessions.isEmpty ? 0 : Double(completedCount) / Double(currentSessions.count)
 
                     await send(.dataLoaded(MonthlyData(
                         currentMonthMinutes: currentTotal / 60,
-                        currentMonthSessions: currentCount,
+                        currentMonthSessions: completedCount,
                         previousMonthMinutes: prevTotal / 60,
                         previousMonthSessions: prevCount,
                         currentMonthDominantMode: dominant,
