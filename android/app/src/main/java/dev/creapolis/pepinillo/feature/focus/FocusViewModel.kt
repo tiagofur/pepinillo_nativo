@@ -27,6 +27,7 @@ import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.domain.timer.FocusPhase
 import dev.creapolis.pepinillo.domain.timer.FailedSession
 import dev.creapolis.pepinillo.domain.timer.TimerStatus
+import dev.creapolis.pepinillo.domain.timer.WorkSessionEnd
 import dev.creapolis.pepinillo.domain.timer.displayTime
 import dev.creapolis.pepinillo.domain.timer.durationRange
 import dev.creapolis.pepinillo.domain.timer.phaseLabelRes
@@ -169,6 +170,9 @@ class FocusViewModel @Inject constructor(
 
     private val _linkedTaskName = MutableStateFlow<String?>(null)
     private val _showTaskPicker = MutableStateFlow(false)
+    private val _taskPrompt = MutableStateFlow<LinkedTaskPrompt?>(null)
+    /** "Did you finish the task?" (#1137): in the journal sheet, or a card when none opens. */
+    val taskPrompt: StateFlow<LinkedTaskPrompt?> = _taskPrompt.asStateFlow()
     private val _showStopConfirmation = MutableStateFlow(false)
     private val _showPaywall = MutableStateFlow(false)
     private val _showJournalSheet = MutableStateFlow(false)
@@ -366,8 +370,9 @@ class FocusViewModel @Inject constructor(
 
         // Show journal sheet when a work session completes (if enabled)
         viewModelScope.launch {
-            focusEngine.workSessionCompleted.collect { sessionId ->
-                _lastCompletedSessionId = sessionId
+            focusEngine.workSessionCompleted.collect { end ->
+                _lastCompletedSessionId = end.sessionId
+                askAboutLinkedTask(end)
                 prefsRepo.incrementCompletedSessionsCount()
                 val prefs = prefsRepo.preferences.first()
                 if (prefs.showJournalAfterSession) {
@@ -380,6 +385,17 @@ class FocusViewModel @Inject constructor(
                     // One celebration per completion: a milestone consumes the
                     // moment (the record banner fires on the next one).
                     evaluateStreakRecordCelebration(prefs)
+                }
+            }
+        }
+
+        // #1137: withdraw the question when the task gets completed elsewhere
+        // (Wear, a widget, Plan) while it is on screen.
+        viewModelScope.launch {
+            taskRepository.getActiveTasks().collect {
+                val prompt = _taskPrompt.value ?: return@collect
+                if (!prompt.isCompleted && taskRepository.getTaskById(prompt.taskId)?.isCompleted != false) {
+                    _taskPrompt.compareAndSet(prompt, null)
                 }
             }
         }
@@ -674,16 +690,78 @@ class FocusViewModel @Inject constructor(
     }
 
     fun linkTask(taskId: String?) {
-        focusEngine.linkTask(taskId)
+        setLinkedTask(taskId)
         _showTaskPicker.value = false
         if (taskId != null) {
             _successMessage.value = R.string.msg_task_linked
         }
-        
+    }
+
+    private fun setLinkedTask(taskId: String?) {
+        focusEngine.linkTask(taskId)
         // Sync with widgets immediately
         viewModelScope.launch {
             dev.creapolis.pepinillo.widget.WidgetTaskStateManager.updateLinkedTaskId(context, taskId)
         }
+    }
+
+    // ── Linked task completion (#1137) ──
+
+    private suspend fun askAboutLinkedTask(end: WorkSessionEnd) {
+        val task = end.linkedTaskId
+            ?.takeIf { end.wasCompleted }
+            ?.let { taskRepository.getTaskById(it) }
+            ?.takeUnless { it.isCompleted }
+        _taskPrompt.value = task?.let { LinkedTaskPrompt(taskId = it.id, title = it.title) }
+    }
+
+    /** ✓ beside the linked-task chip: the timer keeps running, unlinked. */
+    fun completeLinkedTask() {
+        val taskId = focusEngine.state.value.linkedTaskId ?: return
+        viewModelScope.launch {
+            val task = taskRepository.getTaskById(taskId) ?: return@launch
+            completeTask(LinkedTaskPrompt(taskId = task.id, title = task.title))
+        }
+    }
+
+    fun completePromptedTask() {
+        val prompt = _taskPrompt.value?.takeUnless { it.isCompleted } ?: return
+        viewModelScope.launch { completeTask(prompt) }
+    }
+
+    private suspend fun completeTask(prompt: LinkedTaskPrompt) {
+        // Confirm first: the write refreshes the task list, and an open
+        // question about a completed task would be withdrawn.
+        val previous = _taskPrompt.value
+        val wasLinked = focusEngine.state.value.linkedTaskId == prompt.taskId
+        val confirmation = prompt.copy(isCompleted = true, wasLinked = wasLinked)
+        _taskPrompt.value = confirmation
+        taskRepository.completeTaskFromWear(prompt.taskId).onFailure {
+            _taskPrompt.value = previous
+            _successMessage.value = R.string.msg_task_update_failed
+            return
+        }
+        if (wasLinked) setLinkedTask(null)
+        // A recurring task moves on to its next date instead: nothing to undo.
+        val canUndo = taskRepository.getTaskById(prompt.taskId)?.isCompleted == true
+        _taskPrompt.compareAndSet(confirmation, confirmation.copy(canUndo = canUndo))
+    }
+
+    fun undoTaskCompletion() {
+        val prompt = _taskPrompt.value?.takeIf { it.canUndo } ?: return
+        _taskPrompt.value = null
+        viewModelScope.launch {
+            if (taskRepository.getTaskById(prompt.taskId)?.isCompleted == true) {
+                taskRepository.toggleCompletion(prompt.taskId)
+            }
+            if (prompt.wasLinked && focusEngine.state.value.linkedTaskId == null) {
+                setLinkedTask(prompt.taskId)
+            }
+        }
+    }
+
+    fun dismissTaskPrompt() {
+        _taskPrompt.value = null
     }
 
     fun dismissSuccessMessage() {
@@ -695,6 +773,7 @@ class FocusViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.saveJournalEntry(sessionId, note, rating)
             _showJournalSheet.value = false
+            _taskPrompt.value = null
             _lastCompletedSessionId = null
             _streakRecordCelebration.value = null
             checkReviewEligibility()
@@ -703,6 +782,7 @@ class FocusViewModel @Inject constructor(
 
     fun skipJournal() {
         _showJournalSheet.value = false
+        _taskPrompt.value = null
         _lastCompletedSessionId = null
         _streakRecordCelebration.value = null
         checkReviewEligibility()

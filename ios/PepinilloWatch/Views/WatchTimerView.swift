@@ -187,6 +187,28 @@ struct WatchTimerView: View {
 
             Spacer(minLength: 0)
 
+            // The phone asks "did you finish it?"; the watch offers the one
+            // answer that changes something (#1137).
+            if store.canCompleteLinkedTask, let title = store.linkedTaskTitle {
+                Button {
+                    store.send(.completeLinkedTaskTapped)
+                } label: {
+                    VStack(spacing: 0) {
+                        Label(String(localized: "Complete"), systemImage: "checkmark")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(title)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(modeColor.opacity(0.2), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(format: String(localized: "Complete %@"), title))
+            }
+
             // Phase-aware CTA — uses the isBreakPhase/isLongBreakPhase flags which
             // are now derived from the PENDING next phase in WatchSessionState.init(from:).
             let ctaLabel: String = {

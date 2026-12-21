@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +65,7 @@ fun SessionJournalSheet(
     onDismiss: () -> Unit,
     streakRecord: Int? = null,
     onRecordShown: () -> Unit = {},
+    taskQuestion: (@Composable () -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedRating by rememberSaveable { mutableIntStateOf(0) }
@@ -78,6 +81,7 @@ fun SessionJournalSheet(
             modifier = Modifier
                 .pepinilloContentWidth()
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -90,6 +94,11 @@ fun SessionJournalSheet(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
+            }
+            // "Did you finish the task?" (#1137)
+            if (taskQuestion != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                taskQuestion()
             }
             Spacer(modifier = Modifier.height(24.dp))
 

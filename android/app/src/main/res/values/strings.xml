@@ -129,6 +129,12 @@
     <string name="journal_placeholder">What went well? What was challenging?</string>
     <string name="journal_save">Save</string>
     <string name="journal_skip">Skip</string>
+    <!-- Linked task question (#1137) -->
+    <string name="task_prompt_question">Did you finish “%1$s”?</string>
+    <string name="task_prompt_complete">Complete</string>
+    <string name="task_prompt_keep_going">Keep going</string>
+    <string name="task_prompt_completed">“%1$s” completed</string>
+    <string name="cd_complete_named_task">Complete %1$s</string>
 
     <!-- Task Analytics -->
     <string name="task_analytics_title">Focus Analytics</string>

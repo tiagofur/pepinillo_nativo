@@ -121,6 +121,12 @@
     <string name="journal_placeholder">O que deu certo? O que foi desafiador?</string>
     <string name="journal_save">Salvar</string>
     <string name="journal_skip">Pular</string>
+    <!-- Linked task question (#1137) -->
+    <string name="task_prompt_question">Terminou «%1$s»?</string>
+    <string name="task_prompt_complete">Concluir</string>
+    <string name="task_prompt_keep_going">Continuar</string>
+    <string name="task_prompt_completed">«%1$s» concluída</string>
+    <string name="cd_complete_named_task">Concluir %1$s</string>
 
     <!-- Task Analytics -->
     <string name="task_analytics_title">An\u00e1lise de Foco</string>

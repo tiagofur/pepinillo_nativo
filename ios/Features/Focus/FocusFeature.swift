@@ -83,6 +83,13 @@ struct FocusFeature {
         // Post-session journal
         @Presents var journal: SessionJournalFeature.State?
 
+        /// "Did you finish the task?" card on the Focus stage (#1137), used
+        /// when no journal sheet opens to carry the question.
+        var taskPrompt: LinkedTaskPrompt?
+        /// Question captured when the interval ended, until the journal or
+        /// the card takes it.
+        var pendingTaskPrompt: LinkedTaskPrompt?
+
         // Streak record celebration (#734). AppFeature evaluates eligibility and
         // forwards the record here; FocusFeature owns delivery — into the journal
         // sheet when presented (or about to be), else the quiet 8 s banner.
@@ -179,6 +186,11 @@ struct FocusFeature {
         case showJournalSheet(sessionID: UUID, modeName: String, actualDuration: TimeInterval)
         case journal(PresentationAction<SessionJournalFeature.Action>)
 
+        // Linked task completion (#1137)
+        case completeLinkedTaskTapped
+        case presentTaskPrompt
+        case taskPrompt(LinkedTaskPrompt.Action)
+
         // Streak record celebration (#734)
         case streakRecordAchieved(newBest: Int, previousBest: Int)
         case applyPendingStreakRecord(StreakRecord)
@@ -196,6 +208,8 @@ struct FocusFeature {
             case sessionPersisted
             case sessionSaveFailed(FocusSessionResult, String)
             case taskProgressChanged
+            /// Complete (or reopen, on undo) a task the way Plan does.
+            case taskCompletionChanged(UUID, Bool)
         }
     }
 
@@ -210,9 +224,10 @@ struct FocusFeature {
     @Dependency(\.calendarClient) var calendarClient
     @Dependency(\.intentDonationClient) var intentDonation
     @Dependency(\.uuid) var uuid
+    @Dependency(\.continuousClock) var clock
 
     // Cancellation ID for the engine observation task
-    private enum CancelID { case engineObservation, streakRecordBanner }
+    private enum CancelID { case engineObservation, streakRecordBanner, taskPromptConfirmation }
 
     /// Transient cue visibility (#1038 S5): 12 ticks at the engine's 4 Hz cadence
     /// ≈ 3 s on screen before the next tick may restore the phase label.
@@ -249,6 +264,7 @@ struct FocusFeature {
                     state.showPaywall = true
                     return .none
                 }
+                state.taskPrompt = nil
                 state.isRunning = true
                 state.isPaused = false
                 state.activeMode = state.selectedMode
@@ -583,6 +599,7 @@ struct FocusFeature {
             case .stopTapped:
                 let wasRunning = state.isRunning
                 let calendarEventID = state.calendarEventID
+                state.pendingTaskPrompt = state.phase.isBreak ? nil : state.currentTaskPrompt
                 resetState(&state)
                 guard wasRunning else { return .none }
                 // S7: cancel observation FIRST, then take the abandon directly.
@@ -614,6 +631,11 @@ struct FocusFeature {
                 )
 
             case .skipPhaseTapped:
+                // Leaving a Flowtime focus stretch for its break ends the
+                // interval, and no event or journal follows (#1137).
+                if state.phase == .flow, let prompt = state.currentTaskPrompt {
+                    state.taskPrompt = prompt
+                }
                 return .run { _ in await focusClient.skipPhase() }
 
             // MARK: Task Linking
@@ -833,7 +855,10 @@ struct FocusFeature {
                 // double-persist. Hold stops carry no new interval (S4).
                 // No teardown/journal: stopTapped already ran those. A Chrono or
                 // Flow stop of a minute or more arrives here marked completed (#1112).
+                let prompt = state.pendingTaskPrompt
+                state.pendingTaskPrompt = nil
                 guard !result.isHoldStop else { return .none }
+                if result.wasCompleted { state.taskPrompt = prompt }
                 return .run { [persistence] send in
                     do {
                         try await persistence.saveSession(result)
@@ -966,6 +991,7 @@ struct FocusFeature {
                     state.lastPersistedPomodoroSessionID = sessionID
                     state.lastPersistedPomodoroDuration = workDuration
                     let linkedTaskID = state.linkedTaskID
+                    state.pendingTaskPrompt = state.currentTaskPrompt
                     let pomNumber = number
                     let intervalResult = FocusSessionResult(
                         id: sessionID,
@@ -993,6 +1019,8 @@ struct FocusFeature {
                                     modeName: FocusMode.pomodoro.rawValue,
                                     actualDuration: workDuration
                                 ))
+                            } else {
+                                await send(.presentTaskPrompt)
                             }
                         } catch {
                             await send(.delegate(.sessionSaveFailed(intervalResult, error.localizedDescription)))
@@ -1038,6 +1066,11 @@ struct FocusFeature {
                     journalSessionID = sessionID
                     journalDuration = sessionTotal
                 }
+                // Pomodoro already asked when its work interval ended.
+                if result.mode != .pomodoro {
+                    state.pendingTaskPrompt = wasCompleted && !result.phase.isBreak ? state.currentTaskPrompt : nil
+                }
+                let asksAboutTask = state.pendingTaskPrompt != nil
                 resetState(&state)
 
                 // Pomodoro: full work intervals are persisted in phaseCompleted. Natural
@@ -1088,6 +1121,8 @@ struct FocusFeature {
                                     modeName: modeName,
                                     actualDuration: journalDuration
                                 ))
+                            } else if asksAboutTask {
+                                await send(.presentTaskPrompt)
                             }
                         }
                     },
@@ -1430,8 +1465,11 @@ struct FocusFeature {
                 // into it here (#734); haptics respect the app's vibration pref.
                 journal.streakRecord = state.pendingStreakRecord
                 journal.hapticEnabled = state.config.hapticEnabled
+                journal.taskPrompt = state.pendingTaskPrompt
                 state.journal = journal
                 state.pendingStreakRecord = nil
+                state.pendingTaskPrompt = nil
+                state.taskPrompt = nil
                 return .none
 
             case .streakRecordAchieved(let newBest, let previousBest):
@@ -1479,6 +1517,40 @@ struct FocusFeature {
             case .streakRecordBannerDismiss:
                 state.streakRecordBanner = nil
                 return .cancel(id: CancelID.streakRecordBanner)
+
+            // MARK: Linked Task Completion (#1137)
+
+            case .presentTaskPrompt:
+                guard let prompt = state.pendingTaskPrompt else { return .none }
+                state.pendingTaskPrompt = nil
+                state.taskPrompt = prompt
+                return .cancel(id: CancelID.taskPromptConfirmation)
+
+            case .completeLinkedTaskTapped:
+                // The timer keeps running, unlinked; the card offers Undo.
+                guard let prompt = state.currentTaskPrompt else { return .none }
+                state.taskPrompt = prompt
+                return .send(.taskPrompt(.completeTapped))
+
+            case .taskPrompt(let action):
+                var prompt = state.taskPrompt
+                let effect = answer(action, prompt: &prompt, linkedTaskID: state.linkedTaskID)
+                state.taskPrompt = prompt
+                guard action == .completeTapped, prompt?.isCompleted == true else { return effect }
+                return .merge(
+                    effect,
+                    .run { [clock] send in
+                        try await clock.sleep(for: .seconds(8))
+                        await send(.taskPrompt(.confirmationExpired))
+                    }
+                    .cancellable(id: CancelID.taskPromptConfirmation, cancelInFlight: true)
+                )
+
+            case .journal(.presented(.taskPrompt(let action))):
+                var prompt = state.journal?.taskPrompt
+                let effect = answer(action, prompt: &prompt, linkedTaskID: state.linkedTaskID)
+                state.journal?.taskPrompt = prompt
+                return effect
 
             case .journal(.presented(.saved)):
                 state.journal = nil

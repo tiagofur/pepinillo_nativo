@@ -41,6 +41,8 @@
     <string name="tasks_count">Tasks (%d)</string>
     <string name="in_progress">In progress</string>
     <string name="complete_task">Complete task?</string>
+    <string name="complete_linked_task">Complete</string>
+    <string name="cd_complete_named_task">Complete %1$s</string>
     <string name="no_active_tasks">No active tasks</string>
     <string name="linked_to_timer">Linked to timer</string>
 

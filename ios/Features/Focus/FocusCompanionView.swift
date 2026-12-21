@@ -108,6 +108,12 @@ struct FocusCompanionView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Active task: \(store.linkedTaskTitle ?? "none")"))
         .accessibilityHint(String(localized: "Double tap to change or unlink the task"))
+        .overlay(alignment: .topTrailing) {
+            if store.isRunning, let title = store.linkedTaskTitle {
+                CompleteLinkedTaskButton(title: title) { store.send(.completeLinkedTaskTapped) }
+                    .padding(4)
+            }
+        }
     }
 
     @ViewBuilder

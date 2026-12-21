@@ -16,6 +16,9 @@ struct SessionJournalView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     headerSection
+                    if let prompt = store.taskPrompt {
+                        LinkedTaskPromptCard(prompt: prompt) { store.send(.taskPrompt($0)) }
+                    }
                     ratingSection
                     noteSection
                     actionSection
@@ -23,8 +26,10 @@ struct SessionJournalView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 32)
             }
+            .conditionalAnimation(MotionTokens.snappy, value: store.taskPrompt)
         }
-        .presentationDetents([.medium])
+        // The question adds height: let the sheet grow so Save stays reachable.
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

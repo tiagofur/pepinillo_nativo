@@ -73,6 +73,13 @@ struct WatchTimerFeature {
         /// (#880). Dedupes 1Hz re-arming on unchanged anchors; cleared when
         /// the session leaves the live-countdown state.
         var expiryWatchdogAnchor: Date? = nil
+
+        /// Holding after a work interval (the pending phase is a break) with
+        /// a task linked: the moment to say it is done (#1137).
+        var canCompleteLinkedTask: Bool {
+            isSessionActive && isWaiting && (isBreakPhase || isLongBreakPhase)
+                && linkedTaskID != nil && linkedTaskTitle != nil
+        }
     }
 
     // MARK: - Action
@@ -84,6 +91,8 @@ struct WatchTimerFeature {
         case stopTapped
         case skipTapped
         case startNextPhaseTapped
+        /// "Complete" on the end-of-interval screen (#1137).
+        case completeLinkedTaskTapped
         case modeSelected(FocusMode)
 
         // Received from root (routed from WatchConnectivity)
@@ -235,6 +244,19 @@ struct WatchTimerFeature {
                     } else {
                         WKInterfaceDevice.current().play(.failure)
                     }
+                    #endif
+                }
+
+            case .completeLinkedTaskTapped:
+                guard state.canCompleteLinkedTask, let id = state.linkedTaskID else { return .none }
+                // Optimistic: the phone's next push confirms the unlink.
+                state.linkedTaskID = nil
+                state.linkedTaskTitle = nil
+                return .run { [watchClient] _ in
+                    let delivered = await watchClient.sendCommand(.setTaskCompleted(id: id, isCompleted: true))
+                    _ = await watchClient.sendCommand(.unlinkTask)
+                    #if os(watchOS)
+                    WKInterfaceDevice.current().play(delivered ? .success : .failure)
                     #endif
                 }
 
