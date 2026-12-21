@@ -125,6 +125,13 @@ struct MacPlanView: View {
                                 || store.parsedDateUndo != nil
                         )
                     Divider()
+                    if let left = store.freeTasksLeftHint {
+                        FreeTaskLimitHint(left: left)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 8)
+                            .background(.bar)
+                    }
                     newTaskRow
                 }
             }
@@ -234,7 +241,7 @@ struct MacPlanView: View {
                         )
                         let suggested = EnergySuggestion.suggestedLevel(for: Date())
                         let isActive = store.energyFilter != .all
-                        let candidates = unfilteredToday.contains { $0.energyLevel == suggested }
+                        let candidates = EnergySuggestion.hasCandidates(for: suggested, in: unfilteredToday)
                         if isActive || (!store.energySuggestionDismissed && candidates) {
                             EnergySuggestionPrompt(
                                 suggestedLevel: suggested,
@@ -687,6 +694,8 @@ struct MacPlanView: View {
     private func submitNewTask() {
         guard !trimmedNewTaskTitle.isEmpty else { return }
         store.send(.addTaskTapped)
+        // #1129: stay focused so the user can capture task after task.
+        isComposerFocused = true
     }
 
     // MARK: - Empty state

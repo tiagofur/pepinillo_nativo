@@ -21,6 +21,14 @@ struct AnalyticsFeature {
         var totalFocusMinutes: Int = 0
         var sessionsCompleted: Int = 0
         var currentStreakDays: Int = 0
+
+        /// Streak label shared by the Mac Today and Statistics screens.
+        var currentStreakText: String {
+            currentStreakDays == 1
+                ? String(localized: "1 day streak")
+                : String(localized: "\(currentStreakDays) days streak")
+        }
+
         var longestStreakDays: Int = 0
         var streakProtectionApplied: Bool = false
         var dominantMode: FocusMode?

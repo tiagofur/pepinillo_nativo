@@ -166,6 +166,34 @@ struct MacSettingsView: View {
         .onAppear {
             store.send(.settings(.onAppear))
         }
+        // Same alert as the iPhone settings: without it a denied permission
+        // just switched the reminder back off (#1159).
+        .alert(
+            String(localized: "Notifications Disabled"),
+            isPresented: Binding(
+                get: { store.settings.showNotificationDeniedAlert },
+                set: { if !$0 { store.send(.settings(.notificationDeniedAlertDismissed)) } }
+            )
+        ) {
+            Button(String(localized: "Open Settings")) {
+                openSystemNotificationSettings()
+                store.send(.settings(.notificationDeniedAlertDismissed))
+            }
+            Button(String(localized: "OK"), role: .cancel) {
+                store.send(.settings(.notificationDeniedAlertDismissed))
+            }
+        } message: {
+            Text(String(localized: "Enable notifications for Pepinillo in Settings to receive daily reminders and session alerts."))
+        }
+    }
+
+    /// Opens Pepinillo's own page in System Settings › Notifications.
+    private func openSystemNotificationSettings() {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        guard let url = URL(
+            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)"
+        ) else { return }
+        NSWorkspace.shared.open(url)
     }
 
     private var general: some View {

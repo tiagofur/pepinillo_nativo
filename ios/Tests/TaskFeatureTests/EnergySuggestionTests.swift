@@ -128,3 +128,23 @@ struct EnergyHoursTable: Decodable {
         let level: String
     }
 }
+
+// MARK: - Candidates (#1140, #1159)
+
+struct EnergySuggestionCandidateTests {
+    @Test func suggestionWaitsForThreeTasks() {
+        func today(_ levels: EnergyLevel...) -> [TaskListFeature.TaskItemState] {
+            levels.map { level in
+                var task = TaskListFeature.TaskItemState.from(TaskItemDTO(title: "Task"))
+                task.energyLevel = level
+                return task
+            }
+        }
+
+        #expect(!EnergySuggestion.hasCandidates(for: .deep, in: today()))
+        #expect(!EnergySuggestion.hasCandidates(for: .deep, in: today(.deep)))
+        #expect(!EnergySuggestion.hasCandidates(for: .deep, in: today(.deep, .deep)))
+        #expect(EnergySuggestion.hasCandidates(for: .deep, in: today(.deep, .admin, .shallow)))
+        #expect(!EnergySuggestion.hasCandidates(for: .deep, in: today(.admin, .admin, .shallow)))
+    }
+}

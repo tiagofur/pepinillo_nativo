@@ -35,6 +35,19 @@ enum EnergySuggestion {
         return suggestedLevel(forHour: hour)
     }
 
+    /// Today tasks needed before the suggestion appears (#1140): with one or
+    /// two tasks an energy filter means nothing to a new user.
+    static let minimumTasks = 3
+
+    /// Whether Today has enough to filter by `level`. Pass the unfiltered Today
+    /// tasks: once the filter is on, the visible list is already narrowed.
+    static func hasCandidates(
+        for level: EnergyLevel,
+        in todayTasks: some Collection<TaskListFeature.TaskItemState>
+    ) -> Bool {
+        todayTasks.count >= minimumTasks && todayTasks.contains { $0.energyLevel == level }
+    }
+
     /// A short, contextual reason string for the suggestion banner.
     static func suggestionReason(forHour hour: Int) -> String {
         switch hour {

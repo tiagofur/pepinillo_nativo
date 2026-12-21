@@ -33,10 +33,6 @@ final class MacServicesProvider: NSObject {
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !normalized.isEmpty else { return }
-        let bounded = String(normalized.prefix(200))
-
-        store.send(.tabSelected(.plan))
-        store.send(.tasks(.newTaskTitleChanged(bounded)))
-        store.send(.tasks(.addTaskTapped))
+        MacTaskCapture.add(title: normalized, to: store)
     }
 }

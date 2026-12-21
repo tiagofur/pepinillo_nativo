@@ -156,9 +156,7 @@ final class MacQuickCaptureController: NSObject, NSWindowDelegate {
     private func submit(title raw: String) {
         let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let store else { return }
-        store.send(.tabSelected(.plan))
-        store.send(.tasks(.newTaskTitleChanged(String(title.prefix(200)))))
-        store.send(.tasks(.addTaskTapped))
+        MacTaskCapture.add(title: title, to: store)
         if let panel {
             hide(panel)
         }

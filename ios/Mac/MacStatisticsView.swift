@@ -173,7 +173,7 @@ struct MacStatisticsView: View {
                     }
                 }
                 Label {
-                    Text("\(store.currentStreakDays) days streak")
+                    Text(store.currentStreakText)
                 } icon: {
                     Image(systemName: "flame.fill")
                         .foregroundStyle(theme.streakColor)
