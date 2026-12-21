@@ -25946,6 +25946,23 @@
           }
         }
       }
+    },
+    "Create your first task" : {
+      "comment" : "Plan Today empty-state button (#1140).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear mi primera tarea"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar minha primeira tarefa"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

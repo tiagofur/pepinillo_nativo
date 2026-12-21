@@ -205,7 +205,7 @@
     <string name="tasks_empty_upcoming_desc">Nenhuma tarefa com prazo futuro.</string>
     <string name="tasks_empty_completed_title">Sem tarefas concluídas</string>
     <string name="tasks_empty_completed_desc">Conclua uma tarefa para vê-la aqui.</string>
-    <string name="tasks_btn_create_first">Criar tarefa</string>
+    <string name="tasks_btn_create_first">Criar minha primeira tarefa</string>
 
     <!-- More Screen -->
     <string name="more_sec_account">Conta</string>

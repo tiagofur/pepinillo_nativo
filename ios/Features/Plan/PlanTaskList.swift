@@ -26,6 +26,8 @@ struct PlanTaskList: View {
     /// state; the launch flows through the reducer delegate.
     @State private var gapsSheetGap: FocusGap?
     @FocusState private var quickAddFocused: Bool
+    /// Today tasks needed before the energy-filter suggestion appears (#1140).
+    static let energySuggestionMinimumTasks = 3
 
     // MARK: - Filtered tasks
 
@@ -207,7 +209,10 @@ struct PlanTaskList: View {
         if filter == .today {
             let suggested = suggestedLevel
             let isActive = store.energyFilter != .all
-            let candidates = todayUnfiltered.contains { $0.energyLevel == suggested }
+            // #1140: with one or two tasks an energy filter means nothing to a
+            // new user — the suggestion waits until there is a list to filter.
+            let candidates = todayUnfiltered.count >= Self.energySuggestionMinimumTasks
+                && todayUnfiltered.contains { $0.energyLevel == suggested }
             if isActive || (!store.energySuggestionDismissed && candidates) {
                 EnergySuggestionPrompt(
                     suggestedLevel: suggested,
@@ -246,12 +251,7 @@ struct PlanTaskList: View {
                     )
                     energySuggestionPrompt
                     if tasks.isEmpty {
-                        PepinilloEmptyState(
-                            title: emptyTitle,
-                            description: emptyDescription,
-                            systemImage: filter.systemImage,
-                            tint: filter.color
-                        )
+                        emptyState
                         .padding(.horizontal, 16)
                         .frame(maxHeight: .infinity)
                         .conditionalTransition(.opacity)
@@ -265,12 +265,7 @@ struct PlanTaskList: View {
                 .conditionalAnimation(MotionTokens.snappy, value: store.energySuggestionDismissed)
                 .conditionalAnimation(MotionTokens.snappy, value: store.energyFilter)
             } else if tasks.isEmpty {
-                PepinilloEmptyState(
-                    title: emptyTitle,
-                    description: emptyDescription,
-                    systemImage: filter.systemImage,
-                    tint: filter.color
-                )
+                emptyState
                 .padding(.horizontal, 16)
                 .frame(maxHeight: .infinity)
                 .conditionalTransition(.opacity)
@@ -381,6 +376,21 @@ struct PlanTaskList: View {
     }
 
     // MARK: - Empty State Helpers
+
+    private var emptyState: some View {
+        PepinilloEmptyState(
+            title: emptyTitle,
+            description: emptyDescription,
+            // #1140: the garden copy drew a flame; Today's empty state sprouts.
+            systemImage: filter == .today ? "leaf.fill" : filter.systemImage,
+            tint: filter.color,
+            actionTitle: filter == .today ? String(localized: "Create your first task") : nil,
+            action: filter == .today ? {
+                withAnimation(MotionTokens.snappy) { quickAddExpanded = true }
+                quickAddFocused = true
+            } : nil
+        )
+    }
 
     private var emptyTitle: String {
         switch filter {
