@@ -166,7 +166,7 @@ struct StreakRecordHeroBlock: View {
             Text("\(record.newBest)")
                 .font(NumericFont.timer().weight(.semibold))
                 .foregroundStyle(.primary)
-            Text(String(localized: "%lld day streak"))
+            Text(StreakRecordCelebration.streakUnit(days: record.newBest))
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
             Text(String(localized: "\(record.newBest) days of focus in a row — your longest streak yet. Keep it up."))

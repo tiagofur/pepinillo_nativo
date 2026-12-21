@@ -77,4 +77,21 @@ enum StreakRecordCelebration {
         }
         return best
     }
+
+    // MARK: - Visible text (#1165)
+
+    /// "7 day streak" — the whole phrase, for the Focus banner.
+    static func streakText(days: Int, bundle: Bundle = .main) -> String {
+        days == 1
+            ? String(localized: "1 day streak", bundle: bundle)
+            : String(localized: "\(days) day streak", bundle: bundle)
+    }
+
+    /// "days streak" — only the unit, for the journal block that already shows
+    /// the number on its own line.
+    static func streakUnit(days: Int, bundle: Bundle = .main) -> String {
+        days == 1
+            ? String(localized: "day streak", bundle: bundle)
+            : String(localized: "days streak", bundle: bundle)
+    }
 }
