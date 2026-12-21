@@ -87,6 +87,7 @@ import dev.creapolis.pepinillo.feature.onboarding.OnboardingScreen
 import dev.creapolis.pepinillo.ui.components.LocalSnackbarController
 import dev.creapolis.pepinillo.ui.components.rememberSnackbarController
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.creapolis.pepinillo.feature.calendar.CalendarScreen
 import dev.creapolis.pepinillo.feature.dashboard.AIReportScreen
 import dev.creapolis.pepinillo.feature.dashboard.DashboardAdaptiveLayout
@@ -153,7 +154,12 @@ class MainActivity : ComponentActivity() {
 
     private var isPipMode by mutableStateOf(value = false)
     private var pendingNavRoute by mutableStateOf<String?>(null)
-    private var onboardingCompleted by mutableStateOf(value = true)
+    /**
+     * Persisted onboarding flag; `null` until DataStore answers. The splash and the
+     * NavHost wait for it so a fresh install never composes Focus first and then
+     * swaps the graph to onboarding (#1117).
+     */
+    private var onboardingCompleted by mutableStateOf<Boolean?>(value = null)
 
     @Inject lateinit var focusEngine: FocusEngine
     @Inject lateinit var syncEngine: SyncEngine
@@ -208,12 +214,19 @@ class MainActivity : ComponentActivity() {
         }
         var isAppReady by mutableStateOf(value = false)
 
-        // Keep the splash screen on-screen until the app is ready
-        splashScreen.setKeepOnScreenCondition { !isAppReady }
+        // Keep the splash screen on-screen until the theme is seeded AND the onboarding
+        // flag is known, so the first visible frame is already the right destination (#1117).
+        splashScreen.setKeepOnScreenCondition { !isAppReady || onboardingCompleted == null }
 
         // Read onboarding flag before first frame so startDestination can gate on it (#395).
+        // Time-bounded like the theme seed: a slow/broken DataStore must never trap the
+        // user on the splash. The fallback keeps the previous default (skip onboarding).
         syncScope.launch {
-            onboardingCompleted = prefsRepository.preferences.first().onboardingCompleted
+            onboardingCompleted = runCatching {
+                withTimeoutOrNull(PepinilloApplication.THEME_SEED_TIMEOUT_MS) {
+                    prefsRepository.preferences.first().onboardingCompleted
+                }
+            }.getOrNull() ?: true
         }
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(foregroundSyncObserver)
@@ -291,6 +304,8 @@ class MainActivity : ComponentActivity() {
                     selectedThemeId = selectedTheme,
                     isPro = subscriptionState.hasLocalPremium,
                 ) {
+                    // Nothing behind the splash until the onboarding flag is known (#1117).
+                    val resolvedOnboardingCompleted = onboardingCompleted ?: return@PepinilloTheme
                     PepinilloApp(
                         prefsRepository = prefsRepository,
                         isPipMode = FocusPipLogic.resolveEffectivePipMode(isPipMode, isInPictureInPictureMode),
@@ -299,7 +314,7 @@ class MainActivity : ComponentActivity() {
                         onNavRouteConsumed = { pendingNavRoute = null },
                         authStore = authStore,
                         authExpiredEvent = authExpiredEvent,
-                        onboardingCompleted = onboardingCompleted,
+                        onboardingCompleted = resolvedOnboardingCompleted,
                         onRateClick = { inAppReviewManager.openPlayStore(this@MainActivity) },
                         onStartFocusOnTask = { taskId ->
                             focusEngine.linkTask(taskId)
