@@ -403,16 +403,20 @@ struct TaskDetailFeature {
 
     private func save(_ state: State, rollback: TaskItemDTO) -> Effect<Action> {
         let dto = state.toDTO()
+        // Ticket taken here, in action order, so the queue writes this task's
+        // saves in edit order and the last write is the last edit (#1120).
+        let ticket = TaskSaveQueue.nextTicket()
         // Persist immediately (no data loss), but debounce the widget timeline
         // reload so rapid edits (e.g. typing in the title/notes field) don't
         // re-invoke the timeline provider in a separate process on every
         // keystroke (issue #77). cancelInFlight cancels any pending reload when
         // a new edit arrives, so only the last edit within ~1s triggers a reload.
         return .merge(
-            .run { send in
-                do {
+            .run { [persistence] send in
+                let outcome = await TaskSaveQueue.shared.enqueue(taskID: dto.id, ticket: ticket) {
                     try await persistence.saveTask(dto)
-                } catch {
+                }
+                if case .failed(let error) = outcome {
                     await send(.saveFailed(rollback, error.localizedDescription))
                 }
             },
