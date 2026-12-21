@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +78,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ChildButton
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
@@ -105,6 +107,7 @@ fun TimerScreen(
     onResume: () -> Unit,
     onStop: () -> Unit,
     onSkip: () -> Unit = {},
+    onCompleteLinkedTask: () -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
     val modeColor = WearModeColors.forModeAndPhase(state.mode, state.phase)
@@ -171,6 +174,10 @@ fun TimerScreen(
         state.status == "WaitingForNext" -> WaitingForNextLayout(
             state = state,
             modeColor = modeColor,
+            onCompleteLinkedTask = {
+                WearHaptics.onControlTap(haptics)
+                onCompleteLinkedTask()
+            },
             onResume = {
                 WearHaptics.onControlTap(haptics)
                 onResume()
@@ -455,10 +462,13 @@ private fun TimerActiveLayout(
 private fun WaitingForNextLayout(
     state: WearTimerState,
     modeColor: Color,
+    onCompleteLinkedTask: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
 ) {
     val isBreakNext = state.phase == "ShortBreak" || state.phase == "LongBreak"
+    // #1137: work just ended with a task linked — the one moment to say it is done.
+    val completableTask = state.linkedTaskName?.takeIf { isBreakNext && state.linkedTaskId != null }
     val completionEmoji = if (isBreakNext) "✅" else "☕"
     // Completion pop (#776 Batch B): one spring settle when the phase lands —
     // the visual half of the chord; vibration already fires from the sync
@@ -501,13 +511,16 @@ private fun WaitingForNextLayout(
                     alpha = pulse.coerceIn(0f, 1f)
                 },
         ) {
-            Text(
-                text = completionEmoji,
-                fontSize = 28.sp,
-                textAlign = TextAlign.Center,
-            )
+            // Emoji and cycle dots give their room to "Complete" on round screens.
+            if (completableTask == null) {
+                Text(
+                    text = completionEmoji,
+                    fontSize = 28.sp,
+                    textAlign = TextAlign.Center,
+                )
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+            }
 
             Text(
                 text = completionTitle,
@@ -517,7 +530,7 @@ private fun WaitingForNextLayout(
                 textAlign = TextAlign.Center,
             )
 
-            if (state.mode == "Pomodoro" && state.completedSessions > 0) {
+            if (completableTask == null && state.mode == "Pomodoro" && state.completedSessions > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 PomodoroDots(
                     completed = state.completedSessions,
@@ -539,7 +552,16 @@ private fun WaitingForNextLayout(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            completableTask?.let { taskName ->
+                val completeLabel = stringResource(R.string.cd_complete_named_task, taskName)
+                CompactButton(
+                    onClick = onCompleteLinkedTask,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = completeLabel },
+                ) {
+                    Text(text = stringResource(R.string.complete_linked_task), maxLines = 1)
+                }
+            } ?: Spacer(modifier = Modifier.height(8.dp))
 
             // Primary action: Start next phase
             Button(
@@ -561,7 +583,7 @@ private fun WaitingForNextLayout(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            if (completableTask == null) Spacer(modifier = Modifier.height(6.dp))
 
             // Secondary: Stop
             ChildButton(

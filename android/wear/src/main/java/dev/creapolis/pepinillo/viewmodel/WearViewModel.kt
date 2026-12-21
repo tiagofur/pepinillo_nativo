@@ -269,6 +269,18 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** "Complete" on the end-of-interval screen (#1137): done, and off the timer. */
+    fun completeLinkedTask() {
+        val taskId = timerState.value.linkedTaskId ?: return
+        completeTask(taskId)
+        applyTimerOptimistically(
+            timerState.value.copy(linkedTaskId = null, linkedTaskName = null),
+        )
+        viewModelScope.launch {
+            sendSafely("unlink_task") { sender.unlinkTask() }
+        }
+    }
+
     fun toggleTaskLink(taskId: String, taskTitle: String) {
         if (timerState.value.linkedTaskId == taskId) {
             // Optimistic UI: unlink immediately
