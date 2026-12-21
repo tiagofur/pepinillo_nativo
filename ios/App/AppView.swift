@@ -53,7 +53,8 @@ struct AppView: View {
                         },
                         onDailyReminderAccepted: {
                             store.send(.onboardingDailyReminderAccepted)
-                        }
+                        },
+                        isProUser: store.subscriptionState.isPro
                     )
                 } else if #available(iOS 18.0, *) {
                     adaptableTabView

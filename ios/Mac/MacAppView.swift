@@ -89,7 +89,8 @@ struct MacAppView: View {
             if !store.hasCompletedOnboarding {
                 OnboardingView(
                     onComplete: completeOnboarding,
-                    onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted) }
+                    onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted) },
+                    isProUser: store.subscriptionState.isPro
                 )
             } else {
                 mainAppContent

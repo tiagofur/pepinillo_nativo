@@ -16,6 +16,9 @@ struct OnboardingView: View {
     /// reminder on the last page (#1119). The host enables it through the
     /// same path as Settings (permission request + scheduling).
     var onDailyReminderAccepted: () -> Void = {}
+    /// Pro modes can be picked as the default only with Pepinillo+; a free
+    /// user sees them as unavailable so the first «Start» runs a session (#1128).
+    var isProUser: Bool = false
 
     @AppStorage("onboarding_current_page") private var currentPage: Int = 0
     @State private var selectedDefaultMode: FocusMode = .pomodoro
@@ -262,7 +265,8 @@ struct OnboardingView: View {
                     ForEach(FocusMode.allCases) { mode in
                         DefaultModeCard(
                             mode: mode,
-                            isSelected: selectedDefaultMode == mode
+                            isSelected: selectedDefaultMode == mode,
+                            isLocked: !mode.isFreeTier && !isProUser
                         ) {
                             withAnimation(MotionTokens.bouncy) {
                                 selectedDefaultMode = mode
@@ -412,6 +416,8 @@ struct OnboardingPageView: View {
 struct DefaultModeCard: View {
     let mode: FocusMode
     let isSelected: Bool
+    /// Pro mode for a free user: shown, but not selectable (#1128).
+    var isLocked: Bool = false
     let onTap: () -> Void
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -432,7 +438,7 @@ struct DefaultModeCard: View {
                         .font(.subheadline.bold())
                         .foregroundStyle(.primary)
                     HStack(spacing: 6) {
-                        Text(modeTagline)
+                        Text(isLocked ? String(localized: "Included in Pepinillo+") : modeTagline)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if modeIsProOnly {
@@ -443,22 +449,31 @@ struct DefaultModeCard: View {
 
                 Spacer()
 
-                // Selection indicator: filled accent circle with checkmark when selected;
-                // accent-tinted border when unselected (satisfies WCAG 1.4.11 non-text contrast)
-                ZStack {
-                    Circle()
-                        .strokeBorder(modeColor.opacity(isSelected ? 0 : 0.7), lineWidth: isSelected ? 0 : 2)
-                        .background(Circle().fill(isSelected ? modeColor : Color.clear))
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                         .frame(width: 28, height: 28)
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
+                        .accessibilityHidden(true)
+                } else {
+                    // Selection indicator: filled accent circle with checkmark when selected;
+                    // accent-tinted border when unselected (satisfies WCAG 1.4.11 non-text contrast)
+                    ZStack {
+                        Circle()
+                            .strokeBorder(modeColor.opacity(isSelected ? 0 : 0.7), lineWidth: isSelected ? 0 : 2)
+                            .background(Circle().fill(isSelected ? modeColor : Color.clear))
+                            .frame(width: 28, height: 28)
+                        if isSelected {
+                            Image(systemName: "checkmark")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                        }
                     }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
+            .opacity(isLocked ? 0.6 : 1)
             .pepinilloGlass()
             .overlay(
                 RoundedRectangle(cornerRadius: 20)
@@ -467,9 +482,14 @@ struct DefaultModeCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-            .accessibilityLabel("\(mode.displayName), \(modeTagline)")
+            .accessibilityLabel(
+                isLocked
+                    ? "\(mode.displayName), \(String(localized: "Included in Pepinillo+"))"
+                    : "\(mode.displayName), \(modeTagline)"
+            )
         }
         .buttonStyle(.plain)
+        .disabled(isLocked)
         .animation(reduceMotion ? nil : MotionTokens.bouncy, value: isSelected)
     }
 

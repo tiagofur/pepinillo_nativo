@@ -165,6 +165,22 @@
         }
       }
     },
+    "Included in Pepinillo+" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluido en Pepinillo+"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluído no Pepinillo+"
+          }
+        }
+      }
+    },
     "Plan your day" : {
       "localizations" : {
         "es" : {

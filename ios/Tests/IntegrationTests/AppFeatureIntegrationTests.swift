@@ -1331,6 +1331,44 @@ struct AppFeatureIntegrationTests {
 
     // MARK: - #1119: daily reminder offered at the end of onboarding
 
+    // MARK: - #1128: a free user never ends onboarding on a Pro mode
+
+    @Test("A free user who picks a Pro mode in onboarding starts on Pomodoro (#1128)",
+          arguments: [FocusMode.flowtime, FocusMode.timeBlock])
+    func freeUserOnboardingFallsBackFromProMode(_ picked: FocusMode) async {
+        let saved = LockIsolated<String?>(nil)
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { prefs in saved.setValue(prefs.defaultMode) }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingCompletedWithMode(picked))
+        await store.finish()
+
+        #expect(store.state.focus.selectedMode == .pomodoro)
+        #expect(store.state.settings.defaultMode == .pomodoro)
+        #expect(saved.value == FocusMode.pomodoro.rawValue)
+    }
+
+    @Test("Free modes picked in onboarding are kept (#1128)",
+          arguments: [FocusMode.pomodoro, FocusMode.stopwatch])
+    func freeUserOnboardingKeepsFreeMode(_ picked: FocusMode) async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingCompletedWithMode(picked))
+
+        #expect(store.state.focus.selectedMode == picked)
+    }
+
     @Test("Accepting the onboarding reminder with permission enables and schedules it (#1119)")
     func onboardingReminderAcceptedEnablesAndSchedules() async {
         let scheduled = LockIsolated<[DailyReminderOccurrence]>([])
