@@ -89,6 +89,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
+import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_NOTES_LENGTH
+import dev.creapolis.pepinillo.feature.tasks.model.MAX_TASK_TITLE_LENGTH
 import dev.creapolis.pepinillo.feature.tasks.model.RecurrenceOption
 import dev.creapolis.pepinillo.feature.tasks.model.TaskPriority
 import dev.creapolis.pepinillo.feature.tasks.model.labelRes
@@ -257,10 +259,15 @@ fun TaskDetailScreen(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                val titleDraft = rememberPersistedTextDraft(
+                    key = "title-${task.id}",
+                    persisted = task.title,
+                    maxLength = MAX_TASK_TITLE_LENGTH,
+                )
                 OutlinedTextField(
-                    value = task.title,
-                    onValueChange = viewModel::updateTitle,
-                    modifier = Modifier.weight(1f),
+                    value = titleDraft.value,
+                    onValueChange = { titleDraft.onValueChange(it, viewModel::updateTitle) },
+                    modifier = Modifier.weight(1f).then(titleDraft.modifier),
                     textStyle = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
@@ -929,11 +936,16 @@ fun TaskDetailScreen(
                 shape = PepinilloShapeTokens.card,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             ) {
+                val notesDraft = rememberPersistedTextDraft(
+                    key = "notes-${task.id}",
+                    persisted = task.notes ?: "",
+                    maxLength = MAX_TASK_NOTES_LENGTH,
+                )
                 OutlinedTextField(
-                    value = task.notes ?: "",
-                    onValueChange = viewModel::updateNotes,
+                    value = notesDraft.value,
+                    onValueChange = { notesDraft.onValueChange(it, viewModel::updateNotes) },
                     placeholder = { Text(stringResource(R.string.task_label_notes_hint)) },
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    modifier = Modifier.fillMaxWidth().height(120.dp).then(notesDraft.modifier),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
