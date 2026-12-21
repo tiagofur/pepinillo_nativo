@@ -11,6 +11,10 @@ struct PepinilloEmptyState: View {
     let systemImage: String
     var tint: Color = .accentColor
     var cornerRadius: CGFloat = GlassCornerRadius.hero
+    /// Optional primary action under the copy (#1140: an empty list needs a
+    /// way forward, not only a description).
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
 
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 44
 
@@ -32,12 +36,20 @@ struct PepinilloEmptyState: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(title). \(description)")
+
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.borderedProminent)
+                    .tint(tint)
+                    .padding(.top, 4)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 48)
         .frame(maxWidth: .infinity)
         .pepinilloGlass(cornerRadius: cornerRadius, tint: tint, tintOpacity: 0.06)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(description)")
+        .accessibilityElement(children: .contain)
     }
 }
