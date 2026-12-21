@@ -81,7 +81,9 @@ fun FocusTimerStage(
     isWaitingForNext: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    // #1139: the label sat at the column's start edge, left of the ring —
+    // center every child like the controls below (iOS parity).
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // Issue #1066 (S6): on tablet-class min-dimension the ring scales with
         // the available size (capped at 480dp, iPad parity) and the digits follow
         // at ~22% of the diameter; compact widths (incl. phone landscape, whose
@@ -180,6 +182,7 @@ fun FocusTimerStage(
         AnimatedContent(
             targetState = phaseLabel,
             transitionSpec = { fadeIn(tween(labelFade)) togetherWith fadeOut(tween(labelFade)) },
+            contentAlignment = Alignment.Center,
             label = "phaseLabel",
         ) { label ->
             Text(
