@@ -466,9 +466,13 @@ struct PlanTaskList: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .contentShape(Rectangle())
+                    // #1132: rows scroll under the inset — without its own
+                    // surface the placeholder printed over task titles.
+                    .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+                    .padding(.horizontal, 16)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Add a new task"))
