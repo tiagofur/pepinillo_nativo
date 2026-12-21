@@ -1072,4 +1072,44 @@ struct WatchAnchorResyncTests {
 
         #expect(commands.withValue { $0.isEmpty })
     }
+
+    // MARK: - Complete the linked task (#1137)
+
+    @Test("Completing the linked task after an interval tells the phone and unlinks")
+    func completeLinkedTaskWhileWaiting() async {
+        let sent = LockIsolated<[WatchCommand]>([])
+        var state = WatchTimerFeature.State()
+        state.isSessionActive = true
+        state.isWaiting = true
+        state.isBreakPhase = true
+        state.linkedTaskID = "task-1"
+        state.linkedTaskTitle = "Call the bank"
+        let store = TestStore(initialState: state) {
+            WatchTimerFeature()
+        } withDependencies: {
+            $0.watchConnectivityClient.sendCommand = { command in
+                sent.withValue { $0.append(command) }
+                return true
+            }
+        }
+
+        await store.send(.completeLinkedTaskTapped) {
+            $0.linkedTaskID = nil
+            $0.linkedTaskTitle = nil
+        }
+        await store.finish()
+        #expect(sent.value == [.setTaskCompleted(id: "task-1", isCompleted: true), .unlinkTask])
+    }
+
+    @Test("After a break there is no task to complete")
+    func completeLinkedTaskOnlyAfterWork() async {
+        var state = WatchTimerFeature.State()
+        state.isSessionActive = true
+        state.isWaiting = true
+        state.linkedTaskID = "task-1"
+        state.linkedTaskTitle = "Call the bank"
+        #expect(!state.canCompleteLinkedTask)
+        let store = TestStore(initialState: state) { WatchTimerFeature() }
+        await store.send(.completeLinkedTaskTapped)
+    }
 }
