@@ -65,12 +65,6 @@ struct MacTodayView: View {
         return durationText(TimeInterval(analytics.todayFocusMinutes) * 60)
     }
 
-    private var streakText: String {
-        analytics.currentStreakDays == 1
-            ? String(localized: "1 day streak")
-            : String(localized: "\(analytics.currentStreakDays) days streak")
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -134,7 +128,7 @@ struct MacTodayView: View {
 
             HStack(spacing: 14) {
                 Label {
-                    Text(streakText)
+                    Text(analytics.currentStreakText)
                 } icon: {
                     Image(systemName: "flame.fill")
                         .foregroundStyle(theme.streakColor)
@@ -227,7 +221,9 @@ struct MacTodayView: View {
             // on the always-mounted Group supplies the transaction for the
             // branches' default opacity transition.
             Group {
-                if weeklyPoints.isEmpty {
+                // Loaded data has a zero point per day, so test the minutes:
+                // an unused week is not a blank chart (#1131, #1159).
+                if weekMinutes == 0 {
                     Text("No sessions this week")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -237,7 +233,7 @@ struct MacTodayView: View {
                     weeklySummary
                 }
             }
-            .conditionalAnimation(MotionTokens.snappy, value: weeklyPoints.isEmpty)
+            .conditionalAnimation(MotionTokens.snappy, value: weekMinutes == 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

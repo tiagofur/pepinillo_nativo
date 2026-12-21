@@ -1263,10 +1263,35 @@ struct TaskListFeatureTests {
             }
         }
 
-        await store.send(.addTaskTapped)
+        // Captures from outside the composer arrive with it closed: the blocked
+        // title must still end up on screen (#1159).
+        await store.send(.addTaskTapped) {
+            $0.isNewTaskComposerPresented = true
+        }
         await store.receive(.delegate(.showTaskLimitPaywall))
         #expect(store.state.tasks.count == limit)
         #expect(store.state.newTaskTitle == "Fourth task")
+    }
+
+    @Test("Adding a task leaves the composer as it was (#1159)", arguments: [true, false])
+    func addingTaskKeepsComposerPresentation(isPresented: Bool) async {
+        var initialState = TaskListFeature.State()
+        initialState.isNewTaskComposerPresented = isPresented
+        initialState.newTaskTitle = "Buy bread"
+
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveTask = { _ in }
+            $0.uuid = .constant(UUID(0))
+            $0.date = .constant(Date(timeIntervalSince1970: 1_000_000))
+        }
+        store.exhaustivity = .off
+
+        await store.send(.addTaskTapped)
+        #expect(store.state.tasks.count == 1)
+        #expect(store.state.newTaskTitle.isEmpty)
+        #expect(store.state.isNewTaskComposerPresented == isPresented)
     }
 
     @Test("The free-limit hint appears only within two tasks of the cap (#1130)")
@@ -1722,7 +1747,6 @@ struct TaskListFeatureTests {
 
         await store.send(.addTaskTapped) {
             $0.newTaskTitle = ""
-            $0.isNewTaskComposerPresented = false
             $0.tasks.append(TaskListFeature.TaskItemState(
                 id: testID,
                 title: "Buy groceries",

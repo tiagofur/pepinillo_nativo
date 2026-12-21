@@ -26,8 +26,6 @@ struct PlanTaskList: View {
     /// state; the launch flows through the reducer delegate.
     @State private var gapsSheetGap: FocusGap?
     @FocusState private var quickAddFocused: Bool
-    /// Today tasks needed before the energy-filter suggestion appears (#1140).
-    static let energySuggestionMinimumTasks = 3
 
     // MARK: - Filtered tasks
 
@@ -209,10 +207,7 @@ struct PlanTaskList: View {
         if filter == .today {
             let suggested = suggestedLevel
             let isActive = store.energyFilter != .all
-            // #1140: with one or two tasks an energy filter means nothing to a
-            // new user — the suggestion waits until there is a list to filter.
-            let candidates = todayUnfiltered.count >= Self.energySuggestionMinimumTasks
-                && todayUnfiltered.contains { $0.energyLevel == suggested }
+            let candidates = EnergySuggestion.hasCandidates(for: suggested, in: todayUnfiltered)
             if isActive || (!store.energySuggestionDismissed && candidates) {
                 EnergySuggestionPrompt(
                     suggestedLevel: suggested,
@@ -423,24 +418,11 @@ struct PlanTaskList: View {
     private var addTaskBar: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let left = store.freeTasksLeftHint {
-                freeLimitHint(left: left)
+                FreeTaskLimitHint(left: left)
+                    .padding(.horizontal, 20)
             }
             quickAddRow
         }
-    }
-
-    /// #1130: the free cap is announced before it's hit, where the user types.
-    private func freeLimitHint(left: Int) -> some View {
-        Text(
-            left == 0
-                ? String(localized: "You've reached the free plan's \(TaskListFeature.freeActiveTaskLimit) active tasks")
-                : left == 1
-                    ? String(localized: "1 task left on the free plan")
-                    : String(localized: "\(left) tasks left on the free plan")
-        )
-        .font(.footnote)
-        .foregroundStyle(left == 0 ? Color.red : Color.secondary)
-        .padding(.horizontal, 20)
     }
 
     private var quickAddRow: some View {

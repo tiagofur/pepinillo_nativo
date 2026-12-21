@@ -519,6 +519,9 @@ struct TaskListFeature {
                         !$0.isCompleted && !$0.isRecurringTemplate
                     }.count
                     if activeCount >= Self.freeActiveTaskLimit {
+                        // The blocked title must stay on screen, even when it
+                        // came from outside the composer (#1159).
+                        state.isNewTaskComposerPresented = true
                         return .send(.delegate(.showTaskLimitPaywall))
                     }
                 }
@@ -557,12 +560,9 @@ struct TaskListFeature {
                 )
                 state.tasks.append(newTask)
                 state.newTaskTitle = ""
-                // The composer completes its action and collapses back to the
-                // resting "+ New task" affordance (owner preference: one add
-                // per interaction; the persistent collapsed row stays one
-                // click away — Apple's Reminders instead keeps an always-
-                // armed inline row, a different affordance model).
-                state.isNewTaskComposerPresented = false
+                // The composer keeps its presentation: open, the user captures
+                // task after task (#1129); closed, a capture from elsewhere
+                // doesn't open it (#1159).
                 if parsed.plannedDate != nil {
                     state.parsedDateUndo = ParsedDateUndo(taskID: newID, originalTitle: title)
                 }
@@ -605,7 +605,7 @@ struct TaskListFeature {
 
             // #669: Share-Extension capture. Loaded → adopt the parked title
             // through the same quick-add pipeline (cap → paywall keeps the
-            // title, quick-add defaults, composer closes). Cold start → keep
+            // title, quick-add defaults). Cold start → keep
             // it parked; `tasksLoaded` adopts it after the list lands.
             case .capturedTaskReady:
                 guard let captured = state.pendingCapturedTaskTitle,
