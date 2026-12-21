@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -24,6 +25,7 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
+import com.patrykandpatrick.vico.compose.common.insets
 import com.patrykandpatrick.vico.compose.common.shape.dashedShape
 import com.patrykandpatrick.vico.compose.common.shape.rounded
 import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
@@ -70,12 +72,16 @@ fun formatPreviewLine(durationText: String, sessions: Int, sessionWord: String, 
 /** Five y-axis labels, so four equal steps between 0 and the top of the axis. */
 internal const val CHART_Y_STEPS = 4
 
+private const val EMPTY_CHART_AXIS_MINUTES = 60
+
 /**
  * Top of the minutes axis: the busiest day rounded up to a multiple of [CHART_Y_STEPS],
  * so every label is a whole minute. With Vico's auto range a 1-minute week spread five
  * labels over 0..1 and printed «1 min, 0 min, 0 min, 0 min, 0 min».
  */
 internal fun chartAxisMaxMinutes(maxMinutes: Int): Int {
+    // No focus yet: an hour reads as a chart waiting for data; 0..4 min did not.
+    if (maxMinutes <= 0) return EMPTY_CHART_AXIS_MINUTES
     val steps = (maxMinutes + CHART_Y_STEPS - 1) / CHART_Y_STEPS
     return maxOf(1, steps) * CHART_Y_STEPS
 }
@@ -139,7 +145,10 @@ fun FocusChart(
     )
 
     // X-axis with day labels
+    // Vico's default side padding cut «dom» to «do…» on a 360 dp phone.
+    val dayLabel = rememberAxisLabelComponent(padding = insets(horizontal = 0.dp, vertical = 2.dp))
     val bottomAxis = HorizontalAxis.rememberBottom(
+        label = dayLabel,
         itemPlacer = HorizontalAxis.ItemPlacer.aligned(),
         valueFormatter = CartesianValueFormatter { _, x, _ ->
             val index = x.toInt()
@@ -192,7 +201,8 @@ fun FocusChart(
             startAxis = startAxis,
             bottomAxis = bottomAxis,
             marker = marker,
-            decorations = listOf(avgLine),
+            // At zero the average line would sit on the axis.
+            decorations = if (avgMinutes > 0) listOf(avgLine) else emptyList(),
         ),
         modelProducer = modelProducer,
         modifier = modifier

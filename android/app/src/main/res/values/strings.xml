@@ -17,7 +17,11 @@
     <string name="focus_phase_label">Focus</string>
     <string name="tap_to_link_task">Tap to link a task</string>
     <string name="sessions_today">sessions today</string>
-    <string name="day_streak">day streak</string>
+    <!-- Under the streak number, which is drawn on its own. -->
+    <plurals name="streak_days_label">
+        <item quantity="one">day streak</item>
+        <item quantity="other">day streak</item>
+    </plurals>
     <string name="msg_task_linked">Task linked</string>
     <string name="msg_session_save_failed">Could not save your session. Retry?</string>
     <string name="msg_session_saved">Session saved</string>
@@ -566,8 +570,8 @@
     <string name="dashboard_achievements">Achievements</string>
     <string name="dashboard_current">Current</string>
     <string name="dashboard_best">Best</string>
-    <string name="dashboard_no_sessions">No focus sessions yet</string>
-    <string name="dashboard_empty_desc">Start your first focus session to see your analytics here</string>
+    <string name="dashboard_no_sessions">Nothing harvested yet</string>
+    <string name="dashboard_empty_desc">Complete your first focus session and your garden\'s story begins here.</string>
     <string name="dashboard_btn_start">Start your first focus</string>
     <string name="dashboard_btn_view_session">View current session</string>
     <string name="cd_feature_requires_pro">%1$s, requires Pro</string>

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.ui.graphics.Color
@@ -223,58 +222,6 @@ internal fun DashboardCard(content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-internal fun EmptyDashboardState(
-    modifier: Modifier = Modifier,
-    onStartFocusClick: () -> Unit = {},
-    isSessionActive: Boolean = false,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.PlayArrow,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.dashboard_no_sessions),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.dashboard_empty_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        androidx.compose.material3.OutlinedButton(
-            onClick = onStartFocusClick,
-            shape = PepinilloShapeTokens.card,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            // #1134: mid-session, "start my first focus" sent users to a timer
-            // that was already running — the same button now says so.
-            Text(
-                stringResource(
-                    if (isSessionActive) R.string.dashboard_btn_view_session else R.string.dashboard_btn_start,
-                ),
-            )
-        }
-    }
-}
-
 /**
  * Shown when stats loaded but came back empty while older history exists
  * (stale/missing daily_stats rows): an honest error + retry instead of the
@@ -335,7 +282,9 @@ internal fun ReflectionCard(
     tintColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
 ) {
+    val label = if (locked) stringResource(R.string.cd_feature_requires_pro, title) else title
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -351,7 +300,7 @@ internal fun ReflectionCard(
             // Without this, TalkBack reads the icon, title, subtitle, and chevron as separate items.
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = "$title. $subtitle"
+                contentDescription = "$label. $subtitle"
             }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -403,9 +352,9 @@ internal fun ReflectionCard(
             }
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = if (locked) Icons.Rounded.Lock else Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (locked) 0.7f else 0.4f),
             modifier = Modifier.size(20.dp),
         )
     }

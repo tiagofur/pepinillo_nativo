@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Summarize
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,7 +53,6 @@ import dev.creapolis.pepinillo.feature.dashboard.model.isEmpty
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.ui.components.DashboardSkeleton
 import dev.creapolis.pepinillo.ui.components.rememberSharedBoundsModifier
-import dev.creapolis.pepinillo.ui.theme.DomainColors
 import dev.creapolis.pepinillo.ui.theme.PepinilloTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +72,13 @@ fun DashboardScreen(
     val monthlyReport by viewModel.monthlyReport.collectAsState()
     val hasLocalPremium by viewModel.hasLocalPremium.collectAsState()
     val canUseAI by viewModel.canUseAI.collectAsState()
+
+    val onWeeklyReviewClick = {
+        if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall(PaywallReason.Reviews)
+    }
+    val onMonthlyReviewClick = {
+        if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall(PaywallReason.Reviews)
+    }
 
     if (stats.isLoading) {
         Column(
@@ -101,7 +106,8 @@ fun DashboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            // Takes what the four actions leave, so a narrow phone never shrinks them.
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.dashboard_title),
                     style = MaterialTheme.typography.headlineMedium,
@@ -144,9 +150,7 @@ fun DashboardScreen(
                     },
                     state = rememberTooltipState()
                 ) {
-                    IconButton(onClick = {
-                        if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall(PaywallReason.Reviews)
-                    }) {
+                    IconButton(onClick = onWeeklyReviewClick) {
                         ProLockedIcon(
                             icon = Icons.Rounded.Summarize,
                             label = stringResource(R.string.cd_weekly_review),
@@ -163,9 +167,7 @@ fun DashboardScreen(
                     },
                     state = rememberTooltipState()
                 ) {
-                    IconButton(onClick = {
-                        if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall(PaywallReason.Reviews)
-                    }) {
+                    IconButton(onClick = onMonthlyReviewClick) {
                         // #1134: DateRange looked like the Calendar action next to it.
                         ProLockedIcon(
                             icon = Icons.Rounded.Insights,
@@ -214,12 +216,13 @@ fun DashboardScreen(
                 )
             } else {
                 val isSessionActive by viewModel.isSessionActive.collectAsState()
-                EmptyDashboardState(
-                    onStartFocusClick = onStartFocusClick,
+                FirstDayPanel(
+                    stats = stats,
                     isSessionActive = isSessionActive,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    reviewsLocked = !hasLocalPremium,
+                    onStartFocusClick = onStartFocusClick,
+                    onWeeklyReviewClick = onWeeklyReviewClick,
+                    onMonthlyReviewClick = onMonthlyReviewClick,
                 )
             }
             return@Column
@@ -255,73 +258,19 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // ── SUMMARY CARDS (Focus Time + Sessions) ──
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SummaryCard(
-                title = stringResource(R.string.dashboard_focus_time),
-                value = formatMinutes(stats.periodMinutes, stats.periodSessions > 0),
-                icon = Icons.Rounded.AccessTime,
-                modifier = Modifier.weight(1f),
-            )
-            SummaryCard(
-                title = stringResource(R.string.dashboard_sessions),
-                value = "${stats.periodSessions}",
-                icon = Icons.Rounded.TaskAlt,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        SummaryCards(stats)
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // ── REFLECTION ACTION CARDS ──
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val weeklyPreviewLine = if (!stats.isLoading && (weeklyReport.currentWeekMinutes > 0 || weeklyReport.currentWeekSessions > 0)) {
-                pluralStringResource(
-                    R.plurals.dashboard_weekly_review_preview,
-                    weeklyReport.currentWeekSessions,
-                    formatMinutes(weeklyReport.currentWeekMinutes),
-                    weeklyReport.currentWeekSessions
-                )
-            } else {
-                stringResource(R.string.dashboard_weekly_review_subtitle)
-            }
-
-            ReflectionCard(
-                title = stringResource(R.string.cd_weekly_review),
-                subtitle = weeklyPreviewLine,
-                icon = Icons.Rounded.Summarize,
-                tintColor = DomainColors.ReviewWeekly, // Orange
-                onClick = {
-                    if (hasLocalPremium) viewModel.showWeeklyReview() else onNavigateToPaywall(PaywallReason.Reviews)
-                }
-            )
-
-            val monthlyPreviewLine = if (!stats.isLoading && stats.selectedPeriod == AnalyticsPeriod.Month && (monthlyReport.currentMonthMinutes > 0 || monthlyReport.currentMonthSessions > 0)) {
-                pluralStringResource(
-                    R.plurals.dashboard_monthly_review_preview,
-                    monthlyReport.currentMonthSessions,
-                    formatMinutes(monthlyReport.currentMonthMinutes),
-                    monthlyReport.currentMonthSessions
-                )
-            } else {
-                stringResource(R.string.dashboard_monthly_review_subtitle)
-            }
-
-            ReflectionCard(
-                title = stringResource(R.string.cd_monthly_review),
-                subtitle = monthlyPreviewLine,
-                icon = Icons.Rounded.DateRange,
-                tintColor = DomainColors.ReviewMonthly, // Purple
-                onClick = {
-                    if (hasLocalPremium) viewModel.showMonthlyReview() else onNavigateToPaywall(PaywallReason.Reviews)
-                }
-            )
-        }
+        ReviewCards(
+            stats = stats,
+            weeklyReport = weeklyReport,
+            monthlyReport = monthlyReport,
+            locked = !hasLocalPremium,
+            onWeeklyClick = onWeeklyReviewClick,
+            onMonthlyClick = onMonthlyReviewClick,
+        )
 
         Spacer(modifier = Modifier.height(28.dp))
 

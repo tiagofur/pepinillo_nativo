@@ -8,7 +8,11 @@
     <string name="focus_phase_label">Foco</string>
     <string name="tap_to_link_task">Toque para vincular uma tarefa</string>
     <string name="sessions_today">sess\u00f5es hoje</string>
-    <string name="day_streak">dias de sequ\u00eancia</string>
+    <!-- Under the streak number, which is drawn on its own. -->
+    <plurals name="streak_days_label">
+        <item quantity="one">dia de sequência</item>
+        <item quantity="other">dias de sequência</item>
+    </plurals>
     <string name="msg_task_linked">Tarefa vinculada</string>
     <string name="msg_session_save_failed">Não foi possível guardar a sua sessão. Tentar novamente?</string>
     <string name="msg_session_saved">Sessão guardada</string>
@@ -797,13 +801,13 @@
     <string name="dashboard_achievements">Conquistas</string>
     <string name="dashboard_current">Atual</string>
     <string name="dashboard_best">Melhor</string>
-    <string name="dashboard_no_sessions">Sem sessões de foco ainda</string>
-    <string name="dashboard_empty_desc">Inicie sua primeira sessão para ver suas análises aqui</string>
+    <string name="dashboard_no_sessions">Nada colhido ainda</string>
+    <string name="dashboard_empty_desc">Conclua sua primeira sessão de foco e a história da sua horta começa aqui.</string>
     <string name="dashboard_btn_start">Iniciar seu primeiro foco</string>
     <string name="dashboard_btn_view_session">Ver sessão em andamento</string>
     <string name="cd_feature_requires_pro">%1$s, requer Pro</string>
-    <string name="cd_weekly_review">Resumo Semanal</string>
-    <string name="cd_monthly_review">Resumo Mensal</string>
+    <string name="cd_weekly_review">Revisão Semanal</string>
+    <string name="cd_monthly_review">Revisão Mensal</string>
     <string name="cd_calendar">Calendário</string>
     <string name="cd_pro">Pro</string>
 
@@ -856,8 +860,8 @@
     <string name="cd_logo">Logo do Pepinillo</string>
 
     <!-- Review Sheets -->
-    <string name="review_weekly_title">Resumo Semanal</string>
-    <string name="review_monthly_title">Resumo Mensal</string>
+    <string name="review_weekly_title">Revisão Semanal</string>
+    <string name="review_monthly_title">Revisão Mensal</string>
     <string name="review_focus_time">Tempo de Foco</string>
     <string name="review_sessions">Sessões</string>
     <string name="review_completion_rate">Taxa de Conclusão</string>

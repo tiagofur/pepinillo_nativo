@@ -9,7 +9,7 @@ class ChartAxisTest {
 
     @Test
     fun `axis top rounds up to whole-minute steps`() {
-        assertEquals(4, chartAxisMaxMinutes(0))
+        assertEquals("an empty chart shows an hour", 60, chartAxisMaxMinutes(0))
         assertEquals(4, chartAxisMaxMinutes(1))
         assertEquals(4, chartAxisMaxMinutes(4))
         assertEquals(28, chartAxisMaxMinutes(25))

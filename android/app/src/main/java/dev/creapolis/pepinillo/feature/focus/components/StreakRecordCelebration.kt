@@ -179,7 +179,7 @@ private fun StreakRecordBlock(
             color = onContainer,
         )
         Text(
-            text = stringResource(R.string.day_streak),
+            text = pluralStringResource(R.plurals.streak_days_label, streakDays),
             style = MaterialTheme.typography.labelLarge,
             color = onContainer.copy(alpha = 0.7f),
         )
