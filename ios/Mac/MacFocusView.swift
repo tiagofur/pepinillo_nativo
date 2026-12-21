@@ -184,6 +184,11 @@ struct MacFocusView: View {
                 .conditionalTransition(.move(edge: .top).combined(with: .opacity))
             }
 
+            if let prompt = store.taskPrompt {
+                LinkedTaskPromptCard(prompt: prompt) { store.send(.taskPrompt($0)) }
+                    .padding(.horizontal, 16)
+            }
+
             TimerCircleView(store: store, timerFontSize: timerFont)
                 .frame(width: ringSize, height: ringSize)
                 .modifier(MacFocusRingTouch(store: store, ringSize: ringSize))
@@ -197,6 +202,9 @@ struct MacFocusView: View {
             if !isZen {
                 HStack(spacing: 10) {
                     linkedTaskChip
+                    if store.isRunning, let title = store.linkedTaskTitle {
+                        CompleteLinkedTaskButton(title: title) { store.send(.completeLinkedTaskTapped) }
+                    }
                     soundscapeChip
                 }
                 .transition(.opacity)
@@ -232,6 +240,7 @@ struct MacFocusView: View {
         // on the banners execute (sibling gates don't cover siblings).
         .conditionalAnimation(MotionTokens.snappy, value: store.modeSuggestion)
         .conditionalAnimation(MotionTokens.snappy, value: store.streakRecordBanner)
+        .conditionalAnimation(MotionTokens.snappy, value: store.taskPrompt)
         // Padding BEFORE the height frame: `minHeight` must cover the
         // paddings, or the stage always measures viewport + 32px and the
         // ScrollView keeps a permanent scrollable delta (issue #851).
