@@ -1740,12 +1740,14 @@ struct AppFeature {
             case .tasks(.addTaskTapped),
                  .tasks(.taskCompleted),
                  .tasks(.setTaskCompleted),
+                 .tasks(.undoCompleteTask),
                  .tasks(.taskDeleted),
                  .tasks(.undoDeleteTask),
                  .tasks(.remindersImported),
                  .tasks(.detail(.presented(.delegate(.taskDeleted)))):
                 // Keep focus task list in sync after mutations
                 state.focus.availableTasks = state.tasks.tasks
+                state.focus.dropAnsweredTaskPrompts()
                 return pushTasksToWatch(state)
 
             case .focus(.delegate(.sessionPersisted)):
@@ -1764,6 +1766,10 @@ struct AppFeature {
                 // Same refresh path as sessionPersisted (deduped via cancelInFlight);
                 // no review gate — task edits are not session completions.
                 return sessionEventRefreshEffects(&state)
+
+            case .focus(.delegate(.taskCompletionChanged(let id, let isCompleted))):
+                // Same path as Plan: undo, reminders, sync and Watch follow (#1137).
+                return .send(.tasks(.setTaskCompleted(id, isCompleted)))
 
             case .tasks(.delegate(.showPaywall)):
                 state.paywall.reason = .general
