@@ -863,4 +863,115 @@ class FocusViewModelTest {
         assertEquals(TimerStatus.WaitingForNext, engine.state.value.status)
     }
 
+    // ── Issue #1137: "Did you finish the task?" when a work interval ends ──
+
+    private fun stubTask(id: String): () -> Boolean {
+        var completed = false
+        val base = dev.creapolis.pepinillo.feature.tasks.model.Task(
+            id = id,
+            title = "Call the bank",
+            createdAt = 0L,
+            completedAt = null,
+            energyLevel = dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel.Regular,
+            estimatedPomodoros = 0,
+            completedPomodoros = 0,
+            priority = dev.creapolis.pepinillo.feature.tasks.model.TaskPriority.None,
+        )
+        coEvery { taskRepository.getTaskById(id) } answers { base.copy(isCompleted = completed) }
+        coEvery { taskRepository.completeTaskFromWear(id) } answers { completed = true; Result.success(Unit) }
+        coEvery { taskRepository.toggleCompletion(id) } answers { completed = !completed; Result.success(Unit) }
+        coEvery { sessionRepository.recordSession(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns "session-1"
+        return { completed }
+    }
+
+    private fun finishWorkInterval(journal: Boolean) {
+        prefsFlow.value = UserPreferences(
+            pomodoroMinutes = 1, autoStartBreaks = false, showJournalAfterSession = journal,
+        )
+        engine.start()
+        testScope.runCurrent()
+        testScope.advanceTimeBy(62_000)
+        testScope.runCurrent()
+    }
+
+    @Test
+    fun `a finished interval asks about its linked task with the journal on or off`() = runTest {
+        stubTask("t1")
+        for (journal in listOf(true, false)) {
+            engine.linkTask("t1")
+            finishWorkInterval(journal)
+            assertEquals("Call the bank", viewModel.taskPrompt.value?.title)
+            assertFalse(viewModel.taskPrompt.value!!.isCompleted)
+            viewModel.dismissTaskPrompt()
+            assertEquals("keep going leaves the link", "t1", engine.state.value.linkedTaskId)
+            engine.stop()
+            testScope.runCurrent()
+        }
+    }
+
+    @Test
+    fun `an interval without a linked task asks nothing`() = runTest {
+        stubTask("t1")
+        finishWorkInterval(journal = true)
+        assertNull(viewModel.taskPrompt.value)
+    }
+
+    @Test
+    fun `an abandoned interval asks nothing`() = runTest {
+        stubTask("t1")
+        engine.linkTask("t1")
+        engine.start()
+        testScope.runCurrent()
+        testScope.advanceTimeBy(20_000)
+        engine.stop()
+        testScope.runCurrent()
+        assertNull(viewModel.taskPrompt.value)
+    }
+
+    @Test
+    fun `completing from the question completes and unlinks and undo restores both`() = runTest {
+        val isCompleted = stubTask("t1")
+        engine.linkTask("t1")
+        finishWorkInterval(journal = true)
+
+        viewModel.completePromptedTask()
+        testScope.runCurrent()
+        assertTrue(isCompleted())
+        assertNull(engine.state.value.linkedTaskId)
+        assertTrue(viewModel.taskPrompt.value!!.canUndo)
+
+        viewModel.undoTaskCompletion()
+        testScope.runCurrent()
+        assertFalse(isCompleted())
+        assertEquals("t1", engine.state.value.linkedTaskId)
+        assertNull(viewModel.taskPrompt.value)
+    }
+
+    @Test
+    fun `completing mid interval keeps the timer running unlinked`() = runTest {
+        val isCompleted = stubTask("t1")
+        engine.linkTask("t1")
+        engine.start()
+        testScope.runCurrent()
+
+        viewModel.completeLinkedTask()
+        testScope.runCurrent()
+        assertTrue(isCompleted())
+        assertEquals(TimerStatus.Running, engine.state.value.status)
+        assertNull(engine.state.value.linkedTaskId)
+        assertTrue(viewModel.taskPrompt.value!!.isCompleted)
+    }
+
+    @Test
+    fun `a failed completion keeps the question and the link`() = runTest {
+        stubTask("t1")
+        coEvery { taskRepository.completeTaskFromWear("t1") } returns Result.failure(IllegalStateException())
+        engine.linkTask("t1")
+        finishWorkInterval(journal = false)
+
+        viewModel.completePromptedTask()
+        testScope.runCurrent()
+        assertFalse(viewModel.taskPrompt.value!!.isCompleted)
+        assertEquals("t1", engine.state.value.linkedTaskId)
+    }
 }

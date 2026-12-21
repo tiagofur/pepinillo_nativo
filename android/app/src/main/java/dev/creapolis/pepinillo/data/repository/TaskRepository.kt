@@ -135,7 +135,7 @@ class TaskRepository @Inject constructor(
             .onSuccess { refreshWearData() }
 
     /**
-     * Complete-only path for widget/wear — idempotent (already-completed tasks succeed without toggling back).
+     * Complete-only path for widget/wear and Focus (#1137) — idempotent (already-completed tasks succeed without toggling back).
      */
     suspend fun completeTaskFromWear(taskId: String): Result<Unit> =
         runCatching {

@@ -48,6 +48,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -60,6 +61,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -104,6 +106,7 @@ import dev.creapolis.pepinillo.feature.focus.components.CircularTimerRing
 import dev.creapolis.pepinillo.feature.focus.components.FocusTimerStage
 import dev.creapolis.pepinillo.feature.focus.components.ModeChip
 import dev.creapolis.pepinillo.feature.focus.components.TimerMorph
+import dev.creapolis.pepinillo.feature.focus.components.LinkedTaskPromptCard
 import dev.creapolis.pepinillo.feature.focus.components.SessionJournalSheet
 import dev.creapolis.pepinillo.feature.focus.components.MilestoneCelebrationOverlay
 import dev.creapolis.pepinillo.feature.focus.components.StreakRecordBanner
@@ -140,6 +143,7 @@ fun FocusScreen(
     val activeTasks by viewModel.activeTasks.collectAsState()
     // New streak-record celebration value, or null when there is nothing to celebrate (#729).
     val streakRecordCelebration by viewModel.streakRecordCelebration.collectAsState()
+    val taskPrompt by viewModel.taskPrompt.collectAsState()
     val milestoneCelebration by viewModel.milestoneCelebration.collectAsState()
     // Issue #1066 (S3/S4): midpoint banner + phase-completion bloom, detected on
     // the 4Hz engine projection.
@@ -415,18 +419,33 @@ fun FocusScreen(
                 modifier = Modifier.padding(top = 0.dp),
             )
 
-            CompactFocusChip(
-                text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Link,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                onClick = { viewModel.onTaskLinkClick() },
+            Row(
                 modifier = Modifier.padding(top = 8.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompactFocusChip(
+                    text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Link,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    onClick = { viewModel.onTaskLinkClick() },
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // #1137: finish the task without leaving Focus or stopping the timer.
+                uiState.linkedTaskName?.takeIf { sessionActive }?.let { taskName ->
+                    IconButton(onClick = { viewModel.completeLinkedTask() }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = stringResource(R.string.cd_complete_named_task, taskName),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))
 
@@ -617,6 +636,17 @@ fun FocusScreen(
                 )
             }
 
+            // No journal to carry the question: a card on the screen (#1137).
+            taskPrompt?.takeUnless { uiState.showJournalSheet }?.let { prompt ->
+                Spacer(modifier = Modifier.height(12.dp))
+                LinkedTaskPromptCard(
+                    prompt = prompt,
+                    onComplete = { viewModel.completePromptedTask() },
+                    onKeepGoing = { viewModel.dismissTaskPrompt() },
+                    onUndo = { viewModel.undoTaskCompletion() },
+                )
+            }
+
             // Journal-disabled path: quiet record banner below the controls (#729).
             streakRecordCelebration?.let { record ->
                 Spacer(modifier = Modifier.height(12.dp))
@@ -699,6 +729,14 @@ fun FocusScreen(
         }
     }
 
+    // The confirmation leaves on its own; an unanswered question stays.
+    LaunchedEffect(taskPrompt, uiState.showJournalSheet) {
+        if (taskPrompt?.isCompleted == true && !uiState.showJournalSheet) {
+            delay(8000)
+            viewModel.dismissTaskPrompt()
+        }
+    }
+
     if (uiState.showJournalSheet) {
         SessionJournalSheet(
             onSave = { note, rating -> viewModel.saveJournalEntry(note, rating) },
@@ -706,6 +744,16 @@ fun FocusScreen(
             onDismiss = { viewModel.skipJournal() },
             streakRecord = streakRecordCelebration,
             onRecordShown = { viewModel.onStreakRecordShown() },
+            taskQuestion = taskPrompt?.let { prompt ->
+                {
+                    LinkedTaskPromptCard(
+                        prompt = prompt,
+                        onComplete = { viewModel.completePromptedTask() },
+                        onKeepGoing = { viewModel.dismissTaskPrompt() },
+                        onUndo = { viewModel.undoTaskCompletion() },
+                    )
+                }
+            },
         )
     }
 
