@@ -93,6 +93,9 @@ struct FocusFeature {
         // sessionCompleted uses the engine session UUID, but work intervals are saved
         // under fresh IDs — journal must link to the persisted record, not the engine.
         var lastPersistedPomodoroSessionID: UUID?
+        /// Session the journal was last opened for (#1135): a Pomodoro
+        /// interval opens it when it ends, so the cycle's end must not repeat it.
+        var lastJournaledSessionID: UUID?
         var lastPersistedPomodoroDuration: TimeInterval?
 
         // Persist failure surfaced to the user (issue #75: avoid silent data loss)
@@ -981,6 +984,16 @@ struct FocusFeature {
                         do {
                             try await persistence.saveSession(intervalResult)
                             await send(.delegate(.sessionPersisted))
+                            // #1135: the first interval used to end silently —
+                            // the journal only followed a full 4-interval cycle.
+                            let prefs = (try? await persistence.fetchPreferences()) ?? UserPreferencesDTO()
+                            if prefs.showJournalAfterSession {
+                                await send(.showJournalSheet(
+                                    sessionID: sessionID,
+                                    modeName: FocusMode.pomodoro.rawValue,
+                                    actualDuration: workDuration
+                                ))
+                            }
                         } catch {
                             await send(.delegate(.sessionSaveFailed(intervalResult, error.localizedDescription)))
                         }
@@ -1404,6 +1417,8 @@ struct FocusFeature {
             // MARK: Journal
 
             case .showJournalSheet(let sessionID, let modeName, let actualDuration):
+                guard state.lastJournaledSessionID != sessionID else { return .none }
+                state.lastJournaledSessionID = sessionID
                 let minutes = Int(actualDuration) / 60
                 let seconds = Int(actualDuration) % 60
                 var journal = SessionJournalFeature.State(
