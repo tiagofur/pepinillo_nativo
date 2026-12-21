@@ -29,6 +29,7 @@ import dev.creapolis.pepinillo.domain.timer.FailedSession
 import dev.creapolis.pepinillo.domain.timer.TimerStatus
 import dev.creapolis.pepinillo.domain.timer.WorkSessionEnd
 import dev.creapolis.pepinillo.domain.timer.displayTime
+import dev.creapolis.pepinillo.domain.timer.durationRange
 import dev.creapolis.pepinillo.domain.timer.phaseLabelRes
 import dev.creapolis.pepinillo.util.InAppReviewManager
 import dev.creapolis.pepinillo.domain.timer.progress
@@ -100,6 +101,21 @@ data class RingState(
     val isRunning: Boolean = false,
     val isPaused: Boolean = false,
 )
+
+/** Which −/+ duration buttons are within the mode's limits (#1158). */
+data class DurationSteps(val canDecrease: Boolean, val canIncrease: Boolean)
+
+internal const val DURATION_STEP_MINUTES = 5
+
+/** Null for modes with no set duration, which show no buttons. */
+internal fun durationSteps(mode: FocusMode, totalMillis: Long): DurationSteps? {
+    val range = durationRange(mode) ?: return null
+    val minutes = (totalMillis / 60_000L).toInt()
+    return DurationSteps(
+        canDecrease = minutes - DURATION_STEP_MINUTES in range,
+        canIncrease = minutes + DURATION_STEP_MINUTES in range,
+    )
+}
 
 /**
  * Screen-reader projection of the hero timer (super-review F1). Updated at a TalkBack-friendly
@@ -561,6 +577,25 @@ class FocusViewModel @Inject constructor(
             mode = entryEngineSnapshot.mode,
             minutes = a11yMinutes(entryEngineSnapshot.mode, entryEngineSnapshot.elapsedMillis, entryEngineSnapshot.totalMillis),
         ))
+
+    /** Unsampled, so a limit disables its button on the tap that reaches it. */
+    val durationSteps: StateFlow<DurationSteps?> = focusEngine.state
+        .map { durationSteps(it.mode, it.totalMillis) }
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            durationSteps(entryEngineSnapshot.mode, entryEngineSnapshot.totalMillis),
+        )
+
+    fun decreaseDuration() = adjustDuration(-DURATION_STEP_MINUTES)
+
+    fun increaseDuration() = adjustDuration(DURATION_STEP_MINUTES)
+
+    private fun adjustDuration(deltaMinutes: Int) {
+        focusEngine.adjustDuration(deltaMinutes)
+        WearDataLayerHelper.pushTimer(context, focusEngine.state.value, _linkedTaskName.value)
+    }
 
     fun selectMode(mode: FocusMode) {
         if (!featureGate.canUseMode(mode)) {

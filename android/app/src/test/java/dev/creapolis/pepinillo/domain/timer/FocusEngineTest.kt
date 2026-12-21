@@ -2049,4 +2049,79 @@ class FocusEngineTest {
     fun `stopping pomodoro early is still an abandon`() = runTest {
         assertFalse(testScope.wasCompletedOnStop(FocusMode.Pomodoro, FocusPhase.Work, 5 * 60_000L))
     }
+
+    // ── adjustDuration (#1158) ──
+
+    private fun minutes() = engine.state.value.totalMillis / 60_000L
+
+    @Test
+    fun `adjustDuration changes the next Pomodoro and it starts with that length`() = runTest {
+        engine.adjustDuration(5)
+        engine.adjustDuration(5)
+        assertEquals(35L, minutes())
+
+        engine.start()
+        assertEquals(TimerStatus.Running, engine.state.value.status)
+        assertEquals(35L, minutes())
+        engine.stop()
+        assertEquals("kept for the next session, as on iOS", 35L, minutes())
+    }
+
+    @Test
+    fun `adjustDuration keeps Pomodoro and Blocks apart when switching mode`() = runTest {
+        engine.adjustDuration(-5)
+        engine.selectMode(FocusMode.Blocks)
+        engine.adjustDuration(5)
+        assertEquals(65L, minutes())
+        engine.selectMode(FocusMode.Pomodoro)
+        assertEquals(20L, minutes())
+        engine.selectMode(FocusMode.Blocks)
+        assertEquals(65L, minutes())
+    }
+
+    @Test
+    fun `adjustDuration stops at the limits of each mode`() = runTest {
+        repeat(40) { engine.adjustDuration(5) }
+        assertEquals(120L, minutes())
+        repeat(40) { engine.adjustDuration(-5) }
+        assertEquals(5L, minutes())
+        engine.selectMode(FocusMode.Blocks)
+        repeat(100) { engine.adjustDuration(5) }
+        assertEquals(480L, minutes())
+    }
+
+    @Test
+    fun `adjustDuration does nothing in Flow or once a session is under way`() = runTest {
+        engine.selectMode(FocusMode.Flow)
+        val flowTotal = engine.state.value.totalMillis
+        engine.adjustDuration(5)
+        assertEquals(flowTotal, engine.state.value.totalMillis)
+
+        engine.selectMode(FocusMode.Pomodoro)
+        engine.start()
+        engine.adjustDuration(5)
+        assertEquals(25L, minutes())
+        engine.pause()
+        engine.adjustDuration(5)
+        assertEquals(25L, minutes())
+        engine.stop()
+    }
+
+    @Test
+    fun `changing the duration in Settings replaces the adjustment for good`() = runTest {
+        engine.adjustDuration(15)
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 30)
+        assertEquals(30L, minutes())
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 25)
+        assertEquals(25L, minutes())
+    }
+
+    @Test
+    fun `another setting leaves an adjusted running session alone`() = runTest {
+        engine.adjustDuration(15)
+        engine.start()
+        prefsFlow.value = prefsFlow.value.copy(vibrationEnabled = !prefsFlow.value.vibrationEnabled)
+        assertEquals(40L, minutes())
+        engine.stop()
+    }
 }
