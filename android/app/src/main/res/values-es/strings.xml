@@ -22,6 +22,8 @@
     <string name="msg_session_save_failed">No se pudo guardar tu sesión. ¿Reintentar?</string>
     <string name="msg_session_saved">Sesión guardada</string>
     <string name="btn_retry">Reintentar</string>
+    <string name="btn_start">Iniciar</string>
+    <string name="cd_start_mode">Iniciar %1$s</string>
     <string name="btn_start_focus">Iniciar Enfoque</string>
     <string name="cd_decrease_duration">Reducir duración en 5 minutos</string>
     <string name="cd_increase_duration">Aumentar duración en 5 minutos</string>

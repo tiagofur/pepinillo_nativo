@@ -13,6 +13,8 @@
     <string name="msg_session_save_failed">Não foi possível guardar a sua sessão. Tentar novamente?</string>
     <string name="msg_session_saved">Sessão guardada</string>
     <string name="btn_retry">Tentar novamente</string>
+    <string name="btn_start">Iniciar</string>
+    <string name="cd_start_mode">Iniciar %1$s</string>
     <string name="btn_start_focus">Iniciar Foco</string>
     <string name="cd_decrease_duration">Diminuir duração em 5 minutos</string>
     <string name="cd_increase_duration">Aumentar duração em 5 minutos</string>

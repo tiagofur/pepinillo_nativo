@@ -582,8 +582,14 @@ fun FocusScreen(
                                         contentDescription = null,
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
+                                    // The tab above shows the mode; TalkBack still names it.
+                                    val startLabel = stringResource(
+                                        R.string.cd_start_mode,
+                                        stringResource(uiState.selectedMode.labelRes),
+                                    )
                                     Text(
-                                        text = stringResource(R.string.btn_start_focus),
+                                        text = stringResource(R.string.btn_start),
+                                        modifier = Modifier.semantics { contentDescription = startLabel },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,

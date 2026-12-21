@@ -599,7 +599,7 @@ struct FocusView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
-                        Text(String(localized: "Start \(store.selectedMode.displayName)"))
+                        Text(String(localized: "Start"))
                             .fontWeight(.semibold)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -610,6 +610,7 @@ struct FocusView: View {
                     .primaryFocusActionGlass(tint: modeColor, namespace: glassNS)
                 }
                 .buttonStyle(.pressable)
+                .accessibilityLabel(String(localized: "Start \(store.selectedMode.displayName)"))
                 .accessibilityHint(String(localized: "Double tap to start a focus session"))
 
                 // + duration (configurable modes: TimeBlock, Pomodoro #848)
