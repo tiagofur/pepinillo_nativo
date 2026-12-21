@@ -160,6 +160,7 @@ struct AnalyticsFeature {
     }
 
     @Dependency(\.persistenceClient) var persistence
+    @Dependency(\.intentDonationClient) var intentDonation
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -170,7 +171,7 @@ struct AnalyticsFeature {
                 state.isLoading = true
                 return .merge(
                     loadData(for: state.period, isPro: state.isProUser),
-                    .run { _ in _ = try? await CheckStatsIntent().donate() }
+                    .run { [intentDonation] _ in await intentDonation.donateCheckStats() }
                 )
 
             case .refresh:

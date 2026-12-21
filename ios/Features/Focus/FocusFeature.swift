@@ -205,6 +205,7 @@ struct FocusFeature {
     @Dependency(\.notificationClient) var notificationClient
     @Dependency(\.healthClient) var healthClient
     @Dependency(\.calendarClient) var calendarClient
+    @Dependency(\.intentDonationClient) var intentDonation
     @Dependency(\.uuid) var uuid
 
     // Cancellation ID for the engine observation task
@@ -1092,13 +1093,10 @@ struct FocusFeature {
                         .run { [notificationClient] _ in
                             await notificationClient.scheduleSessionComplete(modeName, taskTitle)
                         },
-                        // Donate intent for Siri Suggestions
-                        .run { _ in
-                            let intent = StartFocusIntent()
-                            if let mode = FocusModeEntity.allModes.first(where: { $0.id == modeName }) {
-                                intent.mode = mode
-                            }
-                            _ = try? await intent.donate()
+                        // Donate intent for Siri Suggestions (through the client so
+                        // tests never reach the real intents service — #1122).
+                        .run { [intentDonation] _ in
+                            await intentDonation.donateStartFocus(modeName)
                         }
                     ])
                 }

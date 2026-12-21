@@ -691,6 +691,7 @@ struct FocusFeatureReducerTests {
 
     @Test func completedFlowtimeSessionSchedulesCompleteNotification() async {
         let scheduledComplete = LockIsolated<(String, String?)?>(nil)
+        let donatedMode = LockIsolated<String?>(nil)
 
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
@@ -699,6 +700,11 @@ struct FocusFeatureReducerTests {
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.notificationClient.scheduleSessionComplete = { mode, taskTitle in
                 scheduledComplete.setValue((mode, taskTitle))
+            }
+            // #1122: the Siri donation must go through the client. A raw
+            // StartFocusIntent().donate() hit the real intents service and hung CI.
+            $0.intentDonationClient.donateStartFocus = { mode in
+                donatedMode.setValue(mode)
             }
             $0.healthClient.isAuthorized = { false }
             $0.liveActivityClient.end = { _ in }
@@ -714,6 +720,8 @@ struct FocusFeatureReducerTests {
 
         #expect(scheduledComplete.value?.0 == "flowtime")
         #expect(scheduledComplete.value?.1 == nil)
+        await store.finish()
+        #expect(donatedMode.value == "flowtime")
     }
 
     @Test func completedFlowtimeSessionPersistsTotalFocusAcrossPhases() async {
