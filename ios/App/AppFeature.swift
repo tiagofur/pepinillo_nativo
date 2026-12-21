@@ -215,6 +215,8 @@ struct AppFeature {
         case onboardingDailyReminderAccepted
         /// Notification permission granted for the onboarding reminder.
         case onboardingDailyReminderAuthorized
+        /// Re-plan the daily reminder window from the current state (#1119).
+        case dailyReminderPlanRequested
         case appLaunched
         case appBecameActive
         case appWentToBackground
@@ -309,6 +311,7 @@ struct AppFeature {
     @Dependency(\.liveActivityClient) var liveActivityClient
 
     private enum CancelID {
+        case dailyReminderPlan
         case transactionListener
         case watchCommandListener
         case notificationActionListener
@@ -441,6 +444,10 @@ struct AppFeature {
                 // stay in one place (the toggle interceptor below schedules it).
                 guard !state.settings.dailyReminderEnabled else { return .none }
                 return .send(.settings(.dailyReminderToggled))
+
+            case .dailyReminderPlanRequested:
+                // Planned by the daily reminder reducer at the end of `body`.
+                return .none
 
             case .appLaunched:
                 // Launch contract:
@@ -1456,21 +1463,12 @@ struct AppFeature {
                             // Analytics refresh and Watch stats are sent from
                             // .focus(.delegate(.sessionPersisted)) so they read committed data.
                             let isPro = state.subscriptionState.isPro
-                            let dailyReminderEnabled = state.settings.dailyReminderEnabled
-                            let reminderHour = state.settings.dailyReminderHour
-                            let reminderMinute = state.settings.dailyReminderMinute
                             let streakBookkeeping = Self.streakBookkeepingEffect(
                                 isPro: isPro,
                                 persistence: persistence
                             )
-                            let dailyReminderReschedule = Self.dailyReminderRescheduleEffect(
-                                enabled: dailyReminderEnabled,
-                                hour: reminderHour,
-                                minute: reminderMinute,
-                                isPro: isPro,
-                                persistence: persistence,
-                                notificationClient: notificationClient
-                            )
+                            // A completed session skips today's reminder (#223, #1119).
+                            let dailyReminderReschedule = dailyReminderPlanEffect(state, focusedToday: true)
                             // Weekly recap cascade (#735): refresh Sunday's copy.
                             let weeklyRecapRefresh = Self.rescheduleWeeklyRecapIfEnabled(
                                 enabled: UserDefaults.standard.bool(forKey: "streak.weeklyRecap.enabled"),
@@ -1669,10 +1667,7 @@ struct AppFeature {
 
             case .settings(.dailyReminderToggled), .settings(.dailyReminderTimeChanged):
                 let enabled = state.settings.dailyReminderEnabled
-                let hour    = state.settings.dailyReminderHour
-                let minute  = state.settings.dailyReminderMinute
-                let isPro = state.subscriptionState.isPro
-                return .run { [notificationClient, persistence, isPro] send in
+                return .run { [notificationClient] send in
                     if enabled {
                         let status = await notificationClient.authorizationStatus()
                         switch status {
@@ -1695,14 +1690,9 @@ struct AppFeature {
                             await send(.settings(.notificationAuthorizationDenied))
                             return
                         }
-                        // Personalize with the current streak (#732) — same computation
-                        // the Dashboard/Profile use, protected streak included.
-                        let allStats = (try? await persistence.fetchDailyStatsRange(Date.distantPast, Date.now)) ?? []
-                        let streak = StreakProtectionService.computeProtectedStreak(
-                            history: allStats,
-                            isPro: isPro
-                        ).days
-                        await notificationClient.scheduleDailyReminder(hour, minute, streak)
+                        // Plan from the reducer's current state (#1119): tasks, focus
+                        // and streak decide each day's copy.
+                        await send(.dailyReminderPlanRequested)
                     } else {
                         await notificationClient.cancelDailyReminder()
                     }
@@ -1792,6 +1782,66 @@ struct AppFeature {
         .ifLet(\.$rcLink, action: \.rcLink) {
             RcLinkFeature()
         }
+        // Daily reminder (#1119): its copy depends on today's tasks, so any
+        // change to them — and every foreground — re-plans the window.
+        Reduce { state, action in
+            switch action {
+            case .dailyReminderPlanRequested,
+                 .appBecameActive,
+                 .tasks(.tasksLoaded),
+                 .tasks(.addTaskTapped),
+                 .tasks(.setTaskCompleted),
+                 .tasks(.undoCompleteTask),
+                 .tasks(.taskDeleted),
+                 .tasks(.undoDeleteTask),
+                 .tasks(.taskScheduledForToday),
+                 .tasks(.taskPlannedDateChanged),
+                 .tasks(.undoParsedDateTask):
+                return dailyReminderPlanEffect(state)
+            default:
+                return .none
+            }
+        }
+    }
+
+    // MARK: - Daily reminder
+
+    /// Re-plans the rolling daily reminder window (#1119) from the tasks in
+    /// state, today's focus and the protected streak. `focusedToday` forces
+    /// "active today" when a session just completed and may not be counted yet.
+    private func dailyReminderPlanEffect(_ state: State, focusedToday: Bool = false) -> Effect<Action> {
+        guard state.settings.dailyReminderEnabled, state.tasks.hasLoadedData else { return .none }
+        let hour = state.settings.dailyReminderHour
+        let minute = state.settings.dailyReminderMinute
+        let isPro = state.subscriptionState.isPro
+        let tasks = state.tasks.tasks.map { task in
+            DailyReminderTask(
+                plannedDate: task.plannedDate,
+                dueDate: task.dueDate,
+                scheduledForToday: task.scheduledForToday,
+                isCompleted: task.isCompleted,
+                completedAt: task.completedAt
+            )
+        }
+        return .run { [persistence, notificationClient] _ in
+            let now = Date.now
+            let sessionsToday = (try? await persistence.fetchDailyStats(now))?.sessionsCompleted ?? 0
+            let allStats = (try? await persistence.fetchDailyStatsRange(Date.distantPast, now)) ?? []
+            let streak = StreakProtectionService.computeProtectedStreak(
+                history: allStats,
+                isPro: isPro
+            ).days
+            let occurrences = DailyReminderPlanner.occurrences(
+                now: now,
+                hour: hour,
+                minute: minute,
+                tasks: tasks,
+                focusedToday: focusedToday || sessionsToday > 0,
+                streakDays: streak
+            )
+            await notificationClient.scheduleDailyReminders(occurrences)
+        }
+        .cancellable(id: CancelID.dailyReminderPlan, cancelInFlight: true)
     }
 
     // MARK: - Watch stats
@@ -1935,26 +1985,6 @@ struct AppFeature {
         } else if isRecord {
             UserDefaults.standard.set(days, forKey: "streak.record.celebratedBest")
             await send(.focus(.streakRecordAchieved(newBest: days, previousBest: previousBest)))
-        }
-    }
-
-    /// Re-arms tomorrow's daily reminder with the fresh streak count (#732).
-    private static func dailyReminderRescheduleEffect(
-        enabled: Bool,
-        hour: Int,
-        minute: Int,
-        isPro: Bool,
-        persistence: PersistenceClient,
-        notificationClient: NotificationClient
-    ) -> Effect<Action> {
-        .run { _ in
-            guard enabled else { return }
-            let allStats = (try? await persistence.fetchDailyStatsRange(Date.distantPast, Date.now)) ?? []
-            let streak = StreakProtectionService.computeProtectedStreak(
-                history: allStats,
-                isPro: isPro
-            ).days
-            await notificationClient.rescheduleDailyReminderAfterFocus(hour, minute, streak)
         }
     }
 

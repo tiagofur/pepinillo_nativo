@@ -88,6 +88,22 @@
         }
       }
     },
+    "Add what you want to get done today and start your first focus session." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade lo que quieres hacer hoy y empieza tu primera sesión de enfoque."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione o que quer fazer hoje e comece sua primeira sessão de foco."
+          }
+        }
+      }
+    },
     "Choose Date…" : {
       "comment" : "Planning menu — open the native date picker (issue #991)",
       "localizations" : {
@@ -145,6 +161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do seu calendário de hoje"
+          }
+        }
+      }
+    },
+    "Plan your day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifica tu día"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planeje seu dia"
           }
         }
       }
@@ -367,6 +399,80 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\"%@\" planejada para %@"
+          }
+        }
+      }
+    },
+    "You have %lld tasks for today. Pick one and start focusing." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have %lld task for today. Pick it and start focusing."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have %lld tasks for today. Pick one and start focusing."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tienes %lld tarea para hoy. Elígela y empieza a enfocarte."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tienes %lld tareas para hoy. Elige una y empieza a enfocarte."
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Você tem %lld tarefa para hoje. Escolha-a e comece a focar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Você tem %lld tarefas para hoje. Escolha uma e comece a focar."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your plan for today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan para hoy"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu plano para hoje"
           }
         }
       }

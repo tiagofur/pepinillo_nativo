@@ -1333,8 +1333,9 @@ struct AppFeatureIntegrationTests {
 
     @Test("Accepting the onboarding reminder with permission enables and schedules it (#1119)")
     func onboardingReminderAcceptedEnablesAndSchedules() async {
-        let scheduled = LockIsolated<(Int, Int)?>(nil)
-        let initialState = AppFeature.State()
+        let scheduled = LockIsolated<[DailyReminderOccurrence]>([])
+        var initialState = AppFeature.State()
+        initialState.tasks.hasLoadedData = true
 
         let store = TestStore(initialState: initialState) {
             AppFeature()
@@ -1347,10 +1348,11 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.fetchDailyStats = { _ in nil }
             $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.notificationClient.authorizationStatus = { .authorized }
-            $0.notificationClient.scheduleDailyReminder = { hour, minute, _ in
-                scheduled.setValue((hour, minute))
+            $0.notificationClient.scheduleDailyReminders = { occurrences in
+                scheduled.setValue(occurrences)
             }
         }
         store.exhaustivity = .off
@@ -1362,8 +1364,12 @@ struct AppFeatureIntegrationTests {
         }
         await store.finish()
 
-        #expect(scheduled.value?.0 == initialState.settings.dailyReminderHour)
-        #expect(scheduled.value?.1 == initialState.settings.dailyReminderMinute)
+        #expect(scheduled.value.count >= DailyReminderPlanner.horizonDays - 1)
+        let fireTime = scheduled.value.first.map {
+            Calendar.current.dateComponents([.hour, .minute], from: $0.fireDate)
+        }
+        #expect(fireTime?.hour == initialState.settings.dailyReminderHour)
+        #expect(fireTime?.minute == initialState.settings.dailyReminderMinute)
     }
 
     @Test("Declining permission for the onboarding reminder leaves it off, without an alert (#1119)")
@@ -1372,7 +1378,7 @@ struct AppFeatureIntegrationTests {
             AppFeature()
         } withDependencies: {
             $0.notificationClient.authorizationStatus = { .denied }
-            $0.notificationClient.scheduleDailyReminder = { _, _, _ in
+            $0.notificationClient.scheduleDailyReminders = { _ in
                 Issue.record("Reminder must not be scheduled without permission")
             }
         }
@@ -1382,6 +1388,40 @@ struct AppFeatureIntegrationTests {
 
         #expect(store.state.settings.dailyReminderEnabled == false)
         #expect(store.state.settings.showNotificationDeniedAlert == false)
+    }
+
+    @Test("Completing a task re-plans the daily reminder without today's (#1119)")
+    func completingTaskReplansReminderSkippingToday() async {
+        let scheduled = LockIsolated<[DailyReminderOccurrence]?>(nil)
+        let taskID = UUID()
+        var initialState = AppFeature.State()
+        initialState.settings.dailyReminderEnabled = true
+        initialState.settings.dailyReminderHour = 23
+        initialState.settings.dailyReminderMinute = 59
+        initialState.tasks.hasLoadedData = true
+        initialState.tasks.tasks = [
+            TaskListFeature.TaskItemState.from(TaskItemDTO(id: taskID, title: "Write the report"))
+        ]
+
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.date = .constant(Date())
+            $0.persistenceClient.fetchTask = { _ in nil }
+            $0.persistenceClient.fetchDailyStats = { _ in nil }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+            $0.notificationClient.scheduleDailyReminders = { occurrences in
+                scheduled.setValue(occurrences)
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.tasks(.setTaskCompleted(taskID, true)))
+        await store.finish()
+
+        let occurrences = scheduled.value ?? []
+        #expect(!occurrences.isEmpty)
+        #expect(occurrences.allSatisfy { !Calendar.current.isDateInToday($0.fireDate) })
     }
 
     @Test("startBreak notification advances pending break phase (#175)")
