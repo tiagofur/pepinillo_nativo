@@ -40,9 +40,9 @@ class FocusEngine @Inject constructor(
 
     private val phaseCompleteMutex = Mutex()
 
-    /** Emits the session ID whenever a work session completes (not breaks). */
-    private val _workSessionCompleted = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val workSessionCompleted: SharedFlow<String> = _workSessionCompleted.asSharedFlow()
+    /** Emits whenever a work session is recorded (not breaks), stopped early or not. */
+    private val _workSessionCompleted = MutableSharedFlow<WorkSessionEnd>(extraBufferCapacity = 1)
+    val workSessionCompleted: SharedFlow<WorkSessionEnd> = _workSessionCompleted.asSharedFlow()
 
     /** Emits a snapshot of a work session that failed to persist, so the UI can offer retry. */
     private val _sessionSaveFailed = MutableSharedFlow<FailedSession>(extraBufferCapacity = 1)
@@ -641,7 +641,7 @@ class FocusEngine @Inject constructor(
 
         // Emit event for work session completion (for journal UI)
         if (s.phase == FocusPhase.Work) {
-            _workSessionCompleted.tryEmit(sessionId)
+            _workSessionCompleted.tryEmit(WorkSessionEnd(sessionId, s.linkedTaskId, wasCompleted))
         }
 
         // Increment pomodoro count on linked task only after a successful save (consistency).
@@ -719,6 +719,13 @@ class FocusEngine @Inject constructor(
 data class PauseMetrics(
     val pauseCount: Int = 0,
     val totalPauseMillis: Long = 0L,
+)
+
+/** A recorded work session: the task it was linked to and whether it counted as completed. */
+data class WorkSessionEnd(
+    val sessionId: String,
+    val linkedTaskId: String?,
+    val wasCompleted: Boolean,
 )
 
 /** Snapshot of a session whose persistence failed, retained so the UI can offer retry. */

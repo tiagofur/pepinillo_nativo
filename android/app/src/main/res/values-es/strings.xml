@@ -127,6 +127,12 @@
     <string name="journal_placeholder">\u00bfQu\u00e9 sali\u00f3 bien? \u00bfQu\u00e9 fue desafiante?</string>
     <string name="journal_save">Guardar</string>
     <string name="journal_skip">Omitir</string>
+    <!-- Linked task question (#1137) -->
+    <string name="task_prompt_question">¿Terminaste «%1$s»?</string>
+    <string name="task_prompt_complete">Completar</string>
+    <string name="task_prompt_keep_going">Sigo con ella</string>
+    <string name="task_prompt_completed">«%1$s» completada</string>
+    <string name="cd_complete_named_task">Completar %1$s</string>
 
     <!-- Task Analytics -->
     <string name="task_analytics_title">An\u00e1lisis de Enfoque</string>
