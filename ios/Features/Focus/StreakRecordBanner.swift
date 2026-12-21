@@ -25,7 +25,7 @@ struct StreakRecordBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "streakrecord.banner.title", defaultValue: "New record"))
                     .font(.subheadline.weight(.semibold))
-                Text(String(localized: "%lld day streak"))
+                Text(StreakRecordCelebration.streakText(days: days))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
