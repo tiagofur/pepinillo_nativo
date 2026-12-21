@@ -23,7 +23,7 @@ import org.junit.Test
 /**
  * RED→GREEN tests for the Gemini-facing AppFunction creation logic (issue #912).
  *
- * Uses the real [FeatureGate] (same rule as in-app quick-add, FREE_TASK_LIMIT=3)
+ * Uses the real [FeatureGate] (same rule as in-app quick-add, FREE_TASK_LIMIT=10)
  * over a mocked [SubscriptionManager], and a mocked [TaskRepository].
  */
 class CreateTaskFunctionTest {

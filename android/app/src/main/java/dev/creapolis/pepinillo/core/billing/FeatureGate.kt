@@ -42,6 +42,6 @@ class FeatureGate @Inject constructor(
     fun canUseSoundscape(soundscape: Soundscape): Boolean = isPro || !soundscape.requiresPro
 
     companion object {
-        const val FREE_TASK_LIMIT = 3
+        const val FREE_TASK_LIMIT = 10
     }
 }

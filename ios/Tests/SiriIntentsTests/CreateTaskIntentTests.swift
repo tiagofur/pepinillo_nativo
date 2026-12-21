@@ -113,11 +113,13 @@ struct CreateTaskIntentTests {
         #expect(CreateTaskService.activeTaskCount(in: container) == 1)
     }
 
-    @Test("isTaskCreationAllowed blocks free users at the 3-task limit")
+    @Test("isTaskCreationAllowed blocks free users at the free active-task limit")
     func creationAllowedBlocksFreeAtLimit() {
-        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: false, activeCount: 3) == false)
-        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: false, activeCount: 2) == true)
-        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: true, activeCount: 3) == true)
+        let limit = CreateTaskService.freeActiveTaskLimit
+        #expect(limit == TaskListFeature.freeActiveTaskLimit)
+        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: false, activeCount: limit) == false)
+        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: false, activeCount: limit - 1) == true)
+        #expect(CreateTaskService.isTaskCreationAllowed(isProUser: true, activeCount: limit) == true)
         #expect(CreateTaskService.isTaskCreationAllowed(isProUser: true, activeCount: 99) == true)
     }
 }

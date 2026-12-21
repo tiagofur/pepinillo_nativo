@@ -12315,25 +12315,25 @@
         }
       }
     },
-    "Free allows up to 3 active tasks. Upgrade in Pepinillo to add more." : {
+    "Free allows up to 10 active tasks. Upgrade in Pepinillo to add more." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Free allows up to 3 active tasks. Upgrade in Pepinillo to add more."
+            "value" : "Free allows up to 10 active tasks. Upgrade in Pepinillo to add more."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El plan gratis permite hasta 3 tareas activas. Mejora en Pepinillo para añadir más."
+            "value" : "El plan gratis permite hasta 10 tareas activas. Mejora en Pepinillo para añadir más."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O plano grátis permite até 3 tarefas ativas. Faça upgrade no Pepinillo para adicionar mais."
+            "value" : "O plano grátis permite até 10 tarefas ativas. Faça upgrade no Pepinillo para adicionar mais."
           }
         }
       }
@@ -25757,6 +25757,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vincular tarefa"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        }
+      }
+    },
+    "Finish without a daily reminder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar sin recordatorio diario"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir sem lembrete diário"
+          }
+        }
+      }
+    },
+    "Remind me daily at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuérdame cada día a las %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lembre-me todos os dias às %@"
+          }
+        }
+      }
+    },
+    "Make it a daily habit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazlo un hábito diario"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforme em um hábito diário"
+          }
+        }
+      }
+    },
+    "Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibe cada día un aviso amable para planificar tus tareas y empezar una sesión de foco. Puedes cambiar la hora o desactivarlo en Ajustes."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receba todos os dias um lembrete gentil para planejar suas tarefas e começar uma sessão de foco. Você pode mudar o horário ou desativá-lo em Ajustes."
           }
         }
       }

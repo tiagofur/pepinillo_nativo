@@ -29,8 +29,8 @@ import javax.inject.Inject
 @HiltAndroidApp
 class PepinilloApplication : Application(), Configuration.Provider {
 
-    private companion object {
-        /** Upper bound on how long the launch splash waits for persisted theme prefs. */
+    internal companion object {
+        /** Upper bound on how long the launch splash waits for persisted launch prefs. */
         const val THEME_SEED_TIMEOUT_MS = 1500L
 
         private const val TAG = "PepinilloApplication"

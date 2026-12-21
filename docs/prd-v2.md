@@ -74,7 +74,7 @@ Android y Wear OS (`AGENTS.md` §3).
   anti-duplicación (`recurrence_window_in_progress`).
 - **Import**: Apple Reminders (iOS) y EventKit Calendar (iOS); calendario
   propio multiplataforma para planear sesiones alrededor del schedule.
-- Límite Free: **3 tareas activas**.
+- Límite Free: **10 tareas activas** (antes 3; subido por retención, #1118).
 - Las tareas se vinculan opcionalmente a sesiones (`taskId`, `taskSyncId`);
   el linking nunca es requisito para iniciar foco.
 
@@ -88,7 +88,7 @@ entregado: las features "Próximamente" solo aparecen dentro del paywall.
 
 | Capa | Oferta | Tipo | Precio global | Precio LATAM | Entitlement / producto |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **Free** | Gratis | — | — | Pomodoro + Stopwatch, 3 tareas, 7 días de analítica, widgets base |
+| 1 | **Free** | Gratis | — | — | Pomodoro + Stopwatch, 10 tareas activas, 7 días de analítica, widgets base |
 | 2 | **Pepinillo+** | Compra única | **$19.99** | **$9.99** | `pepinillo_plus` / `com.pepinillo.app.pro.lifetime`: Flowtime + Time Block, subtareas, recurrencia, premium local, soundscapes pro, analítica completa, widgets premium, companion de reloj, iCloud sync (Apple), **IA on-device** (Foundation Models + fallback plantilla), export |
 | 3 | **Everywhere/AI+** | Suscripción | **$4.99/mes · $34.99/año** | **$2.49/mes · $17.99/año** | `everywhere_plus` / `pro.monthly`·`pro.annual`: todo lo de Pepinillo+ **+ backend sync multi-dispositivo** (LWW), recovery por cuenta, **IA cloud** (100 créditos/mes) |
 

@@ -279,6 +279,10 @@
     <string name="onboarding_modes_desc">Pomodoro, Flow, Time Blocks, and Stopwatch. Find the technique that works best for you.</string>
     <string name="onboarding_ready_title">Ready to Focus!</string>
     <string name="onboarding_ready_desc">Track your progress with detailed analytics. Let\'s start your first focus session.</string>
+    <string name="onboarding_reminder_title">Make it a daily habit</string>
+    <string name="onboarding_reminder_desc">Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings.</string>
+    <string name="onboarding_reminder_enable">Remind me daily at %1$s</string>
+    <string name="onboarding_reminder_not_now">Not now</string>
     <string name="btn_skip">Skip</string>
     <string name="btn_next">Next</string>
     <string name="btn_get_started">Get Started</string>
@@ -979,7 +983,7 @@
     <string name="quick_capture_cancel">Cancel</string>
     <string name="quick_capture_date_on">Planned for %s — tap to remove</string>
     <string name="quick_capture_date_off">Add %s as planned date</string>
-    <string name="quick_capture_limit_reached">The free plan allows up to 3 active tasks. Open Pepinillo to upgrade to Pepinillo+ for unlimited tasks.</string>
+    <string name="quick_capture_limit_reached">The free plan allows up to 10 active tasks. Open Pepinillo to upgrade to Pepinillo+ for unlimited tasks.</string>
     <string name="quick_capture_open_app">Open Pepinillo</string>
     <string name="quick_capture_save_failed">Pepinillo could not save the task. Please try again.</string>
     <string name="quick_capture_cd_date_on">Date suggested: %s. Tap to remove it.</string>

@@ -281,6 +281,10 @@
     <string name="onboarding_modes_desc">Pomodoro, Flow, Bloques de Tiempo y Crono. Encuentra la t\u00e9cnica que mejor funcione para ti.</string>
     <string name="onboarding_ready_title">\u00a1Listo para enfocarte!</string>
     <string name="onboarding_ready_desc">Sigue tu progreso con an\u00e1lisis detallados. Comencemos tu primera sesi\u00f3n de enfoque.</string>
+    <string name="onboarding_reminder_title">Hazlo un hábito diario</string>
+    <string name="onboarding_reminder_desc">Recibe cada día un aviso amable para planificar tus tareas y empezar una sesión de foco. Puedes cambiar la hora o desactivarlo en Ajustes.</string>
+    <string name="onboarding_reminder_enable">Recuérdame cada día a las %1$s</string>
+    <string name="onboarding_reminder_not_now">Ahora no</string>
     <string name="btn_skip">Omitir</string>
     <string name="btn_next">Siguiente</string>
     <string name="btn_get_started">Comenzar</string>
@@ -986,7 +990,7 @@
     <string name="quick_capture_cancel">Cancelar</string>
     <string name="quick_capture_date_on">Planificada para %s — toca para quitar</string>
     <string name="quick_capture_date_off">Añadir %s como fecha planificada</string>
-    <string name="quick_capture_limit_reached">El plan gratuito permite hasta 3 tareas activas. Abre Pepinillo y pasa a Pepinillo+ para tareas ilimitadas.</string>
+    <string name="quick_capture_limit_reached">El plan gratuito permite hasta 10 tareas activas. Abre Pepinillo y pasa a Pepinillo+ para tareas ilimitadas.</string>
     <string name="quick_capture_open_app">Abrir Pepinillo</string>
     <string name="quick_capture_save_failed">Pepinillo no pudo guardar la tarea. Inténtalo de nuevo.</string>
     <string name="quick_capture_cd_date_on">Fecha sugerida: %s. Toca para quitarla.</string>

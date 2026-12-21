@@ -28,7 +28,7 @@ Paquete base `dev.creapolis.pepinillo`:
 
 - `core/`: `auth/` (EncryptedSharedPreferences, `SessionManager`),
   `billing/` (`SubscriptionManager`, `SubscriptionMapper` con gracia 3 días,
-  `SubscriptionState`, `FeatureGate` con `FREE_TASK_LIMIT=3`),
+  `SubscriptionState`, `FeatureGate` con `FREE_TASK_LIMIT=10`),
   `identity/`, `network/` (Ktor+OkHttp, refresh automático), `result/`.
 - `data/`: Room v16 (7 entidades: Task, FocusSession, DailyStats, Subtask,
   ProductivityReport, User, PreferenceSync), DataStore, `sync/` (`SyncEngine`
