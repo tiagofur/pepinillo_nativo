@@ -417,7 +417,10 @@ struct AppFeature {
                     try await persistence.savePreferences(prefs)
                 }
 
-            case .onboardingCompletedWithMode(let mode):
+            case .onboardingCompletedWithMode(let chosenMode):
+                // #1128: a free user never leaves onboarding on a Pro-only mode —
+                // their first «Start» would open the paywall instead of a session.
+                let mode = chosenMode.isFreeTier || state.focus.isProUser ? chosenMode : .pomodoro
                 state.hasCompletedOnboarding = true
                 UserDefaults.standard.set(true, forKey: AppLaunchDefaults.hasCompletedOnboardingKey)
                 state.settings.defaultMode = mode

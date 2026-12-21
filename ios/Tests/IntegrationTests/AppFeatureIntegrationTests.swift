@@ -1329,6 +1329,45 @@ struct AppFeatureIntegrationTests {
         #expect(spy.cancelAllCalled == false)
     }
 
+    // MARK: - #1128: a free user never leaves onboarding on a Pro-only mode
+
+    @Test("Finishing onboarding with a Pro mode as a free user falls back to Pomodoro (#1128)")
+    func onboardingProModeFallsBackToPomodoroForFreeUser() async {
+        let savedMode = LockIsolated<String?>(nil)
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { prefs in savedMode.setValue(prefs.defaultMode) }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingCompletedWithMode(.flowtime))
+        await store.finish()
+
+        #expect(store.state.focus.selectedMode == .pomodoro)
+        #expect(store.state.settings.defaultMode == .pomodoro)
+        #expect(savedMode.value == FocusMode.pomodoro.rawValue)
+    }
+
+    @Test("A Pro user keeps the Pro mode chosen in onboarding (#1128)")
+    func onboardingProModeKeptForProUser() async {
+        var initialState = AppFeature.State()
+        initialState.focus.isProUser = true
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingCompletedWithMode(.flowtime))
+        await store.finish()
+
+        #expect(store.state.focus.selectedMode == .flowtime)
+    }
+
     // MARK: - #1119: daily reminder offered at the end of onboarding
 
     @Test("Accepting the onboarding reminder with permission enables and schedules it (#1119)")

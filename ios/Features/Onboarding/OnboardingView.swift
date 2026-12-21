@@ -262,7 +262,10 @@ struct OnboardingView: View {
                     ForEach(FocusMode.allCases) { mode in
                         DefaultModeCard(
                             mode: mode,
-                            isSelected: selectedDefaultMode == mode
+                            isSelected: selectedDefaultMode == mode,
+                            // #1128: a new user is never Pro yet — Pro-only modes
+                            // are shown but can't become the default.
+                            isLocked: !mode.isFreeTier
                         ) {
                             withAnimation(MotionTokens.bouncy) {
                                 selectedDefaultMode = mode
@@ -272,6 +275,13 @@ struct OnboardingView: View {
                 }
                 .contentMaxWidth(900)
                 .padding(.horizontal, 24)
+
+                Text(String(localized: "Flowtime and Time Block come with Pepinillo+. You can unlock them later."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+                    .readableContent(maxWidth: 672)
 
                 Spacer(minLength: 120)
             }
@@ -412,6 +422,8 @@ struct OnboardingPageView: View {
 struct DefaultModeCard: View {
     let mode: FocusMode
     let isSelected: Bool
+    /// Pro-only for this user: visible, but not selectable (#1128).
+    var isLocked: Bool = false
     let onTap: () -> Void
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -444,7 +456,15 @@ struct DefaultModeCard: View {
                 Spacer()
 
                 // Selection indicator: filled accent circle with checkmark when selected;
-                // accent-tinted border when unselected (satisfies WCAG 1.4.11 non-text contrast)
+                // accent-tinted border when unselected (satisfies WCAG 1.4.11 non-text contrast).
+                // Locked (Pro-only) modes show a lock instead (#1128).
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                } else {
                 ZStack {
                     Circle()
                         .strokeBorder(modeColor.opacity(isSelected ? 0 : 0.7), lineWidth: isSelected ? 0 : 2)
@@ -456,7 +476,9 @@ struct DefaultModeCard: View {
                             .foregroundStyle(.white)
                     }
                 }
+                }
             }
+            .opacity(isLocked ? 0.6 : 1)
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
             .pepinilloGlass()
@@ -467,9 +489,14 @@ struct DefaultModeCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-            .accessibilityLabel("\(mode.displayName), \(modeTagline)")
+            .accessibilityLabel(
+                isLocked
+                    ? "\(mode.displayName), \(modeTagline)" + String(localized: ", requires Pro")
+                    : "\(mode.displayName), \(modeTagline)"
+            )
         }
         .buttonStyle(.plain)
+        .disabled(isLocked)
         .animation(reduceMotion ? nil : MotionTokens.bouncy, value: isSelected)
     }
 
