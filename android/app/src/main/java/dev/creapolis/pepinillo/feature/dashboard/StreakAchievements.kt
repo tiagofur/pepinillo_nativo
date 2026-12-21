@@ -81,13 +81,13 @@ internal fun StreakHeroCard(
                 Column {
                     // S3 (#1069): animated digits, same vocabulary as SummaryCard.
                     AnimatedCounter(
-                        text = pluralStringResource(R.plurals.days_count, currentStreak, currentStreak),
+                        text = "$currentStreak",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                     Text(
-                        text = stringResource(R.string.day_streak),
+                        text = pluralStringResource(R.plurals.streak_days_label, currentStreak),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
                     )

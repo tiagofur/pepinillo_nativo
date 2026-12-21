@@ -17,7 +17,11 @@
     <string name="focus_phase_label">Enfoque</string>
     <string name="tap_to_link_task">Toca para vincular una tarea</string>
     <string name="sessions_today">sesiones hoy</string>
-    <string name="day_streak">d\u00edas de racha</string>
+    <!-- Under the streak number, which is drawn on its own. -->
+    <plurals name="streak_days_label">
+        <item quantity="one">día de racha</item>
+        <item quantity="other">días de racha</item>
+    </plurals>
     <string name="msg_task_linked">Tarea vinculada</string>
     <string name="msg_session_save_failed">No se pudo guardar tu sesión. ¿Reintentar?</string>
     <string name="msg_session_saved">Sesión guardada</string>
@@ -430,8 +434,8 @@
     <string name="settings_dynamic_color_sub">Usar colores de tu fondo de pantalla</string>
 
     <!-- Review Sheets -->
-    <string name="review_weekly_title">Resumen Semanal</string>
-    <string name="review_monthly_title">Resumen Mensual</string>
+    <string name="review_weekly_title">Revisión Semanal</string>
+    <string name="review_monthly_title">Revisión Mensual</string>
     <string name="review_focus_time">Tiempo de Enfoque</string>
     <string name="review_sessions">Sesiones</string>
     <string name="review_completion_rate">Tasa de Completado</string>
@@ -569,13 +573,13 @@
     <string name="dashboard_achievements">Logros</string>
     <string name="dashboard_current">Actual</string>
     <string name="dashboard_best">Mejor</string>
-    <string name="dashboard_no_sessions">Sin sesiones de enfoque a\u00fan</string>
-    <string name="dashboard_empty_desc">Inicia tu primera sesi\u00f3n para ver tus anal\u00edticas aqu\u00ed</string>
+    <string name="dashboard_no_sessions">Aún sin cosecha</string>
+    <string name="dashboard_empty_desc">Completa tu primera sesión de enfoque y la historia de tu huerto empieza aquí.</string>
     <string name="dashboard_btn_start">Iniciar mi primer enfoque</string>
     <string name="dashboard_btn_view_session">Ver sesión en curso</string>
     <string name="cd_feature_requires_pro">%1$s, requiere Pro</string>
-    <string name="cd_weekly_review">Resumen Semanal</string>
-    <string name="cd_monthly_review">Resumen Mensual</string>
+    <string name="cd_weekly_review">Revisión Semanal</string>
+    <string name="cd_monthly_review">Revisión Mensual</string>
     <string name="cd_calendar">Calendario</string>
     <string name="cd_pro">Pro</string>
 

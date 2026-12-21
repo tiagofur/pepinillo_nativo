@@ -231,6 +231,9 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         assertEquals(false, vm.stats.value.hasHistory)
+        // #1134: the first-day Panel draws this week, at zero.
+        assertTrue(vm.stats.value.isEmpty)
+        assertEquals(List(7) { 0 }, vm.stats.value.chartData.map { it.minutes })
     }
 
     @Test
