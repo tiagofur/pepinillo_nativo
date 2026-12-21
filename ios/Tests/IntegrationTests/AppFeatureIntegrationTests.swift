@@ -1390,6 +1390,41 @@ struct AppFeatureIntegrationTests {
         #expect(store.state.settings.showNotificationDeniedAlert == false)
     }
 
+    @Test("The watch gets today's finished tasks too, so the day ends «3/3» (#1028)")
+    func watchTasksIncludeCompletedToday() async {
+        let sent = LockIsolated<[WatchTaskItem]>([])
+        let now = Date()
+        var initialState = AppFeature.State()
+        initialState.tasks.hasLoadedData = true
+        var finished = (0..<3).map { i in
+            TaskListFeature.TaskItemState.from(TaskItemDTO(title: "Done \(i)"))
+        }
+        for index in finished.indices {
+            finished[index].plannedDate = Calendar.current.startOfDay(for: now)
+            finished[index].isCompleted = true
+            finished[index].completedAt = now
+        }
+        var yesterdayDone = TaskListFeature.TaskItemState.from(TaskItemDTO(title: "Old"))
+        yesterdayDone.isCompleted = true
+        yesterdayDone.completedAt = Calendar.current.date(byAdding: .day, value: -1, to: now)
+        initialState.tasks.tasks = IdentifiedArrayOf(uniqueElements: finished + [yesterdayDone])
+
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.watchConnectivityClient.sendTasks = { tasks in sent.setValue(tasks) }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.watchCommandReceived(.requestTasks))
+        await store.finish()
+
+        // The complication reads «completed / total» from this list.
+        #expect(sent.value.count == 3)
+        #expect(sent.value.filter(\.isCompleted).count == 3)
+        #expect(!sent.value.contains { $0.title == "Old" })
+    }
+
     @Test("Completing a task re-plans the daily reminder without today's (#1119)")
     func completingTaskReplansReminderSkippingToday() async {
         let scheduled = LockIsolated<[DailyReminderOccurrence]?>(nil)

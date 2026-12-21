@@ -127,6 +127,40 @@ struct TaskPlanningTests {
         #expect(afterMidnight == .today(postponed: true), "the plan stays visible as postponed (S6)")
     }
 
+    // MARK: - #1028: today's work (watch list, complication, dashboard)
+
+    @Test("today's work is the active «Hoy» tasks plus the ones completed today (#1028)")
+    func todaysWorkCountsCompletedToday() {
+        let calendar = Self.testCalendar()
+        let now = Self.referenceNow
+        let today = Self.day(0, calendar: calendar)!
+        let yesterday = Self.day(-1, calendar: calendar)!
+        let tomorrow = Self.day(1, calendar: calendar)!
+        func work(planned: Date?, completed: Bool = false, completedAt: Date? = nil) -> Bool {
+            TaskPlanning.isTodaysWork(
+                plannedDate: planned, dueDate: nil, scheduledForToday: false,
+                isCompleted: completed, completedAt: completedAt,
+                now: now, calendar: calendar
+            )
+        }
+
+        // Three tasks of today, all finished today: the total stays 3 («3/3»).
+        let finishedDay = (0..<3).map { _ in work(planned: today, completed: true, completedAt: now) }
+        #expect(finishedDay.filter { $0 }.count == 3)
+
+        // Active in «Hoy» (today or postponed) counts; future and inbox do not.
+        #expect(work(planned: today))
+        #expect(work(planned: yesterday))
+        #expect(!work(planned: tomorrow))
+        #expect(!work(planned: nil))
+
+        // Completed yesterday is not today's work.
+        #expect(!work(planned: yesterday, completed: true, completedAt: yesterday))
+        // Legacy row without completedAt: counts while its plan is today or earlier.
+        #expect(work(planned: today, completed: true, completedAt: nil))
+        #expect(!work(planned: tomorrow, completed: true, completedAt: nil))
+    }
+
     @Test("plannedDay normalizes any time to the start of the local day (S1)")
     func plannedDayNormalizesToStartOfDay() {
         let calendar = Self.testCalendar()
