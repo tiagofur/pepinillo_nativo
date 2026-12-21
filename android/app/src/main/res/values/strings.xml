@@ -543,6 +543,8 @@
     <string name="dashboard_no_sessions">No focus sessions yet</string>
     <string name="dashboard_empty_desc">Start your first focus session to see your analytics here</string>
     <string name="dashboard_btn_start">Start your first focus</string>
+    <string name="dashboard_btn_view_session">View current session</string>
+    <string name="cd_feature_requires_pro">%1$s, requires Pro</string>
     <string name="cd_weekly_review">Weekly Review</string>
     <string name="cd_monthly_review">Monthly Review</string>
     <string name="cd_calendar">Calendar</string>

@@ -227,6 +227,7 @@ internal fun DashboardCard(content: @Composable () -> Unit) {
 internal fun EmptyDashboardState(
     modifier: Modifier = Modifier,
     onStartFocusClick: () -> Unit = {},
+    isSessionActive: Boolean = false,
 ) {
     Column(
         modifier = modifier,
@@ -263,7 +264,13 @@ internal fun EmptyDashboardState(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.dashboard_btn_start))
+            // #1134: mid-session, "start my first focus" sent users to a timer
+            // that was already running — the same button now says so.
+            Text(
+                stringResource(
+                    if (isSessionActive) R.string.dashboard_btn_view_session else R.string.dashboard_btn_start,
+                ),
+            )
         }
     }
 }
