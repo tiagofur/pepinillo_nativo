@@ -285,7 +285,10 @@ private struct StreakHeroCard: View {
                         .conditionalAnimation(MotionTokens.snappy, value: streakDays)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                    Text(String(localized: "day streak"))
+                    // #1131: "0 día de racha" read wrong — singular only for 1.
+                    Text(streakDays == 1
+                         ? String(localized: "day streak")
+                         : String(localized: "days streak"))
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.primary)
                 }
@@ -404,6 +407,7 @@ struct FocusSparkChart: View {
                 }
             }
 
+            let chartYMax = DashboardChartScale.yMax(minutes: chartData.map(\.totalMinutes))
             Chart {
                 // Average rule mark
                 if averageMinutes > 0 {
@@ -432,7 +436,9 @@ struct FocusSparkChart: View {
                         ),
                         y: .value(
                             String(localized: "Minutes"),
-                            appeared ? max(point.totalMinutes, point.totalMinutes == 0 ? 1 : 0) : 0
+                            appeared
+                                ? DashboardChartScale.barValue(minutes: point.totalMinutes, yMax: chartYMax)
+                                : 0
                         )
                     )
                     .foregroundStyle(
@@ -492,6 +498,9 @@ struct FocusSparkChart: View {
                 }
             }
             .chartYAxis(.hidden)
+            // #1131: a fixed floor keeps an empty week flat instead of
+            // stretching the 1-minute stubs to full height.
+            .chartYScale(domain: 0...chartYMax)
             .frame(height: 140)
             .conditionalAnimation(MotionTokens.snappy, value: selectedDate)
             .accessibilityLabel(String(localized: "dashboard.chart.weeklyBars.label",
@@ -516,5 +525,23 @@ struct FocusSparkChart: View {
             return String(localized: "~\(h)h\(m)m avg")
         }
         return String(localized: "~\(mins)m avg")
+    }
+}
+
+// MARK: - Weekly chart scale (#1131)
+
+/// Y scale for the weekly bars: never shorter than `minimumDomain` minutes,
+/// so a week without sessions shows flat stubs instead of full-height bars.
+enum DashboardChartScale {
+    static let minimumDomain = 30
+    /// Fraction of the domain drawn for a day with no focus, so it stays visible.
+    static let emptyStubFraction = 0.03
+
+    static func yMax(minutes: [Int]) -> Int {
+        max(minutes.max() ?? 0, minimumDomain)
+    }
+
+    static func barValue(minutes: Int, yMax: Int) -> Double {
+        minutes > 0 ? Double(minutes) : Double(yMax) * emptyStubFraction
     }
 }

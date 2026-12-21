@@ -411,6 +411,29 @@ struct PlanTaskList: View {
     // MARK: - Quick-Add Row (minimal expanding)
 
     private var addTaskBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let left = store.freeTasksLeftHint {
+                freeLimitHint(left: left)
+            }
+            quickAddRow
+        }
+    }
+
+    /// #1130: the free cap is announced before it's hit, where the user types.
+    private func freeLimitHint(left: Int) -> some View {
+        Text(
+            left == 0
+                ? String(localized: "You've reached the free plan's \(TaskListFeature.freeActiveTaskLimit) active tasks")
+                : left == 1
+                    ? String(localized: "1 task left on the free plan")
+                    : String(localized: "\(left) tasks left on the free plan")
+        )
+        .font(.footnote)
+        .foregroundStyle(left == 0 ? Color.red : Color.secondary)
+        .padding(.horizontal, 20)
+    }
+
+    private var quickAddRow: some View {
         Group {
             if quickAddExpanded {
                 // Expanded: inline text field + submit button pinned to keyboard
@@ -423,18 +446,20 @@ struct PlanTaskList: View {
                         )
                     )
                     .textFieldStyle(.plain)
-                    .submitLabel(.done)
+                    .submitLabel(.return)
                     .focused($quickAddFocused)
                     .onSubmit {
+                        // #1129: stay open and focused so the user can capture
+                        // task after task; leaving the field collapses it.
                         store.send(.addTaskTapped)
-                        collapseQuickAdd()
+                        quickAddFocused = true
                     }
 
                     if !store.newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty {
                         Button {
                             HapticManager.impact(.light)
                             store.send(.addTaskTapped)
-                            collapseQuickAdd()
+                            quickAddFocused = true
                         } label: {
                             Image(systemName: "arrow.up.circle.fill")
                                 .font(.title3)
@@ -464,9 +489,13 @@ struct PlanTaskList: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .contentShape(Rectangle())
+                    // #1132: rows scroll under the inset — without its own
+                    // surface the placeholder printed over task titles.
+                    .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
+                    .padding(.horizontal, 16)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Add a new task"))
@@ -478,11 +507,6 @@ struct PlanTaskList: View {
                 withAnimation(MotionTokens.snappy) { quickAddExpanded = false }
             }
         }
-    }
-
-    private func collapseQuickAdd() {
-        withAnimation(MotionTokens.snappy) { quickAddExpanded = false }
-        quickAddFocused = false
     }
 
     // MARK: - Undo Banner

@@ -181,6 +181,11 @@ class TasksViewModel @Inject constructor(
     private val _showPaywall = MutableStateFlow(false)
     val showPaywall: StateFlow<Boolean> = _showPaywall.asStateFlow()
 
+    /** Title a quick add couldn't save because of the free limit (#1130): the
+     *  composer takes it back so the typed text is never lost behind the paywall. */
+    private val _blockedQuickAddTitle = MutableStateFlow<String?>(null)
+    val blockedQuickAddTitle: StateFlow<String?> = _blockedQuickAddTitle.asStateFlow()
+
     private val _errorEvent = MutableSharedFlow<Int>()
     val errorEvent: SharedFlow<Int> = _errorEvent.asSharedFlow()
 
@@ -328,6 +333,7 @@ class TasksViewModel @Inject constructor(
             // (quick-add limit race).
             val activeCount = taskRepository.getActiveCount().first()
             if (!featureGate.canAddTask(activeCount)) {
+                _blockedQuickAddTitle.value = title
                 _showPaywall.value = true
                 return@launch
             }
@@ -400,6 +406,10 @@ class TasksViewModel @Inject constructor(
 
     fun dismissPaywall() {
         _showPaywall.value = false
+    }
+
+    fun consumeBlockedQuickAddTitle() {
+        _blockedQuickAddTitle.value = null
     }
 
     fun startFocusOnTask(taskId: String) {

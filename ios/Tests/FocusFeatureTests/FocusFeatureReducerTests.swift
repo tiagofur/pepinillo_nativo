@@ -1394,6 +1394,41 @@ struct FocusGhostAdoptTests {
         await store.send(.phaseCompleted(.work(number: 1, total: 4)))
     }
 
+    @Test("A finished Pomodoro interval opens the journal for it (#1135)")
+    func pomodoroIntervalOpensJournal() async {
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.elapsedSeconds = 25 * 60
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.persistenceClient.saveSession = { _ in }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.phaseCompleted(.work(number: 1, total: 4)))
+        await store.receive(\.showJournalSheet)
+        #expect(store.state.journal?.sessionID == store.state.lastPersistedPomodoroSessionID)
+    }
+
+    @Test("The same session never opens the journal twice (#1135)")
+    func journalNotShownTwiceForSameSession() async {
+        let id = UUID()
+        var state = FocusFeature.State()
+        state.lastJournaledSessionID = id
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        }
+
+        await store.send(.showJournalSheet(sessionID: id, modeName: "pomodoro", actualDuration: 1500))
+        #expect(store.state.journal == nil)
+    }
+
     @Test func customDurationIsClamped() async {
         let store = TestStore(
             initialState: FocusFeature.State(selectedMode: .timeBlock)

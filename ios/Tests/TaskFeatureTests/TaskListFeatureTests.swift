@@ -1269,6 +1269,26 @@ struct TaskListFeatureTests {
         #expect(store.state.newTaskTitle == "Fourth task")
     }
 
+    @Test("The free-limit hint appears only within two tasks of the cap (#1130)")
+    func freeTasksLeftHintOnlyNearTheCap() {
+        let limit = TaskListFeature.freeActiveTaskLimit
+        func state(active: Int, pro: Bool = false) -> TaskListFeature.State {
+            var state = TaskListFeature.State()
+            state.isProUser = pro
+            state.tasks = IdentifiedArrayOf(uniqueElements: (0..<active).map { index in
+                makeTask(id: UUID(index), title: "Task \(index)", scheduledForToday: true, isCompleted: false, sortOrder: index)
+            })
+            return state
+        }
+
+        #expect(state(active: 0).freeTasksLeftHint == nil)
+        #expect(state(active: limit - 3).freeTasksLeftHint == nil)
+        #expect(state(active: limit - 2).freeTasksLeftHint == 2)
+        #expect(state(active: limit - 1).freeTasksLeftHint == 1)
+        #expect(state(active: limit).freeTasksLeftHint == 0)
+        #expect(state(active: limit, pro: true).freeTasksLeftHint == nil)
+    }
+
     @Test("Free user under the active limit can still add a task")
     func freeUserUnderLimitCanAddTask() async {
         let testID = UUID(0)
