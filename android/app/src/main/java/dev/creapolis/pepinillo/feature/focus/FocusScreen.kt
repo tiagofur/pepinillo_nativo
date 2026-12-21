@@ -48,10 +48,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeDown
@@ -59,7 +61,9 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -80,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -137,6 +142,7 @@ fun FocusScreen(
     val ringState by viewModel.ringState.collectAsState()
     // Super-review F1: screen-reader text for the timer, updated at minute/phase cadence only.
     val a11yState by viewModel.a11yState.collectAsState()
+    val durationSteps by viewModel.durationSteps.collectAsState()
     val activeTasks by viewModel.activeTasks.collectAsState()
     // New streak-record celebration value, or null when there is nothing to celebrate (#729).
     val streakRecordCelebration by viewModel.streakRecordCelebration.collectAsState()
@@ -445,11 +451,25 @@ fun FocusScreen(
                 horizontalArrangement = if (active) {
                     Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
                 } else {
-                    Arrangement.Center
+                    Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val sessionActive = active
+                // #1158: −/+ 5 min flank Start, as on iPhone and Mac.
+                if (!sessionActive) {
+                    durationSteps?.let { steps ->
+                        DurationStepButton(
+                            icon = Icons.Rounded.Remove,
+                            contentDescription = stringResource(R.string.cd_decrease_duration),
+                            enabled = steps.canDecrease,
+                            onClick = {
+                                PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
+                                viewModel.decreaseDuration()
+                            },
+                        )
+                    }
+                }
                 if (sessionActive) {
                     CircleControlButton(
                         onClick = {
@@ -487,14 +507,17 @@ fun FocusScreen(
                         }
                         viewModel.onStartStopClick()
                     },
-                    modifier = Modifier.size(width = buttonWidth, height = buttonHeight),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .size(width = buttonWidth, height = buttonHeight),
                     shape = RoundedCornerShape(buttonCornerRadius),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = animatedAccentColor,
                         contentColor = animatedOnAccentColor,
                     ),
                     contentPadding = if (primaryTimerActionVisual == PrimaryTimerActionVisual.StartExpanded) {
-                        ButtonDefaults.ContentPadding
+                        // Slim, so the label fits between −/+ on a 360 dp phone.
+                        PaddingValues(horizontal = 8.dp)
                     } else {
                         PaddingValues(0.dp)
                     },
@@ -550,6 +573,20 @@ fun FocusScreen(
                                 }
                             }
                         }
+                    }
+                }
+
+                if (!sessionActive) {
+                    durationSteps?.let { steps ->
+                        DurationStepButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.cd_increase_duration),
+                            enabled = steps.canIncrease,
+                            onClick = {
+                                PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
+                                viewModel.increaseDuration()
+                            },
+                        )
                     }
                 }
 
@@ -779,6 +816,26 @@ private fun CircleControlButton(
         contentPadding = PaddingValues(0.dp),
     ) {
         content()
+    }
+}
+
+@Composable
+private fun DurationStepButton(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(56.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Icon(imageVector = icon, contentDescription = contentDescription)
     }
 }
 

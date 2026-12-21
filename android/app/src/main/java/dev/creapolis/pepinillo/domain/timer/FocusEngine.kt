@@ -73,6 +73,7 @@ class FocusEngine @Inject constructor(
                 val oldPrefs = lastPrefs
                 lastPrefs = newPrefs
                 if (oldPrefs == null) return@collect
+                dropReplacedAdjustments(oldPrefs, newPrefs)
 
                 val s = _state.value
                 if (s.status != TimerStatus.Idle && s.status != TimerStatus.WaitingForNext) return@collect
@@ -98,22 +99,18 @@ class FocusEngine @Inject constructor(
         // This ensures that when the user changes Pomodoro/Block duration in Settings while
         // a timer is running or paused, the displayed remaining time updates immediately.
         scope.launch {
+            var lastPrefs: UserPreferences? = null
             prefsRepo.preferences.collect { prefs ->
+                val oldPrefs = lastPrefs
+                lastPrefs = prefs
                 cachedPrefs = prefs
+                if (oldPrefs == null) return@collect
                 val s = _state.value
                 if (s.status != TimerStatus.Running && s.status != TimerStatus.Paused) return@collect
-                val newTotalMillis = when {
-                    s.mode == FocusMode.Pomodoro && s.phase == FocusPhase.Work ->
-                        prefs.pomodoroMinutes * 60 * 1000L
-                    s.mode == FocusMode.Pomodoro && s.phase == FocusPhase.ShortBreak ->
-                        prefs.shortBreakMinutes * 60 * 1000L
-                    s.mode == FocusMode.Pomodoro && s.phase == FocusPhase.LongBreak ->
-                        prefs.longBreakMinutes * 60 * 1000L
-                    s.mode == FocusMode.Blocks ->
-                        prefs.timeBlockMinutes * 60 * 1000L
-                    else -> return@collect
-                }
-                if (newTotalMillis != s.totalMillis) {
+                // Only a change to this phase's own duration moves the timer: any other
+                // setting must leave an adjusted session (#1158) at the length it started with.
+                val newTotalMillis = getTotalMillis(s.mode, s.phase, prefs)
+                if (newTotalMillis != getTotalMillis(s.mode, s.phase, oldPrefs)) {
                     _state.update { it.copy(totalMillis = newTotalMillis) }
                 }
             }
@@ -517,6 +514,45 @@ class FocusEngine @Inject constructor(
         start()
     }
 
+    /**
+     * Duration set with the −/+ buttons on Focus (#1158, parity with iOS #848).
+     * Held in memory until the user changes that duration in Settings, which is
+     * why it remembers the [settingMinutes] it was made against.
+     */
+    private data class DurationAdjustment(val settingMinutes: Int, val minutes: Int)
+
+    @Volatile
+    private var pomodoroAdjustment: DurationAdjustment? = null
+
+    @Volatile
+    private var blockAdjustment: DurationAdjustment? = null
+
+    /** Changes the next session's length while idle; ignored past the mode's limits. */
+    fun adjustDuration(deltaMinutes: Int) {
+        val s = _state.value
+        if (s.status != TimerStatus.Idle) return
+        val range = durationRange(s.mode) ?: return
+        val minutes = (s.totalMillis / 60_000L).toInt() + deltaMinutes
+        if (minutes !in range) return
+        when (s.mode) {
+            FocusMode.Pomodoro ->
+                pomodoroAdjustment = DurationAdjustment(cachedPrefs.pomodoroMinutes, minutes)
+            else ->
+                blockAdjustment = DurationAdjustment(cachedPrefs.timeBlockMinutes, minutes)
+        }
+        _state.update {
+            if (it.status == TimerStatus.Idle && it.mode == s.mode) it.copy(totalMillis = minutes * 60_000L) else it
+        }
+    }
+
+    private fun dropReplacedAdjustments(old: UserPreferences, new: UserPreferences) {
+        if (old.pomodoroMinutes != new.pomodoroMinutes) pomodoroAdjustment = null
+        if (old.timeBlockMinutes != new.timeBlockMinutes) blockAdjustment = null
+    }
+
+    private fun DurationAdjustment?.minutesFor(settingMinutes: Int): Int =
+        this?.takeIf { it.settingMinutes == settingMinutes }?.minutes ?: settingMinutes
+
     private suspend fun onPhaseComplete() {
         if (!phaseCompleteMutex.tryLock()) return
         try {
@@ -565,7 +601,7 @@ class FocusEngine @Inject constructor(
                         mode = FocusMode.Pomodoro,
                         phase = FocusPhase.Work,
                         status = if (prefs.autoStartNextPomodoro) TimerStatus.Running else TimerStatus.WaitingForNext,
-                        totalMillis = prefs.pomodoroMinutes * 60 * 1000L,
+                        totalMillis = getTotalMillis(FocusMode.Pomodoro, FocusPhase.Work, prefs),
                         completedSessions = s.completedSessions,
                         linkedTaskId = s.linkedTaskId,
                         sessionStartTime = if (prefs.autoStartNextPomodoro) System.currentTimeMillis() else 0L,
@@ -692,11 +728,12 @@ class FocusEngine @Inject constructor(
     }
 
     private fun getTotalMillis(mode: FocusMode, phase: FocusPhase, prefs: UserPreferences): Long = when {
-        mode == FocusMode.Pomodoro && phase == FocusPhase.Work -> prefs.pomodoroMinutes * 60 * 1000L
+        mode == FocusMode.Pomodoro && phase == FocusPhase.Work ->
+            pomodoroAdjustment.minutesFor(prefs.pomodoroMinutes) * 60 * 1000L
         mode == FocusMode.Pomodoro && phase == FocusPhase.ShortBreak -> prefs.shortBreakMinutes * 60 * 1000L
         mode == FocusMode.Pomodoro && phase == FocusPhase.LongBreak -> prefs.longBreakMinutes * 60 * 1000L
         mode == FocusMode.Blocks -> blockDurationOverrideMillis
-            ?: prefs.timeBlockMinutes * 60 * 1000L
+            ?: (blockAdjustment.minutesFor(prefs.timeBlockMinutes) * 60 * 1000L)
         else -> 0L
     }
 
@@ -720,6 +757,13 @@ data class PauseMetrics(
     val pauseCount: Int = 0,
     val totalPauseMillis: Long = 0L,
 )
+
+/** Minutes the −/+ buttons can reach, or null for modes with no set duration (#1158). */
+fun durationRange(mode: FocusMode): IntRange? = when (mode) {
+    FocusMode.Pomodoro -> 5..120
+    FocusMode.Blocks -> 5..480
+    else -> null
+}
 
 /** Snapshot of a session whose persistence failed, retained so the UI can offer retry. */
 data class FailedSession(
