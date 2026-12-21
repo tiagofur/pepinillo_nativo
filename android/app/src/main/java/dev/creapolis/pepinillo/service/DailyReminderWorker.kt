@@ -22,6 +22,10 @@ import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.billing.FeatureGate
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.repository.SessionRepository
+import dev.creapolis.pepinillo.data.repository.TaskRepository
+import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
+import dev.creapolis.pepinillo.navigation.TopLevelDestination
+import dev.creapolis.pepinillo.platform.DeepLinkRouter
 import dev.creapolis.pepinillo.domain.streak.StreakProtectionService
 import kotlinx.coroutines.flow.first
 
@@ -31,6 +35,7 @@ class DailyReminderWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val sessionRepository: SessionRepository,
+    private val taskRepository: TaskRepository,
     private val featureGate: FeatureGate,
 ) : CoroutineWorker(context, params) {
 
@@ -54,18 +59,45 @@ class DailyReminderWorker @AssistedInject constructor(
             return Result.success()
         }
 
+        // #1119: any activity today — a focus session or a completed task — keeps the
+        // reminder quiet; otherwise it speaks to today's plan before the streak.
         val sessionsToday = sessionRepository.getTodayStats().first()?.sessionsCompleted ?: 0
-        if (sessionsToday > 0) {
-            Log.d(TAG, "User already focused today ($sessionsToday sessions) — skipping reminder")
+        val startOfDay = SessionRepository.startOfDay(System.currentTimeMillis())
+        val tasksCompletedToday = taskRepository.getCompletedTodayCount(startOfDay)
+        val decision = DailyReminderContent.decide(
+            sessionsToday = sessionsToday,
+            tasksCompletedToday = tasksCompletedToday,
+            todayTaskCount = countTodayTasks(),
+            streakDays = computeCurrentStreak(),
+        )
+        if (decision is DailyReminderContent.Decision.Skip) {
+            Log.d(
+                TAG,
+                "User already active today ($sessionsToday sessions, $tasksCompletedToday tasks) — skipping reminder",
+            )
             rescheduleNext(prefs)
             return Result.success()
         }
 
         ensureNotificationChannel()
-        showReminderNotification(computeCurrentStreak())
+        showReminderNotification(decision)
         rescheduleNext(prefs)
         return Result.success()
     }
+
+    /** Active tasks in «Hoy» — the same resolver as Plan, the widget and the Wear tile (#991). */
+    private suspend fun countTodayTasks(): Int =
+        runCatching {
+            taskRepository.getActiveTasks().first().count {
+                TaskPlanning.bucket(
+                    plannedDate = it.plannedDate,
+                    dueDate = it.dueDate,
+                    scheduledForToday = it.scheduledForToday,
+                    isCompleted = it.isCompleted,
+                ) is TaskPlanning.Bucket.Today
+            }
+        }.onFailure { Log.e(TAG, "Error counting today's tasks", it) }
+            .getOrDefault(0)
 
     /**
      * Current protected streak — the same computation the Dashboard streak hero uses —
@@ -101,10 +133,14 @@ class DailyReminderWorker @AssistedInject constructor(
             .createNotificationChannel(channel)
     }
 
-    private fun showReminderNotification(streakDays: Int) {
-        val intent = dev.creapolis.pepinillo.platform.DeepLinkRouter.buildAppRouteIntent(
+    private fun showReminderNotification(decision: DailyReminderContent.Decision) {
+        val route = when (decision) {
+            is DailyReminderContent.Decision.Streak -> TopLevelDestination.Focus.route
+            else -> TopLevelDestination.Plan.route
+        }
+        val intent = DeepLinkRouter.buildAppRouteIntent(
             context = context,
-            route = dev.creapolis.pepinillo.navigation.TopLevelDestination.Focus.route,
+            route = route,
         )
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -113,20 +149,31 @@ class DailyReminderWorker @AssistedInject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val text = if (streakDays > 0) {
-            context.resources.getQuantityString(
-                R.plurals.daily_reminder_text_with_streak,
-                streakDays,
-                streakDays,
-            )
-        } else {
-            context.getString(R.string.daily_reminder_text)
+        val (title, text) = when (decision) {
+            is DailyReminderContent.Decision.TodayTasks ->
+                context.getString(R.string.daily_reminder_title_today_tasks) to
+                    context.resources.getQuantityString(
+                        R.plurals.daily_reminder_text_today_tasks,
+                        decision.count,
+                        decision.count,
+                    )
+            is DailyReminderContent.Decision.Streak ->
+                context.getString(R.string.daily_reminder_title) to
+                    context.resources.getQuantityString(
+                        R.plurals.daily_reminder_text_with_streak,
+                        decision.days,
+                        decision.days,
+                    )
+            else ->
+                context.getString(R.string.daily_reminder_title_plan) to
+                    context.getString(R.string.daily_reminder_text_plan)
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.daily_reminder_title))
+            .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
