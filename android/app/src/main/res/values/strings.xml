@@ -392,6 +392,7 @@
     <string name="cd_volume_low">Low volume</string>
     <string name="cd_volume_high">High volume</string>
     <string name="cd_cycle_progress">Session %1$d of %2$d</string>
+    <string name="cd_journal_rating">%1$s, %2$d of %3$d</string>
     <string name="cd_pro_badge">Pro feature</string>
     <string name="cd_due_date">Due date</string>
     <string name="cd_scheduled_today">Scheduled for today</string>
