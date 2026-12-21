@@ -48,12 +48,8 @@ struct AppView: View {
             Group {
                 if !store.hasCompletedOnboarding {
                     OnboardingView(
-                        onComplete: { selectedMode in
-                            store.send(.onboardingCompletedWithMode(selectedMode))
-                        },
-                        onDailyReminderAccepted: {
-                            store.send(.onboardingDailyReminderAccepted)
-                        }
+                        onFinish: { store.send(.onboardingFinished($0, enableReminder: false)) },
+                        onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted($0)) }
                     )
                 } else if #available(iOS 18.0, *) {
                     adaptableTabView

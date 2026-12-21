@@ -85,6 +85,7 @@ import dev.creapolis.pepinillo.feature.auth.LoginScreen
 import dev.creapolis.pepinillo.feature.auth.RcLinkScreen
 import dev.creapolis.pepinillo.feature.auth.RegisterScreen
 import dev.creapolis.pepinillo.feature.onboarding.OnboardingScreen
+import dev.creapolis.pepinillo.feature.onboarding.OnboardingViewModel
 import dev.creapolis.pepinillo.ui.components.LocalSnackbarController
 import dev.creapolis.pepinillo.ui.components.rememberSnackbarController
 import kotlinx.coroutines.flow.first
@@ -901,46 +902,31 @@ fun PepinilloApp(
             }
 
             composable("onboarding") {
-                val prefsRepo = remember { prefsRepository }
-                val prefs by prefsRepo.preferences.collectAsState(initial = null)
-                val onboardingScope = rememberCoroutineScope()
+                val onboardingViewModel: OnboardingViewModel =
+                    androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+                val prefs by prefsRepository.preferences.collectAsState(initial = null)
+                // The saved step and task only apply to the first composition.
+                val savedPrefs = prefs ?: return@composable
                 val onboardingContext = androidx.compose.ui.platform.LocalContext.current
-                val reminderTimeText = remember(prefs?.dailyReminderHour, prefs?.dailyReminderMinute) {
+                val reminderTimeText = remember(savedPrefs.dailyReminderHour, savedPrefs.dailyReminderMinute) {
                     val calendar = java.util.Calendar.getInstance().apply {
-                        set(java.util.Calendar.HOUR_OF_DAY, prefs?.dailyReminderHour ?: 9)
-                        set(java.util.Calendar.MINUTE, prefs?.dailyReminderMinute ?: 0)
+                        set(java.util.Calendar.HOUR_OF_DAY, savedPrefs.dailyReminderHour)
+                        set(java.util.Calendar.MINUTE, savedPrefs.dailyReminderMinute)
                     }
                     android.text.format.DateFormat.getTimeFormat(onboardingContext).format(calendar.time)
                 }
 
                 OnboardingScreen(
+                    initialPage = savedPrefs.onboardingPage,
+                    initialTaskTitle = savedPrefs.onboardingTaskTitle,
                     reminderTimeText = reminderTimeText,
-                    onEnableDailyReminder = {
-                        // Process-scoped: onboarding leaves composition right after
-                        // this, which would cancel a composition-scoped write (#1119).
-                        val appContext = onboardingContext.applicationContext
-                        ProcessLifecycleOwner.get().lifecycleScope.launch {
-                            prefsRepo.updateDailyReminderEnabled(true)
-                            val current = prefsRepo.preferences.first()
-                            dev.creapolis.pepinillo.service.DailyReminderScheduler.schedule(
-                                appContext,
-                                current.dailyReminderHour,
-                                current.dailyReminderMinute,
-                            )
-                        }
-                    },
-                    initialPage = prefs?.onboardingPage ?: 0,
-                    onPageChanged = { page ->
-                        onboardingScope.launch {
-                            prefsRepo.updateOnboardingPage(page)
-                        }
-                    },
-                    onComplete = {
-                        onboardingScope.launch {
-                            prefsRepo.completeOnboarding()
-                        }
-                        navController.navigate(TopLevelDestination.Focus.route) {
-                            popUpTo("onboarding") { inclusive = true }
+                    onPageChanged = onboardingViewModel::saveStep,
+                    onTaskTitleSaved = onboardingViewModel::saveTaskTitle,
+                    onFinish = { result ->
+                        onboardingViewModel.finish(result) {
+                            navController.navigate(TopLevelDestination.Focus.route) {
+                                popUpTo("onboarding") { inclusive = true }
+                            }
                         }
                     },
                 )

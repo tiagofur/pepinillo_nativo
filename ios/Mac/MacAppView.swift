@@ -88,8 +88,8 @@ struct MacAppView: View {
         Group {
             if !store.hasCompletedOnboarding {
                 OnboardingView(
-                    onComplete: completeOnboarding,
-                    onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted) }
+                    onFinish: { store.send(.onboardingFinished($0, enableReminder: false)) },
+                    onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted($0)) }
                 )
             } else {
                 mainAppContent
@@ -382,10 +382,6 @@ struct MacAppView: View {
         .onAppear {
             store.send(.analytics(.onAppear))
         }
-    }
-
-    private func completeOnboarding(_ selectedMode: FocusMode) {
-        store.send(.onboardingCompletedWithMode(selectedMode))
     }
 
     private func persistSelection(_ tab: AppFeature.Tab) {

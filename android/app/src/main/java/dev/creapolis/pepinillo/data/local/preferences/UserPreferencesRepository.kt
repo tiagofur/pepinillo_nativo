@@ -38,6 +38,8 @@ data class UserPreferences(
     val selectedTheme: String = "materialYou",
     val onboardingCompleted: Boolean = false,
     val onboardingPage: Int = 0,
+    /** First task typed in onboarding, created when it finishes (#1138). */
+    val onboardingTaskTitle: String = "",
     val flowtimeMinMinutes: Int = 5,
     val defaultMode: String = "Pomodoro",
     val keepScreenOn: Boolean = false,
@@ -114,6 +116,7 @@ class UserPreferencesRepository @Inject constructor(
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ONBOARDING_PAGE = intPreferencesKey("onboarding_page")
+        val ONBOARDING_TASK_TITLE = stringPreferencesKey("onboarding_task_title")
         val FLOWTIME_MIN_MINUTES = intPreferencesKey("flowtime_min_minutes")
         val DEFAULT_MODE = stringPreferencesKey("default_mode")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
@@ -156,6 +159,7 @@ class UserPreferencesRepository @Inject constructor(
             selectedTheme = prefs[Keys.SELECTED_THEME] ?: "materialYou",
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             onboardingPage = prefs[Keys.ONBOARDING_PAGE] ?: 0,
+            onboardingTaskTitle = prefs[Keys.ONBOARDING_TASK_TITLE] ?: "",
             flowtimeMinMinutes = prefs[Keys.FLOWTIME_MIN_MINUTES] ?: 5,
             defaultMode = prefs[Keys.DEFAULT_MODE] ?: "Pomodoro",
             keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
@@ -208,8 +212,11 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun completeOnboarding() = update {
         it[Keys.ONBOARDING_COMPLETED] = true
         it[Keys.ONBOARDING_PAGE] = 0
+        it.remove(Keys.ONBOARDING_TASK_TITLE)
     }
     suspend fun updateOnboardingPage(page: Int) = update { it[Keys.ONBOARDING_PAGE] = page }
+
+    suspend fun updateOnboardingTaskTitle(title: String) = update { it[Keys.ONBOARDING_TASK_TITLE] = title }
     suspend fun updateDailyReminderEnabled(value: Boolean) = update { it[Keys.DAILY_REMINDER_ENABLED] = value }
     suspend fun updateDailyReminderHour(value: Int) = update { it[Keys.DAILY_REMINDER_HOUR] = value }
     suspend fun updateDailyReminderMinute(value: Int) = update { it[Keys.DAILY_REMINDER_MINUTE] = value }
