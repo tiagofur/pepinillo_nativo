@@ -47,9 +47,14 @@ struct AppView: View {
         ZStack {
             Group {
                 if !store.hasCompletedOnboarding {
-                    OnboardingView { selectedMode in
-                        store.send(.onboardingCompletedWithMode(selectedMode))
-                    }
+                    OnboardingView(
+                        onComplete: { selectedMode in
+                            store.send(.onboardingCompletedWithMode(selectedMode))
+                        },
+                        onDailyReminderAccepted: {
+                            store.send(.onboardingDailyReminderAccepted)
+                        }
+                    )
                 } else if #available(iOS 18.0, *) {
                     adaptableTabView
                 } else {

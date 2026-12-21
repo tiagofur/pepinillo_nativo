@@ -1329,6 +1329,61 @@ struct AppFeatureIntegrationTests {
         #expect(spy.cancelAllCalled == false)
     }
 
+    // MARK: - #1119: daily reminder offered at the end of onboarding
+
+    @Test("Accepting the onboarding reminder with permission enables and schedules it (#1119)")
+    func onboardingReminderAcceptedEnablesAndSchedules() async {
+        let scheduled = LockIsolated<(Int, Int)?>(nil)
+        let initialState = AppFeature.State()
+
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.syncClient.syncAll = { }
+            $0.webSocketClient.connect = { }
+            $0.webSocketClient.disconnect = { }
+            $0.persistenceClient.resolveAchievements = { derived in derived }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+            $0.notificationClient.authorizationStatus = { .authorized }
+            $0.notificationClient.scheduleDailyReminder = { hour, minute, _ in
+                scheduled.setValue((hour, minute))
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onboardingDailyReminderAccepted)
+        await store.receive(\.onboardingDailyReminderAuthorized)
+        await store.receive(\.settings.dailyReminderToggled) {
+            $0.settings.dailyReminderEnabled = true
+        }
+        await store.finish()
+
+        #expect(scheduled.value?.0 == initialState.settings.dailyReminderHour)
+        #expect(scheduled.value?.1 == initialState.settings.dailyReminderMinute)
+    }
+
+    @Test("Declining permission for the onboarding reminder leaves it off, without an alert (#1119)")
+    func onboardingReminderDeniedLeavesItOff() async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.notificationClient.authorizationStatus = { .denied }
+            $0.notificationClient.scheduleDailyReminder = { _, _, _ in
+                Issue.record("Reminder must not be scheduled without permission")
+            }
+        }
+
+        await store.send(.onboardingDailyReminderAccepted)
+        await store.finish()
+
+        #expect(store.state.settings.dailyReminderEnabled == false)
+        #expect(store.state.settings.showNotificationDeniedAlert == false)
+    }
+
     @Test("startBreak notification advances pending break phase (#175)")
     func startBreakNotificationAdvancesPendingBreak() async {
         let startNextPhaseCalled = LockIsolated(false)

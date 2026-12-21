@@ -25760,6 +25760,86 @@
           }
         }
       }
+    },
+    "Not now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        }
+      }
+    },
+    "Finish without a daily reminder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar sin recordatorio diario"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir sem lembrete diário"
+          }
+        }
+      }
+    },
+    "Remind me daily at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuérdame cada día a las %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lembre-me todos os dias às %@"
+          }
+        }
+      }
+    },
+    "Make it a daily habit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazlo un hábito diario"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforme em um hábito diário"
+          }
+        }
+      }
+    },
+    "Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibe cada día un aviso amable para planificar tus tareas y empezar una sesión de foco. Puedes cambiar la hora o desactivarlo en Ajustes."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receba todos os dias um lembrete gentil para planejar suas tarefas e começar uma sessão de foco. Você pode mudar o horário ou desativá-lo em Ajustes."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

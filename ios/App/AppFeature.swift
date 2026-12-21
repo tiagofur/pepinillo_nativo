@@ -211,6 +211,10 @@ struct AppFeature {
         case paywall(PaywallFeature.Action)
         case onboardingCompleted
         case onboardingCompletedWithMode(FocusMode)
+        /// The user accepted the daily reminder on the last onboarding page (#1119).
+        case onboardingDailyReminderAccepted
+        /// Notification permission granted for the onboarding reminder.
+        case onboardingDailyReminderAuthorized
         case appLaunched
         case appBecameActive
         case appWentToBackground
@@ -421,6 +425,22 @@ struct AppFeature {
                     prefs.defaultMode = mode.rawValue
                     try await persistence.savePreferences(prefs)
                 }
+
+            case .onboardingDailyReminderAccepted:
+                // Ask for permission here, with context, instead of letting the
+                // Settings toggle path raise its "denied" alert later (#1119).
+                return .run { [notificationClient] send in
+                    guard await Self.ensureNotificationAuthorized(
+                        notificationClient: notificationClient
+                    ) else { return }
+                    await send(.onboardingDailyReminderAuthorized)
+                }
+
+            case .onboardingDailyReminderAuthorized:
+                // Enable through the Settings path so persistence and scheduling
+                // stay in one place (the toggle interceptor below schedules it).
+                guard !state.settings.dailyReminderEnabled else { return .none }
+                return .send(.settings(.dailyReminderToggled))
 
             case .appLaunched:
                 // Launch contract:

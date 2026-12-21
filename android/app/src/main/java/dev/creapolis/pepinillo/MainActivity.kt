@@ -892,8 +892,31 @@ fun PepinilloApp(
                 val prefsRepo = remember { prefsRepository }
                 val prefs by prefsRepo.preferences.collectAsState(initial = null)
                 val onboardingScope = rememberCoroutineScope()
+                val onboardingContext = androidx.compose.ui.platform.LocalContext.current
+                val reminderTimeText = remember(prefs?.dailyReminderHour, prefs?.dailyReminderMinute) {
+                    val calendar = java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, prefs?.dailyReminderHour ?: 9)
+                        set(java.util.Calendar.MINUTE, prefs?.dailyReminderMinute ?: 0)
+                    }
+                    android.text.format.DateFormat.getTimeFormat(onboardingContext).format(calendar.time)
+                }
 
                 OnboardingScreen(
+                    reminderTimeText = reminderTimeText,
+                    onEnableDailyReminder = {
+                        // Process-scoped: onboarding leaves composition right after
+                        // this, which would cancel a composition-scoped write (#1119).
+                        val appContext = onboardingContext.applicationContext
+                        ProcessLifecycleOwner.get().lifecycleScope.launch {
+                            prefsRepo.updateDailyReminderEnabled(true)
+                            val current = prefsRepo.preferences.first()
+                            dev.creapolis.pepinillo.service.DailyReminderScheduler.schedule(
+                                appContext,
+                                current.dailyReminderHour,
+                                current.dailyReminderMinute,
+                            )
+                        }
+                    },
                     initialPage = prefs?.onboardingPage ?: 0,
                     onPageChanged = { page ->
                         onboardingScope.launch {

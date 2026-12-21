@@ -1,5 +1,10 @@
 package dev.creapolis.pepinillo.feature.onboarding
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +24,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Rocket
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
@@ -40,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +57,7 @@ import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,6 +86,13 @@ private fun onboardingPages() = listOf(
         titleRes = R.string.onboarding_ready_title,
         descRes = R.string.onboarding_ready_desc,
     ),
+    // Last page: daily reminder offer (#1119) — the only thing that brings a
+    // new user back tomorrow. Its CTA asks; «Ahora no» finishes without it.
+    OnboardingPage(
+        icon = Icons.Rounded.NotificationsActive,
+        titleRes = R.string.onboarding_reminder_title,
+        descRes = R.string.onboarding_reminder_desc,
+    ),
 )
 
 /**
@@ -89,6 +104,7 @@ private fun onboardingPages() = listOf(
 private fun pageBackground(index: Int): Color = when (index) {
     0 -> MaterialTheme.colorScheme.primaryContainer
     1 -> MaterialTheme.colorScheme.tertiaryContainer
+    3 -> MaterialTheme.colorScheme.primaryContainer
     else -> MaterialTheme.colorScheme.secondaryContainer
 }
 
@@ -100,6 +116,7 @@ private fun pageBackground(index: Int): Color = when (index) {
 private fun pageContentColor(index: Int): Color = when (index) {
     0 -> MaterialTheme.colorScheme.onPrimaryContainer
     1 -> MaterialTheme.colorScheme.onTertiaryContainer
+    3 -> MaterialTheme.colorScheme.onPrimaryContainer
     else -> MaterialTheme.colorScheme.onSecondaryContainer
 }
 
@@ -109,6 +126,13 @@ fun OnboardingScreen(
     onComplete: () -> Unit,
     initialPage: Int = 0,
     onPageChanged: (Int) -> Unit = {},
+    /** Formatted default reminder time shown on the last page's CTA (e.g. «9:00»). */
+    reminderTimeText: String = "9:00",
+    /**
+     * The user accepted the daily reminder and notifications may be posted
+     * (granted, or not needed below Android 13). The host persists + schedules it.
+     */
+    onEnableDailyReminder: () -> Unit = {},
 ) {
     val pages = onboardingPages()
     val pagerState = rememberPagerState(
@@ -168,6 +192,27 @@ fun OnboardingScreen(
         }
     }
 
+    // #1119: the reminder is only enabled once notifications can actually be
+    // posted; a denial finishes onboarding without it (no nagging).
+    val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) onEnableDailyReminder()
+        beginExit()
+    }
+    fun acceptDailyReminder() {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onEnableDailyReminder()
+            beginExit()
+        }
+    }
+
     // Persist page changes
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
@@ -203,7 +248,11 @@ fun OnboardingScreen(
                             .background(Color.Black.copy(alpha = 0.18f))
                             .padding(horizontal = 4.dp),
                     ) {
-                        TextButton(onClick = { beginExit() }) {
+                        // Skip jumps to the reminder offer instead of leaving (iOS
+                        // parity: Skip lands on the last choice, #1119).
+                        TextButton(onClick = {
+                            scope.launch { pagerState.animateScrollToPage(pages.size - 1) }
+                        }) {
                             Text(
                                 text = stringResource(R.string.btn_skip),
                                 color = animatedContent,
@@ -295,7 +344,7 @@ fun OnboardingScreen(
             Button(
                 onClick = {
                     if (isLastPage) {
-                        beginExit()
+                        acceptDailyReminder()
                     } else {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     }
@@ -310,9 +359,32 @@ fun OnboardingScreen(
                 ),
             ) {
                 Text(
-                    text = if (isLastPage) stringResource(R.string.btn_start_first_focus) else stringResource(R.string.btn_next),
+                    text = if (isLastPage) {
+                        stringResource(R.string.onboarding_reminder_enable, reminderTimeText)
+                    } else {
+                        stringResource(R.string.btn_next)
+                    },
                     style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
                 )
+            }
+
+            if (isLastPage) {
+                TextButton(
+                    onClick = { beginExit() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_reminder_not_now),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = animatedContent,
+                    )
+                }
+            } else {
+                // Same height as the «Ahora no» slot so the CTA doesn't jump.
+                Spacer(modifier = Modifier.size(48.dp))
             }
 
             Spacer(modifier = Modifier.size(16.dp))

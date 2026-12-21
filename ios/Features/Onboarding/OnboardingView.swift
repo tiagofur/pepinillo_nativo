@@ -2,8 +2,8 @@
 // Pepinillo — Deep Work Companion for Apple
 //
 // First-launch onboarding: explains the 4 focus modes, lets the user pick
-// their default, and requests notification permissions.
-// 4 pages + final "Get Started" page.
+// their default, and offers the daily reminder (#1119).
+// 3 intro pages + mode picker + daily-reminder offer.
 
 import SwiftUI
 import ComposableArchitecture
@@ -12,11 +12,20 @@ import ComposableArchitecture
 
 struct OnboardingView: View {
     let onComplete: (FocusMode) -> Void
+    /// Called right before `onComplete` when the user accepts the daily
+    /// reminder on the last page (#1119). The host enables it through the
+    /// same path as Settings (permission request + scheduling).
+    var onDailyReminderAccepted: () -> Void = {}
 
     @AppStorage("onboarding_current_page") private var currentPage: Int = 0
     @State private var selectedDefaultMode: FocusMode = .pomodoro
 
     private let pages: [OnboardingPage] = OnboardingPage.all
+
+    /// Mode picker sits right after the intro pages; the reminder offer is last.
+    private var modePickerIndex: Int { pages.count }
+    private var reminderPageIndex: Int { pages.count + 1 }
+    private var isReminderPage: Bool { currentPage >= reminderPageIndex }
 
     var body: some View {
         ZStack {
@@ -31,9 +40,13 @@ struct OnboardingView: View {
                         .tag(index)
                 }
 
-                // Final page: mode picker + get started
+                // Mode picker
                 getStartedPage
-                    .tag(pages.count)
+                    .tag(modePickerIndex)
+
+                // Final page: daily reminder offer (#1119)
+                reminderPage
+                    .tag(reminderPageIndex)
             }
             #if os(macOS)
             .tabViewStyle(.automatic)
@@ -67,13 +80,25 @@ struct OnboardingView: View {
             }
 
             // Continue button (bottom)
-            VStack {
+            VStack(spacing: 8) {
                 Spacer()
                 continueButton
                     .frame(maxWidth: 480)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 32)
-                    .padding(.bottom, 60) // Extra padding for the page index indicators
+                if isReminderPage {
+                    Button(String(localized: "Not now")) {
+                        HapticManager.selection()
+                        onComplete(selectedDefaultMode)
+                    }
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .frame(minHeight: 44)
+                    .accessibilityHint(String(localized: "Finish without a daily reminder"))
+                }
+                Color.clear
+                    .frame(height: 0)
+                    .padding(.bottom, 52) // Extra padding for the page index indicators
             }
         }
         // #1041 S3: ONE curve for the whole page swap (TabView slide, background
@@ -136,15 +161,18 @@ struct OnboardingView: View {
 
     private var continueButton: some View {
         Button {
-            if currentPage < pages.count {
+            if !isReminderPage {
                 HapticManager.selection()
                 currentPage += 1
             } else {
                 HapticManager.impact(.light)
+                onDailyReminderAccepted()
                 onComplete(selectedDefaultMode)
             }
         } label: {
-            Text(currentPage < pages.count ? String(localized: "Continue") : String(localized: "Get Started"))
+            Text(isReminderPage
+                 ? String(localized: "Remind me daily at \(Self.defaultReminderTimeText)")
+                 : String(localized: "Continue"))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -162,9 +190,47 @@ struct OnboardingView: View {
                     radius: 12, y: 6
                 )
         }
-        .accessibilityLabel(currentPage < pages.count
-            ? String(localized: "Continue to next page")
-            : String(localized: "Get started with Pepinillo"))
+        .accessibilityLabel(isReminderPage
+            ? String(localized: "Remind me daily at \(Self.defaultReminderTimeText)")
+            : String(localized: "Continue to next page"))
+    }
+
+    // MARK: - Daily Reminder Page (#1119)
+
+    /// Matches the persisted default (`UserPreferences.dailyReminderHour/Minute`).
+    static let defaultReminderHour = 9
+    static let defaultReminderMinute = 0
+
+    static var defaultReminderTimeText: String {
+        let components = DateComponents(hour: defaultReminderHour, minute: defaultReminderMinute)
+        let date = Calendar.current.date(from: components) ?? .now
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private var reminderPage: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 80)
+            Text("🔔")
+                .font(.system(size: 88))
+                .accessibilityHidden(true)
+            VStack(spacing: 12) {
+                Text(String(localized: "Make it a daily habit"))
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(String(localized: "Get a gentle reminder each day to plan your tasks and start a focus session. You can change the time or turn it off in Settings."))
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.primary.opacity(0.8))
+                    .lineSpacing(4)
+            }
+            .padding(32)
+            .pepinilloGlass(cornerRadius: GlassCornerRadius.hero)
+            .readableContent(maxWidth: 672)
+            .padding(.horizontal, 24)
+            Spacer(minLength: 180)
+        }
     }
 
     // MARK: - Get Started Page

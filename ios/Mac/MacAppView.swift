@@ -87,7 +87,10 @@ struct MacAppView: View {
     private var rootContent: some View {
         Group {
             if !store.hasCompletedOnboarding {
-                OnboardingView(onComplete: completeOnboarding)
+                OnboardingView(
+                    onComplete: completeOnboarding,
+                    onDailyReminderAccepted: { store.send(.onboardingDailyReminderAccepted) }
+                )
             } else {
                 mainAppContent
             }

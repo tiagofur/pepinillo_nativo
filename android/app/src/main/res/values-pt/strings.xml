@@ -589,6 +589,10 @@
     <string name="onboarding_modes_desc">Pomodoro, Flow, Blocos de Tempo e Cronômetro. Encontre a técnica que funciona melhor para você.</string>
     <string name="onboarding_ready_title">Pronto para Focar!</string>
     <string name="onboarding_ready_desc">Acompanhe seu progresso com análises detalhadas. Vamos iniciar sua primeira sessão de foco.</string>
+    <string name="onboarding_reminder_title">Transforme em um hábito diário</string>
+    <string name="onboarding_reminder_desc">Receba todos os dias um lembrete gentil para planejar suas tarefas e começar uma sessão de foco. Você pode mudar o horário ou desativá-lo em Ajustes.</string>
+    <string name="onboarding_reminder_enable">Lembre-me todos os dias às %1$s</string>
+    <string name="onboarding_reminder_not_now">Agora não</string>
     <string name="btn_skip">Pular</string>
     <string name="btn_next">Próximo</string>
     <string name="btn_get_started">Começar</string>
