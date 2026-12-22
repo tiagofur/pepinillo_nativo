@@ -100,6 +100,31 @@ class TasksViewModelTest {
         assertTrue("vibrationEnabled=false must reach the ui state", viewModel.uiState.value.vibrationEnabled == false)
     }
 
+    @Test
+    fun `saved sort applies on open and a new pick is saved`() = runTest {
+        every { userPreferencesRepository.preferences } returns
+            flowOf(UserPreferences(taskSort = TaskSortOption.Custom.name))
+        viewModel = TasksViewModel(
+            taskRepository = taskRepository,
+            featureGate = featureGate,
+            focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
+            context = context,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { }
+        }
+        runCurrent()
+        assertEquals(TaskSortOption.Custom, viewModel.uiState.value.selectedSort)
+
+        viewModel.selectSort(TaskSortOption.Priority)
+        testDispatcher.scheduler.runCurrent()
+        runCurrent()
+
+        assertEquals(TaskSortOption.Priority, viewModel.uiState.value.selectedSort)
+        coVerify { userPreferencesRepository.updateTaskSort("Priority") }
+    }
+
     // ── Undo window timing ──
 
     @Test
@@ -580,6 +605,29 @@ class TasksViewModelTest {
         tasksFlow.value = listOf(a.copy(sortOrder = 1), b.copy(sortOrder = 2), c.copy(sortOrder = 0))
         runCurrent()
         assertEquals(listOf("c", "a", "b"), viewModel.uiState.value.filteredTasks.map { it.id })
+    }
+
+    @Test
+    fun `reorderTasks works when Custom sort comes from the saved preference`() = runTest {
+        every { userPreferencesRepository.preferences } returns
+            flowOf(UserPreferences(taskSort = TaskSortOption.Custom.name))
+        tasksFlow.value = listOf(
+            Task(id = "a", title = "A", scheduledForToday = true, sortOrder = 0),
+            Task(id = "b", title = "B", scheduledForToday = true, sortOrder = 1),
+        )
+        coEvery { taskRepository.reorderTasks(any()) } returns Result.success(Unit)
+        viewModel = TasksViewModel(
+            taskRepository = taskRepository,
+            featureGate = featureGate,
+            focusEngine = focusEngine,
+            userPreferencesRepository = userPreferencesRepository,
+            context = context,
+        )
+
+        viewModel.reorderTasks(listOf("b", "a"))
+        testDispatcher.scheduler.runCurrent()
+
+        coVerify(exactly = 1) { taskRepository.reorderTasks(listOf("b" to 0, "a" to 1)) }
     }
 
     @Test
