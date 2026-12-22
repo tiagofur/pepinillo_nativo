@@ -283,7 +283,8 @@ struct FocusFeature {
                 AppGroupDefaults.activeSessionRemaining = nil
                 AppGroupDefaults.activeSessionPhase = nil
                 AppGroupDefaults.activeSessionProgress = nil
-                AppGroupDefaults.activeSessionPomodoroNumber = state.selectedMode == .pomodoro ? 1 : nil
+                // Unknown until the engine counts today's Pomodoros (start effect below).
+                AppGroupDefaults.activeSessionPomodoroNumber = nil
                 AppGroupDefaults.activeSessionTotalPomodoros = state.selectedMode == .pomodoro ? state.config.pomodorosPerCycle : nil
                 AppGroupDefaults.activeSessionTaskTitle = state.linkedTaskTitle
                 AppGroupDefaults.activeSessionIsPaused = false
@@ -405,8 +406,14 @@ struct FocusFeature {
                             completedWorkSessionsToday
                         )
 
+                        let snapshot = await focusClient.currentState()
+                        if mode == .pomodoro, let number = snapshot?.pomodoroNumber {
+                            AppGroupDefaults.activeSessionPomodoroNumber = number
+                            WidgetSurfaceReload.reloadFocusAndControlCenter()
+                        }
+
                         // Start Live Activity after the engine is running (avoids nil currentState race).
-                        if liveActivity.isAvailable(), let snapshot = await focusClient.currentState() {
+                        if liveActivity.isAvailable(), let snapshot {
                             await liveActivity.start(snapshot, linkedTitle)
                         }
 

@@ -183,6 +183,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
             $0.focusClient.start = { _, _, _, _, _, _, _ in }
+            $0.focusClient.currentState = { nil }
             $0.focusClient.events = { AsyncStream { $0.finish() } }
             $0.soundscapeClient.play = { _, _ in }
             $0.watchConnectivityClient.sendSessionState = { _, _ in }
