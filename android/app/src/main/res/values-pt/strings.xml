@@ -214,7 +214,7 @@
     <string name="tasks_empty_today_desc">Adicione tarefas abaixo para planejar seu dia.</string>
     <string name="tasks_empty_energy_title">Nada com esta energia</string>
     <string name="tasks_empty_energy_desc">Tente outro nível ou mostre todas as suas tarefas.</string>
-    <string name="tasks_empty_inbox_title">Inbox limpo</string>
+    <string name="tasks_empty_inbox_title">Caixa de entrada vazia</string>
     <string name="tasks_empty_inbox_desc">Todas as tarefas capturadas estão organizadas.</string>
     <string name="tasks_empty_upcoming_title">Nada próximo</string>
     <string name="tasks_empty_upcoming_desc">Nenhuma tarefa com prazo futuro.</string>
@@ -243,9 +243,9 @@
     <string name="more_btn_rate">Avaliar no Google Play</string>
     <string name="more_desc_rate">Apoie o Pepinillo com 5 estrelas</string>
     <string name="more_promo_title">Obtenha o Pepinillo+</string>
-    <string name="more_promo_desc">Desbloqueie todos os recursos e sincronização na nuvem</string>
+    <string name="more_promo_desc">Desbloqueie todos os modos, tarefas ilimitadas e mais</string>
     <string name="more_signin_desc">Sincronize seus dados entre dispositivos</string>
-    <string name="more_register_desc">Junte-se à comunidade</string>
+    <string name="more_register_desc">Backup e sincronização com Everywhere/AI+</string>
     <string name="more_footer">Feito com \u2764 pela Creapolis</string>
     <string name="more_week_label">Semana %1$d</string>
 
@@ -551,10 +551,10 @@
     <string name="soundscape_binaural">Batidas Binaurais</string>
     <string name="soundscape_lofi">Lo-fi</string>
     <string name="soundscape_section_free">Sons Gratuitos</string>
-    <string name="soundscape_section_pro">Sons Everywhere/AI+</string>
+    <string name="soundscape_section_pro">Sons Pepinillo+</string>
     <string name="soundscape_preview">Pré-visualizar</string>
     <string name="soundscape_stop_preview">Parar pré-visualização</string>
-    <string name="soundscape_requires_pro">Requer Everywhere/AI+</string>
+    <string name="soundscape_requires_pro">Requer Pepinillo+</string>
     <string name="soundscape_choose">Escolher paisagem sonora</string>
 
     <!-- Daily Reminder -->
@@ -595,7 +595,7 @@
     <string name="weekly_recap_text">%1$s de foco em %2$s esta semana. Toque para ver o detalhe.</string>
     <string name="weekly_recap_text_empty">Sem sessões esta semana. O seu próximo foco está a um toque.</string>
     <string name="settings_weekly_recap">Resumo semanal</string>
-    <string name="settings_weekly_recap_sub">Resumo da sua semana, domingos às 18:00</string>
+    <string name="settings_weekly_recap_sub">Resumo da sua semana, domingos às %1$s</string>
     <plurals name="weekly_recap_sessions_count">
         <item quantity="one">%1$d sessão</item>
         <item quantity="other">%1$d sessões</item>
@@ -678,7 +678,7 @@
 
     <!-- Feedback Messages -->
     <string name="msg_task_added">Tarefa adicionada</string>
-    <string name="msg_task_added_to_inbox">Tarefa adicionada à Inbox</string>
+    <string name="msg_task_added_to_inbox">Tarefa adicionada à caixa de entrada</string>
     <string name="msg_task_update_failed">Falha ao atualizar tarefa</string>
     <string name="msg_task_add_failed">Falha ao adicionar tarefa</string>
     <string name="msg_task_delete_failed">Falha ao excluir tarefa</string>
@@ -910,7 +910,6 @@
     <string name="task_pomodoro_progress">🍅 %1$d/%2$d</string>
     <string name="cd_task_completed">Concluída</string>
     <string name="cd_delete_subtask">Eliminar subtarefa</string>
-    <string name="cd_lock">Bloquear</string>
 
     <!-- i18n: Settings steppers a11y -->
     <string name="cd_decrease">Reduzir</string>
@@ -1033,7 +1032,7 @@
     <string name="quick_capture_task_label">Tarefa</string>
     <string name="quick_capture_save">Salvar</string>
     <string name="quick_capture_cancel">Cancelar</string>
-    <string name="quick_capture_date_on">Planejada para %s — toque para remover</string>
+    <string name="quick_capture_date_on">Planejada para %s</string>
     <string name="quick_capture_date_off">Adicionar %s como data planejada</string>
     <string name="quick_capture_limit_reached">O plano gratuito permite até 10 tarefas ativas. Abra o Pepinillo e passe para o Pepinillo+ para tarefas ilimitadas.</string>
     <string name="quick_capture_open_app">Abrir Pepinillo</string>
@@ -1052,6 +1051,7 @@
     <string name="focus_gaps_disclosure_title">Sua agenda, só para foco</string>
     <string name="focus_gaps_disclosure_body">O Pepinillo lê os eventos de hoje da sua agenda para encontrar intervalos de foco. A leitura é local no seu dispositivo: seus eventos nunca são enviados a nenhum servidor nem compartilhados, e o Pepinillo nunca escreve na sua agenda.</string>
     <string name="focus_gaps_disclosure_continue">Continuar</string>
+    <string name="focus_gaps_disclosure_decline">Agora não</string>
     <plurals name="calendar_sessions_label" tools:ignore="ImpliedQuantity">
         <item quantity="one">sessão</item>
         <item quantity="many">sessões</item>
@@ -1065,5 +1065,4 @@
     <string name="calendar_no_plans">Nada planejado</string>
     <string name="cd_calendar_day_has_plans">Com tarefas planejadas</string>
     <string name="settings_brightness">Claro ou escuro</string>
-    <string name="focus_gaps_disclosure_decline">Agora não</string>
 </resources>

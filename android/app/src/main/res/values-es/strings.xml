@@ -244,10 +244,10 @@
     <string name="soundscape_binaural">Beats Binaurales</string>
     <string name="soundscape_lofi">Lo-fi</string>
     <string name="soundscape_section_free">Sonidos Gratuitos</string>
-    <string name="soundscape_section_pro">Sonidos Everywhere/AI+</string>
+    <string name="soundscape_section_pro">Sonidos Pepinillo+</string>
     <string name="soundscape_preview">Vista previa</string>
     <string name="soundscape_stop_preview">Detener vista previa</string>
-    <string name="soundscape_requires_pro">Requiere Everywhere/AI+</string>
+    <string name="soundscape_requires_pro">Requiere Pepinillo+</string>
     <string name="soundscape_choose">Elegir paisaje sonoro</string>
 
     <!-- Daily Reminder -->
@@ -288,7 +288,7 @@
     <string name="weekly_recap_text">%1$s de foco en %2$s esta semana. Toca para ver el detalle.</string>
     <string name="weekly_recap_text_empty">Sin sesiones esta semana. Tu pr\u00f3ximo enfoque est\u00e1 a un toque.</string>
     <string name="settings_weekly_recap">Resumen semanal</string>
-    <string name="settings_weekly_recap_sub">Resumen de tu semana, domingos a las 18:00</string>
+    <string name="settings_weekly_recap_sub">Resumen de tu semana, domingos a las %1$s</string>
     <plurals name="weekly_recap_sessions_count">
         <item quantity="one">%1$d sesi\u00f3n</item>
         <item quantity="other">%1$d sesiones</item>
@@ -298,7 +298,7 @@
     <string name="onboarding_welcome_title">Planifica, enfócate, termina</string>
     <string name="onboarding_welcome_desc">Pepinillo es tu huerto de enfoque: eliges una tarea, le dedicas un rato sin distracciones y ves crecer tu progreso.</string>
     <string name="onboarding_task_title">¿Qué quieres terminar hoy?</string>
-    <string name="onboarding_task_desc">Planta tu primera tarea. La tendrás en Plan, lista para empezar en Foco.</string>
+    <string name="onboarding_task_desc">Planta tu primera tarea. La tendrás en Plan, lista para empezar en Enfoque.</string>
     <string name="onboarding_task_placeholder">Llamar al banco</string>
     <string name="cd_onboarding_task_field">Tu primera tarea</string>
     <string name="onboarding_task_create">Crear tarea</string>
@@ -396,7 +396,7 @@
 
     <!-- Feedback Messages -->
     <string name="msg_task_added">Tarea añadida</string>
-    <string name="msg_task_added_to_inbox">Tarea añadida al Inbox</string>
+    <string name="msg_task_added_to_inbox">Tarea añadida a la bandeja</string>
     <string name="msg_task_update_failed">Error al actualizar tarea</string>
     <string name="msg_task_add_failed">Error al a\u00f1adir tarea</string>
     <string name="msg_task_delete_failed">Error al eliminar tarea</string>
@@ -540,10 +540,10 @@
     <string name="more_desc_about">Versión e info legal</string>
     <string name="more_btn_rate">Calificar en Google Play</string>
     <string name="more_desc_rate">Apoya a Pepinillo con 5 estrellas</string>
-    <string name="more_promo_title">Obtené Pepinillo+</string>
-    <string name="more_promo_desc">Desbloquea todas las funciones y sincronización en la nube</string>
+    <string name="more_promo_title">Obtén Pepinillo+</string>
+    <string name="more_promo_desc">Desbloquea todos los modos, tareas ilimitadas y más</string>
     <string name="more_signin_desc">Sincroniza tus datos entre dispositivos</string>
-    <string name="more_register_desc">Súmate a la comunidad</string>
+    <string name="more_register_desc">Respaldo y sincronización con Everywhere/AI+</string>
     <string name="more_footer">Hecho con \u2764 por Creapolis</string>
     <string name="more_week_label">Semana %1$d</string>
 
@@ -557,7 +557,7 @@
     <string name="dashboard_patterns">Patrones de Productividad</string>
     <string name="dashboard_peak_hours">Horas Pico</string>
     <string name="dashboard_best_day">Mejor D\u00eda</string>
-    <string name="dashboard_focus_score">Puntaje Foco</string>
+    <string name="dashboard_focus_score">Puntaje de enfoque</string>
     <string name="dashboard_completion">Finalización</string>
     <string name="dashboard_longest_session">Más larga</string>
     <string name="dashboard_today">Hoy</string>
@@ -639,14 +639,14 @@
     <string name="auth_password_hint">M\u00edn. 8 caracteres, con may\u00fasculas, min\u00fasculas y un n\u00famero</string>
     <string name="cd_logo">Logo de Pepinillo</string>
     <!-- Plan categories -->
-    <string name="filter_inbox">Bandeja de entrada</string>
+    <string name="filter_inbox">Bandeja</string>
     <string name="tasks_quick_add_inbox">Capturar una tarea...</string>
     <string name="tasks_quick_add_upcoming">Planificar una tarea...</string>
     <string name="tasks_empty_today_title">Nada para hoy</string>
     <string name="tasks_empty_today_desc">Añade tareas abajo para planificar tu día.</string>
     <string name="tasks_empty_energy_title">Nada con esta energía</string>
     <string name="tasks_empty_energy_desc">Prueba otro nivel o muestra todas tus tareas.</string>
-    <string name="tasks_empty_inbox_title">Inbox limpio</string>
+    <string name="tasks_empty_inbox_title">Bandeja vacía</string>
     <string name="tasks_empty_inbox_desc">Todas las tareas capturadas están organizadas.</string>
     <string name="tasks_empty_upcoming_title">Nada próximo</string>
     <string name="tasks_empty_upcoming_desc">No hay tareas con fecha de vencimiento futura.</string>
@@ -903,7 +903,6 @@
     <string name="task_pomodoro_progress">🍅 %1$d/%2$d</string>
     <string name="cd_task_completed">Completada</string>
     <string name="cd_delete_subtask">Eliminar subtarea</string>
-    <string name="cd_lock">Bloquear</string>
 
     <!-- i18n: Settings steppers a11y -->
     <string name="cd_decrease">Reducir</string>
@@ -1025,7 +1024,7 @@
     <string name="quick_capture_task_label">Tarea</string>
     <string name="quick_capture_save">Guardar</string>
     <string name="quick_capture_cancel">Cancelar</string>
-    <string name="quick_capture_date_on">Planificada para %s — toca para quitar</string>
+    <string name="quick_capture_date_on">Planificada para %s</string>
     <string name="quick_capture_date_off">Añadir %s como fecha planificada</string>
     <string name="quick_capture_limit_reached">El plan gratuito permite hasta 10 tareas activas. Abre Pepinillo y pasa a Pepinillo+ para tareas ilimitadas.</string>
     <string name="quick_capture_open_app">Abrir Pepinillo</string>
@@ -1044,6 +1043,7 @@
     <string name="focus_gaps_disclosure_title">Tu calendario, solo para enfocar</string>
     <string name="focus_gaps_disclosure_body">Pepinillo lee los eventos de hoy de tu calendario para encontrar huecos de foco. La lectura es local en tu dispositivo: tus eventos nunca se suben a ningún servidor ni se comparten, y Pepinillo nunca escribe en tu calendario.</string>
     <string name="focus_gaps_disclosure_continue">Continuar</string>
+    <string name="focus_gaps_disclosure_decline">Ahora no</string>
     <plurals name="calendar_sessions_label">
         <item quantity="one">sesión</item>
         <item quantity="many">sesiones</item>
@@ -1057,5 +1057,4 @@
     <string name="calendar_no_plans">Nada planificado</string>
     <string name="cd_calendar_day_has_plans">Con tareas planificadas</string>
     <string name="settings_brightness">Claro u oscuro</string>
-    <string name="focus_gaps_disclosure_decline">Ahora no</string>
 </resources>

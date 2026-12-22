@@ -1,5 +1,10 @@
 package dev.creapolis.pepinillo.feature.settings
 
+import java.util.Calendar
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.selection.selectable
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -238,7 +243,7 @@ internal fun StepperRow(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -327,6 +332,7 @@ internal fun OptionPill(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    isLocked: Boolean = false,
 ) {
     val bgColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -347,17 +353,26 @@ internal fun OptionPill(
         label = "optionPillText",
     )
 
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = textColor,
+    Row(
         modifier = Modifier
             .clip(PepinilloShapeTokens.card)
             .background(bgColor)
-            .clickable(onClick = onClick)
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 10.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = textColor)
+        if (isLocked) {
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = stringResource(R.string.cd_pro_feature),
+                tint = textColor.copy(alpha = 0.7f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
 }
 
 @Composable
@@ -382,7 +397,8 @@ internal fun ThemeCard(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(80.dp)
+            .width(96.dp)
+            .heightIn(min = 78.dp)
             .clip(PepinilloShapeTokens.button)
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
@@ -429,8 +445,20 @@ internal fun ThemeCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** [hour]:[minute] in the device's own 12/24-hour format and language. */
+@Composable
+internal fun rememberClockTime(hour: Int, minute: Int): String {
+    val context = LocalContext.current
+    return remember(context, hour, minute) {
+        val time = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+        }
+        DateFormat.getTimeFormat(context).format(time.time)
+    }
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReminderTimeRow(
     hour: Int,
@@ -438,11 +466,7 @@ internal fun ReminderTimeRow(
     onTimeSelected: (Int, Int) -> Unit,
 ) {
     var showPicker by remember { mutableStateOf(false) }
-    val formattedTime = remember(hour, minute) {
-        val h = if (hour % 12 == 0) 12 else hour % 12
-        val amPm = if (hour < 12) "AM" else "PM"
-        String.format("%d:%02d %s", h, minute, amPm)
-    }
+    val formattedTime = rememberClockTime(hour, minute)
 
     Row(
         modifier = Modifier

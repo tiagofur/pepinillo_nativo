@@ -3,6 +3,9 @@ package dev.creapolis.pepinillo.feature.dashboard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
@@ -25,20 +28,22 @@ import dev.creapolis.pepinillo.ui.theme.DomainColors
 @Composable
 internal fun SummaryCards(stats: DashboardStats) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SummaryCard(
             title = stringResource(R.string.dashboard_focus_time),
             value = formatMinutes(stats.periodMinutes, stats.periodHasFocus),
             icon = Icons.Rounded.AccessTime,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         SummaryCard(
             title = stringResource(R.string.dashboard_sessions),
             value = "${stats.periodSessions}",
             icon = Icons.Rounded.TaskAlt,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }

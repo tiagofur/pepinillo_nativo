@@ -1,5 +1,7 @@
 package dev.creapolis.pepinillo.feature.tasks
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import dev.creapolis.pepinillo.ui.theme.DomainColors
 
 import androidx.compose.animation.animateColorAsState
@@ -357,6 +359,9 @@ fun TasksScreen(
                         description = stringResource(uiState.selectedFilter.emptyDescriptionRes()),
                         icon = uiState.selectedFilter.icon(),
                         tint = uiState.selectedFilter.accentColor(),
+                        createLabel = stringResource(
+                            if (uiState.tasks.isEmpty()) R.string.tasks_btn_create_first else R.string.btn_new_task,
+                        ),
                         onCreateTaskClick = { quickAddExpanded = true },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -835,7 +840,7 @@ private fun FilterPill(
             .clip(PepinilloShapeTokens.pill)
             .background(bgColor)
             .border(1.dp, borderColor, PepinilloShapeTokens.pill)
-            .clickable(onClick = onClick)
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -851,7 +856,8 @@ private fun FilterPill(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-            color = contentColor,
+            // The accent alone is too faint for text on its own tint; the icon carries it.
+            color = if (isSelected) MaterialTheme.colorScheme.onSurface else contentColor,
         )
     }
 }
@@ -863,6 +869,7 @@ private fun EmptyTasksState(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
+    createLabel: String = "",
     onCreateTaskClick: () -> Unit = {},
     /** When set, replaces the create button — e.g. «Mostrar todo» for the
      *  empty energy filter (#1067 S5). */
@@ -908,7 +915,7 @@ private fun EmptyTasksState(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.tasks_btn_create_first))
+                Text(createLabel)
             }
         }
     }

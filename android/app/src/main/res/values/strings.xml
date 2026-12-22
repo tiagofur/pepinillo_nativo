@@ -242,10 +242,10 @@
     <string name="soundscape_binaural">Binaural Beats</string>
     <string name="soundscape_lofi">Lo-fi</string>
     <string name="soundscape_section_free">Free Sounds</string>
-    <string name="soundscape_section_pro">Everywhere/AI+ Sounds</string>
+    <string name="soundscape_section_pro">Pepinillo+ Sounds</string>
     <string name="soundscape_preview">Preview</string>
     <string name="soundscape_stop_preview">Stop preview</string>
-    <string name="soundscape_requires_pro">Requires Everywhere/AI+</string>
+    <string name="soundscape_requires_pro">Requires Pepinillo+</string>
     <string name="soundscape_choose">Choose soundscape</string>
 
     <!-- Daily Reminder -->
@@ -286,7 +286,7 @@
     <string name="weekly_recap_text">%1$s of focus across %2$s this week. Tap to see the details.</string>
     <string name="weekly_recap_text_empty">No sessions this week. Your next focus is one tap away.</string>
     <string name="settings_weekly_recap">Weekly recap</string>
-    <string name="settings_weekly_recap_sub">A summary of your week, Sundays at 6 PM</string>
+    <string name="settings_weekly_recap_sub">Your week in review, Sundays at %1$s</string>
     <plurals name="weekly_recap_sessions_count">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
@@ -514,7 +514,7 @@
     <string name="more_promo_title">Get Pepinillo+</string>
     <string name="more_promo_desc">Unlock all local premium features forever</string>
     <string name="more_signin_desc">Sync your data across devices</string>
-    <string name="more_register_desc">Join the community</string>
+    <string name="more_register_desc">Back up and sync with Everywhere/AI+</string>
     <string name="more_footer">Made with \u2764 by Creapolis</string>
     <string name="more_week_label">Week %1$d</string>
 
@@ -896,7 +896,6 @@
     <string name="task_pomodoro_progress">🍅 %1$d/%2$d</string>
     <string name="cd_task_completed">Completed</string>
     <string name="cd_delete_subtask">Delete subtask</string>
-    <string name="cd_lock">Lock</string>
 
     <!-- i18n: Settings steppers a11y -->
     <string name="cd_decrease">Decrease</string>
@@ -1018,7 +1017,7 @@
     <string name="quick_capture_task_label">Task</string>
     <string name="quick_capture_save">Save</string>
     <string name="quick_capture_cancel">Cancel</string>
-    <string name="quick_capture_date_on">Planned for %s — tap to remove</string>
+    <string name="quick_capture_date_on">Planned for %s</string>
     <string name="quick_capture_date_off">Add %s as planned date</string>
     <string name="quick_capture_limit_reached">The free plan allows up to 10 active tasks. Open Pepinillo to upgrade to Pepinillo+ for unlimited tasks.</string>
     <string name="quick_capture_open_app">Open Pepinillo</string>
@@ -1037,6 +1036,7 @@
     <string name="focus_gaps_disclosure_title">Your calendar, just for focus</string>
     <string name="focus_gaps_disclosure_body">Pepinillo reads today\'s events from your calendar to find free focus gaps. The read is local on your device: your events are never uploaded to any server or shared, and Pepinillo never writes to your calendar.</string>
     <string name="focus_gaps_disclosure_continue">Continue</string>
+    <string name="focus_gaps_disclosure_decline">Not now</string>
     <plurals name="calendar_sessions_label">
         <item quantity="one">session</item>
         <item quantity="other">sessions</item>
@@ -1048,5 +1048,4 @@
     <string name="calendar_no_plans">Nothing planned</string>
     <string name="cd_calendar_day_has_plans">Has planned tasks</string>
     <string name="settings_brightness">Light or dark</string>
-    <string name="focus_gaps_disclosure_decline">Not now</string>
 </resources>
