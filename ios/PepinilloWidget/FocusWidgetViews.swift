@@ -581,8 +581,10 @@ struct FocusWidgetMedium: View {
                         .shadow(color: modeColor.opacity(renderingMode == .accented ? 0.10 : 0.25), radius: 4)
                 }
             }
-            .frame(width: 140)
-            .offset(x: -16)
+            // Same size and place as the ring of a running session, so starting one
+            // does not move it. Wider, it touched the widget's edge.
+            .frame(width: 118, height: 118)
+            .padding(.trailing, 18)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack {

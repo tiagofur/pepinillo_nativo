@@ -1600,3 +1600,23 @@ func checkpointWAL(at storeURL: URL) {
         persistenceLogger.warning("WAL checkpoint returned \(rc): \(msg, privacy: .public) (log=\(logSize) frames=\(framesCheckpointed))")
     }
 }
+
+// MARK: - External Command Delivery
+
+/// Hands a command from a widget or Control Center button to the app at once.
+///
+/// On iOS those intents are `LiveActivityIntent`s, so the system runs them in the
+/// app's process, waking it if it was suspended. Without this the app only read
+/// the flags when it was next opened: until then the Live Activity kept counting
+/// a stopped session, the engine kept adding time to it, and a session started
+/// from a widget had no Live Activity and no end-of-phase notification.
+@MainActor
+enum ExternalCommandDelivery {
+    /// Installed by the iOS app. Nil in extensions and on macOS, where the
+    /// Darwin signal does this job.
+    static var handler: (@MainActor () async -> Void)?
+
+    static func deliver() async {
+        await handler?()
+    }
+}

@@ -371,6 +371,7 @@ struct PepinilloApp: App {
         // Install notification delegate and register categories before the app can receive any notifications
         NotificationDelegate.shared.install()
         NotificationClient.registerCategories()
+        WidgetCommandDelivery.installForLaunch()
 
         // Startup heavy work (SwiftData store open + migration) is performed asynchronously
         // by AppBootstrap so first SwiftUI frame renders immediately on physical devices.
@@ -381,6 +382,7 @@ struct PepinilloApp: App {
             if let store = bootstrap.store, let container = bootstrap.modelContainer {
                 AppView(store: store)
                     .modelContainer(container)
+                    .onAppear { WidgetCommandDelivery.install(store: store) }
                     .onChange(of: scenePhase) { _, newPhase in
                         switch newPhase {
                         case .active:

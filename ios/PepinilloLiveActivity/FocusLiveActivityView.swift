@@ -64,18 +64,33 @@ private struct FocusLiveTimerText: View {
 
     var body: some View {
         if let start = state.timerStart, let end = state.timerEnd, !state.isPaused {
-            Text(timerInterval: start...end, countsDown: true)
-                .font(font)
-                .monospacedDigit()
+            fitted(
+                Text(timerInterval: start...end, countsDown: true),
+                hasHours: end.timeIntervalSince(start) >= 3600
+            )
         } else if let start = state.timerStart, state.countsDown == false, !state.isPaused {
-            Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                .font(font)
-                .monospacedDigit()
+            fitted(
+                Text(timerInterval: start...Date.distantFuture, countsDown: false),
+                hasHours: true
+            )
         } else {
             Text(state.formattedTime)
                 .font(font)
                 .monospacedDigit()
         }
+    }
+
+    /// A timer text takes all the width it is offered, which stretched the
+    /// Dynamic Island across the status bar. Give it the width of its widest value.
+    private func fitted(_ timer: Text, hasHours: Bool) -> some View {
+        Text(verbatim: hasHours ? "0:00:00" : "00:00")
+            .hidden()
+            .overlay(alignment: .trailing) {
+                timer.multilineTextAlignment(.trailing)
+            }
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
     }
 }
 
