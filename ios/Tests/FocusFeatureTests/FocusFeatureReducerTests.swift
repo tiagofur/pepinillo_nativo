@@ -1088,6 +1088,37 @@ struct FocusGhostAdoptTests {
         #expect(savedSessions.value.first?.wasCompleted == false)
     }
 
+    /// #1203: the record uses the real end, not the moment the app woke up.
+    @Test func intervalEndedWhileSuspendedIsSavedAtItsRealEnd() async {
+        let savedSessions = LockIsolated<[FocusSessionResult]>([])
+        let realEnd = Date.now.addingTimeInterval(-600)
+
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.elapsedSeconds = 300
+        state.phaseEndedAt = realEnd
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveSession = { result in
+                savedSessions.withValue { $0.append(result) }
+            }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.phaseCompleted(.work(number: 1, total: 4)))
+        await store.finish()
+
+        #expect(savedSessions.value.count == 1)
+        #expect(savedSessions.value.first?.endedAt == realEnd)
+        #expect(savedSessions.value.first?.startedAt == realEnd.addingTimeInterval(-300))
+        #expect(savedSessions.value.first?.actualDuration == 300)
+    }
+
     // MARK: - Pomodoro Journal Linkage (issue #171)
 
     @Test func phaseCompletedWorkIntervalTracksPersistedSessionForJournal() async {

@@ -462,7 +462,7 @@ public actor FocusEngine {
             phase: current.phase,
             // Each Pomodoro is saved on its own; the other modes save the session.
             startedAt: current.mode == .pomodoro ? (phaseStartedAt ?? current.startedAt) : current.startedAt,
-            endedAt: Date.now,
+            endedAt: current.phaseEndedAt ?? Date.now,
             targetDuration: current.targetDuration,
             actualDuration: phaseElapsed,
             wasCompleted: completed,
@@ -773,6 +773,9 @@ public actor FocusEngine {
 
             // Phase complete?
             if remaining <= 0 {
+                let lateBy = max(0, effectiveElapsed - target)
+                current.phaseEndedAt = phaseTimerEnd ?? Date.now.addingTimeInterval(-lateBy)
+                current.elapsedSeconds = target
                 current.remainingSeconds = 0
                 current.progress = 1.0
                 state = current
@@ -938,6 +941,7 @@ public actor FocusEngine {
         current.progress = newTarget != nil ? 0.0 : nil
         current.elapsedSeconds = 0
         current.priorFocusSeconds = accumulatedFocusSeconds
+        current.phaseEndedAt = nil
 
         state = current
         phaseStartDate = Date.now

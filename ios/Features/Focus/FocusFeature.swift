@@ -30,6 +30,8 @@ struct FocusFeature {
         var activeMode: FocusMode?
         var phase: FocusPhase = .idle
         var elapsedSeconds: TimeInterval = 0
+        /// When the phase that just finished really ended (#1203).
+        var phaseEndedAt: Date?
         var remainingSeconds: TimeInterval?
         var progress: Double?
         var pomodoroNumber: Int?
@@ -738,6 +740,7 @@ struct FocusFeature {
             case .timerTicked(let sessionState):
                 let previousPhase = state.phase
                 state.elapsedSeconds = sessionState.elapsedSeconds
+                state.phaseEndedAt = sessionState.phaseEndedAt
                 state.remainingSeconds = sessionState.remainingSeconds
                 state.progress = sessionState.progress
                 state.phase = sessionState.phase
@@ -1000,7 +1003,8 @@ struct FocusFeature {
                     }
                     // Capture values for the persistence effect
                     let workDuration = state.elapsedSeconds
-                    let intervalStartedAt = Date.now.addingTimeInterval(-workDuration)
+                    let intervalEndedAt = state.phaseEndedAt ?? Date.now
+                    let intervalStartedAt = intervalEndedAt.addingTimeInterval(-workDuration)
                     let sessionID = UUID()
                     state.lastPersistedPomodoroSessionID = sessionID
                     state.lastPersistedPomodoroDuration = workDuration
@@ -1012,7 +1016,7 @@ struct FocusFeature {
                         mode: .pomodoro,
                         phase: .work(number: pomNumber, total: total),
                         startedAt: intervalStartedAt,
-                        endedAt: Date.now,
+                        endedAt: intervalEndedAt,
                         targetDuration: config.pomodoroDuration,
                         actualDuration: workDuration,
                         wasCompleted: true,
@@ -1043,7 +1047,7 @@ struct FocusFeature {
                     healthLogEffect = .run { [healthClient, persistence] _ in
                         let prefs = try await persistence.fetchPreferences()
                         guard prefs.healthLoggingEnabled, healthClient.isAuthorized() else { return }
-                        try await healthClient.logMindfulMinutes(intervalStartedAt, Date.now)
+                        try await healthClient.logMindfulMinutes(intervalStartedAt, intervalEndedAt)
                     }
                 }
 
@@ -1647,6 +1651,7 @@ struct FocusFeature {
         state.activeMode = nil
         state.phase = .idle
         state.elapsedSeconds = 0
+        state.phaseEndedAt = nil
         // Preserve pomodoroNumber so the next session starts with correct cycle position
         state.progress = nil
         state.linkedTaskID = nil
