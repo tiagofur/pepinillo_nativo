@@ -4,6 +4,7 @@
 // Unit tests for StreakProtectionService.
 // Tests the pure function: history + isPro + today → StreakResult.
 
+import ComposableArchitecture
 import Testing
 import Foundation
 @testable import Pepinillo
@@ -226,5 +227,71 @@ struct StreakProtectionTests {
         let result = compute(history: [missedDay], isPro: true)
         #expect(result.days == 0)
         #expect(result.protectionApplied == false)
+    }
+
+    // MARK: - Summary shared by every screen (#1191)
+
+    private func summary(_ history: [DailyStatsDTO], isPro: Bool = false) -> StreakSummary {
+        StreakSummary(history: history, isPro: isPro, today: today, calendar: calendar)
+    }
+
+    @Test("Best streak looks at the whole history")
+    func summaryFindsPastBest() {
+        let history = [0, 1, 10, 11, 12, 13].map { stat(daysAgo: $0, from: today) }
+        #expect(summary(history).current == 2)
+        #expect(summary(history).best == 4)
+        #expect(summary([]).best == 0)
+    }
+
+    @Test("Best streak is never below the current one", arguments: [false, true])
+    func summaryBestCoversCurrent(isPro: Bool) {
+        // Pro protection covers the missed day, so the current streak is longer
+        // than any run of consecutive days.
+        let result = summary([0, 1, 3, 4].map { stat(daysAgo: $0, from: today) }, isPro: isPro)
+        #expect(result.current == (isPro ? 5 : 2))
+        #expect(result.best == (isPro ? 5 : 2))
+    }
+
+    @Test("Settings, weekly review, Profile and Dashboard show the same streak")
+    @MainActor
+    func everyScreenAgrees() async throws {
+        let now = Date.now
+        let history = [0, 1, 2].map { offset in
+            DailyStatsDTO(
+                date: Calendar.current.date(byAdding: .day, value: -offset, to: now)!,
+                totalFocusMinutes: 25, sessionsCompleted: 1, tasksCompleted: 0
+            )
+        }
+        let dependencies: (inout DependencyValues) -> Void = {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in history }
+            $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchSessionCount = { _ in 3 }
+            $0.persistenceClient.fetchEarlyBirdSessionCount = { _ in 0 }
+            $0.persistenceClient.fetchCompletedPomodoroCount = { _ in 3 }
+            $0.persistenceClient.fetchCompletedFlowtimeCount = { _ in 0 }
+            $0.persistenceClient.resolveAchievements = { $0 }
+            $0.keychainClient.hasTokens = { false }
+            $0.healthClient.isAuthorized = { false }
+        }
+
+        let settings = TestStore(initialState: SettingsFeature.State(), reducer: { SettingsFeature() }, withDependencies: dependencies)
+        settings.exhaustivity = .off
+        await settings.send(.onAppear)
+        await settings.skipReceivedActions()
+        #expect(settings.state.currentStreakDays == 3)
+
+        let weekly = TestStore(initialState: WeeklyReviewFeature.State(), reducer: { WeeklyReviewFeature() }, withDependencies: dependencies)
+        weekly.exhaustivity = .off
+        await weekly.send(.onAppear)
+        await weekly.skipReceivedActions()
+        #expect(weekly.state.currentStreakDays == 3)
+
+        let dashboard = TestStore(initialState: AnalyticsFeature.State(), reducer: { AnalyticsFeature() }, withDependencies: dependencies)
+        dashboard.exhaustivity = .off
+        await dashboard.send(.onAppear)
+        await dashboard.skipReceivedActions()
+        #expect(dashboard.state.currentStreakDays == 3)
+        #expect(dashboard.state.longestStreakDays == 3)
     }
 }

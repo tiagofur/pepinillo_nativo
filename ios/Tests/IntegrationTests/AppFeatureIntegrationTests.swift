@@ -357,6 +357,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }
@@ -402,6 +403,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }
@@ -457,6 +459,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }
@@ -1954,7 +1957,7 @@ struct AppFeatureIntegrationTests {
             $0.syncClient.syncAll = { }
             $0.webSocketClient.connect = { }
             $0.webSocketClient.disconnect = { }
-            $0.focusClient.adoptGhostSession = { _, _, _, _, _ in }
+            $0.focusClient.adoptGhostSession = { _, _, _, _, _, _ in }
             $0.focusClient.currentState = { nil }
             $0.focusClient.events = { .finished }
             $0.liveActivityClient.isAvailable = { false }

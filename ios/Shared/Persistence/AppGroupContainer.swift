@@ -601,6 +601,19 @@ enum AppGroupDefaults {
         set { defaults?.set(newValue, forKey: "activeSessionPhaseIsLongBreak") }
     }
 
+    /// Focus done in earlier phases of the running session, and when it started.
+    /// Only launch recovery reads them: without them, dying during a Flowtime
+    /// break lost the focus before it (#1197).
+    static var activeSessionPriorFocus: TimeInterval {
+        get { defaults?.double(forKey: "activeSessionPriorFocus") ?? 0 }
+        set { defaults?.set(newValue, forKey: "activeSessionPriorFocus") }
+    }
+
+    static var activeSessionStartedAt: Date? {
+        get { defaults?.object(forKey: "activeSessionStartedAt") as? Date }
+        set { defaults?.set(newValue, forKey: "activeSessionStartedAt") }
+    }
+
     /// Target seconds of the pending phase while the engine holds
     /// (`waitingForNextPhase`). Lets widgets show what is coming next instead
     /// of a stale countdown of the finished phase.
@@ -1014,6 +1027,8 @@ enum AppGroupDefaults {
                 pomodoroNumber: activeSessionPomodoroNumber,
                 totalPomodoros: activeSessionTotalPomodoros,
                 taskID: activeTaskID,
+                priorFocus: activeSessionPriorFocus,
+                sessionStartedAt: activeSessionStartedAt,
                 now: now
             )
         }
@@ -1035,9 +1050,28 @@ enum AppGroupDefaults {
             pomodoroNumber: Int?,
             totalPomodoros: Int?,
             taskID: String?,
+            priorFocus: TimeInterval = 0,
+            sessionStartedAt: Date? = nil,
             now: Date = Date.now
         ) -> GhostSessionSnapshot? {
             guard isSessionActive, !isWaiting else { return nil }
+            // Flowtime saves the whole session, so its focus counts even when it
+            // died during a break; the break itself never does.
+            if modeName == "flowtime", priorFocus > 0 {
+                let phaseStart = timerStart ?? now
+                let current = isBreak ? 0 : min(max(0, elapsed), max(0, now.timeIntervalSince(phaseStart)))
+                let focus = priorFocus + current
+                if focus >= minimumGhostPersistSeconds {
+                    let end = isBreak ? phaseStart : now
+                    return GhostSessionSnapshot(
+                        modeName: modeName,
+                        startedAt: sessionStartedAt ?? end.addingTimeInterval(-focus),
+                        endedAt: end,
+                        actualDuration: focus,
+                        taskID: taskID
+                    )
+                }
+            }
             if !isPaused, let timerStart, let timerEnd, timerEnd > timerStart, now >= timerEnd {
                 let target = timerEnd.timeIntervalSince(timerStart)
                 return GhostSessionSnapshot(
@@ -1172,6 +1206,8 @@ enum AppGroupDefaults {
         defaults?.removeObject(forKey: "activeSessionPhase")
         defaults?.set(false, forKey: "activeSessionPhaseIsBreak")
         defaults?.set(false, forKey: "activeSessionPhaseIsLongBreak")
+        defaults?.removeObject(forKey: "activeSessionPriorFocus")
+        defaults?.removeObject(forKey: "activeSessionStartedAt")
         defaults?.removeObject(forKey: "activeSessionNextPhaseTarget")
         defaults?.removeObject(forKey: "activeSessionProgress")
         defaults?.removeObject(forKey: "activeSessionPomodoroNumber")

@@ -79,6 +79,12 @@ struct AnalyticsFeature {
                 case .year:  return 364
                 }
             }
+
+            /// Midnight of the first day. Counting back from the current time
+            /// dropped that day's morning (#1192).
+            func start(endingAt end: Date, calendar: Calendar) -> Date? {
+                calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: end))
+            }
         }
 
         /// One bar in the bar chart — represents a single day.
@@ -340,30 +346,28 @@ struct AnalyticsFeature {
         .run { [persistence, isPro] send in
             let calendar = Calendar.current
             let end = Date.now
-            guard let start = calendar.date(byAdding: .day, value: -(period.days - 1), to: end) else {
+            guard let start = period.start(endingAt: end, calendar: calendar) else {
                 await send(.allDataLoaded(snapshots: [], insights: .empty, streakDays: 0, longestStreak: 0, streakProtectionApplied: false, achievements: [], weeklyInsights: []))
                 return
             }
 
             do {
-                // Fetch concurrently: period sessions, preferences, all-time daily
+                // Fetch concurrently: period sessions, all-time daily
                 // stats for streak computation. Achievement counts use scoped SQLite
                 // COUNTs instead of loading the entire FocusSessionRecord table
                 // (issue #73). They are lifetime tallies, querying from
                 // Date.distantPast — but the work happens in SQLite (SELECT COUNT +
                 // predicate) instead of deserializing every row in Swift.
                 async let periodSessionsFetch = persistence.fetchSessions(start, end)
-                async let prefsFetch = persistence.fetchPreferences()
                 async let allStatsFetch = persistence.fetchDailyStatsRange(Date.distantPast, end)
                 async let earlyBirdCountFetch = persistence.fetchEarlyBirdSessionCount(Date.distantPast)
                 async let pomodoroCompletedFetch = persistence.fetchCompletedPomodoroCount(Date.distantPast)
                 async let flowtimeCompletedFetch = persistence.fetchCompletedFlowtimeCount(Date.distantPast)
                 async let allTimeTotalFetch = persistence.fetchSessionCount(Date.distantPast)
 
-                let (periodSessions, prefs, allDailyStats,
+                let (periodSessions, allDailyStats,
                      earlyBirdCount, pomodoroCompleted, flowtimeCompleted, allTimeTotal) = try await (
                     periodSessionsFetch,
-                    prefsFetch,
                     allStatsFetch,
                     earlyBirdCountFetch,
                     pomodoroCompletedFetch,
@@ -420,7 +424,7 @@ struct AnalyticsFeature {
                     snapshots: snapshots,
                     insights: insights,
                     streakDays: streakResult.days,
-                    longestStreak: prefs.longestStreakDays,
+                    longestStreak: StreakSummary(history: allDailyStats, isPro: isPro, today: end, calendar: calendar).best,
                     streakProtectionApplied: streakResult.protectionApplied,
                     achievements: achievements,
                     weeklyInsights: weeklyInsights

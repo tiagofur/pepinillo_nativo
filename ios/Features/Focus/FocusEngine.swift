@@ -32,6 +32,12 @@ public actor FocusEngine {
 
     // Date-based timing (drift-free)
     private var phaseStartDate: Date?
+    /// When the current phase began. Unlike `phaseStartDate` it never moves:
+    /// it is the start time of a saved Pomodoro (#1193).
+    private var phaseStartedAt: Date?
+    /// Widget commands issued before this are leftovers. A resumed session keeps
+    /// its original `startedAt`, so that date cannot tell them apart.
+    private var commandsValidFrom: Date?
     private var totalPausedDuration: TimeInterval = 0
 
     // S1: accumulated focus-phase time across phase transitions within one session.
@@ -162,6 +168,8 @@ public actor FocusEngine {
 
         self.state = sessionState
         self.phaseStartDate = effectiveStart
+        self.phaseStartedAt = effectiveStart
+        self.commandsValidFrom = effectiveStart
         self.phaseTimerEnd = timerEnd
         self.totalPausedDuration = 0
         self.accumulatedFocusSeconds = 0
@@ -174,15 +182,16 @@ public actor FocusEngine {
     /// Adopt a killed session as live (Sprint-5 T1): rebuilds in-memory state
     /// from ghost anchors with wall-clock math. Only the focus observed from
     /// now on counts — absence is unmeasurable (no kill timestamp exists), so
-    /// elapsed excludes it and multi-phase totals before the ghost phase stay
-    /// unrecoverable (never persisted). Emits nothing; ticking resumes below.
+    /// elapsed excludes it. `prior` brings back the focus of the phases before
+    /// the ghost one (#1197). Emits nothing; ticking resumes below.
     /// Fail-closed: only an idle engine adopts (fresh-launch invariant).
     public func adoptGhostSession(
         mode: FocusMode,
         config: FocusConfig = .default,
         phase: FocusPhase,
         elapsed: TimeInterval,
-        linkedTaskID: UUID? = nil
+        linkedTaskID: UUID? = nil,
+        prior: PriorFocus = PriorFocus()
     ) {
         guard state == nil else { return }
 
@@ -220,11 +229,11 @@ public actor FocusEngine {
         }
 
         let now = Date.now
-        let sessionState = FocusSessionState(
+        var sessionState = FocusSessionState(
             id: UUID(),
             mode: mode,
             phase: phase,
-            startedAt: now,
+            startedAt: prior.sessionStartedAt ?? now,
             elapsedSeconds: effectiveElapsed,
             targetDuration: targetDuration,
             remainingSeconds: effectiveRemaining,
@@ -234,11 +243,15 @@ public actor FocusEngine {
             totalPomodoros: totalPomodoros
         )
 
+        sessionState.priorFocusSeconds = prior.seconds
+
         self.state = sessionState
         self.phaseStartDate = now.addingTimeInterval(-effectiveElapsed)
+        self.phaseStartedAt = self.phaseStartDate
+        self.commandsValidFrom = now
         self.phaseTimerEnd = nil
         self.totalPausedDuration = 0
-        self.accumulatedFocusSeconds = 0
+        self.accumulatedFocusSeconds = prior.seconds
         self.breakSuggestionEmitted = false
         self.midpointEmitted = false
 
@@ -285,6 +298,8 @@ public actor FocusEngine {
         let linkedTaskID: UUID?
         /// Full duration the phase started with; nil for open-ended modes.
         var targetDuration: TimeInterval? = nil
+        /// Focus done before this phase (Flowtime).
+        var prior = PriorFocus()
     }
 
     /// Decide whether a ghost snapshot is resumable (Sprint-5 T2): wall-clock
@@ -445,7 +460,8 @@ public actor FocusEngine {
             id: current.id,
             mode: current.mode,
             phase: current.phase,
-            startedAt: current.startedAt,
+            // Each Pomodoro is saved on its own; the other modes save the session.
+            startedAt: current.mode == .pomodoro ? (phaseStartedAt ?? current.startedAt) : current.startedAt,
             endedAt: Date.now,
             targetDuration: current.targetDuration,
             actualDuration: phaseElapsed,
@@ -771,12 +787,13 @@ public actor FocusEngine {
     }
 
     private func isStaleExternalPauseCommand(for current: FocusSessionState) -> Bool {
+        let validFrom = commandsValidFrom ?? current.startedAt
         if let issuedAt = AppGroupDefaults.externalCommandIssuedAt {
-            return issuedAt < current.startedAt
+            return issuedAt < validFrom
         }
 
         if let pausedAt = AppGroupDefaults.activeSessionPausedAt {
-            return pausedAt < current.startedAt
+            return pausedAt < validFrom
         }
 
         return true
@@ -859,7 +876,7 @@ public actor FocusEngine {
                 id: UUID(),
                 mode: .pomodoro,
                 phase: phase,
-                startedAt: Date.now.addingTimeInterval(-partialElapsed),
+                startedAt: phaseStartedAt ?? Date.now.addingTimeInterval(-partialElapsed),
                 endedAt: Date.now,
                 targetDuration: current.targetDuration,
                 actualDuration: partialElapsed,
@@ -920,11 +937,14 @@ public actor FocusEngine {
         current.remainingSeconds = newTarget
         current.progress = newTarget != nil ? 0.0 : nil
         current.elapsedSeconds = 0
+        current.priorFocusSeconds = accumulatedFocusSeconds
 
         state = current
         phaseStartDate = Date.now
+        phaseStartedAt = phaseStartDate
         phaseTimerEnd = nil
         totalPausedDuration = 0
+        if current.mode == .pomodoro { pauseCount = 0 }
 
         if current.mode == .flowtime, resolvedPhase == .flow {
             breakSuggestionEmitted = false
@@ -948,6 +968,7 @@ public actor FocusEngine {
         strategy = nil
         state = nil
         phaseStartDate = nil
+        phaseStartedAt = nil
         totalPausedDuration = 0
         accumulatedFocusSeconds = 0
         currentPomodoroNumber = 1

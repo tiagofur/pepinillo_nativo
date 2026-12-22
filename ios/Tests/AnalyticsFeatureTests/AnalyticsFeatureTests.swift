@@ -57,6 +57,17 @@ struct AnalyticsFeatureTests {
         #expect(state.todaySessions == 1)
     }
 
+    /// #1192: a period covers whole days, whatever the time it is opened at.
+    @Test(arguments: [0, 1, 9, 23], AnalyticsFeature.State.Period.allCases)
+    func periodStartsAtMidnight(hour: Int, period: AnalyticsFeature.State.Period) throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let now = try #require(calendar.date(bySettingHour: hour, minute: 59, second: 0, of: today))
+        let start = try #require(period.start(endingAt: now, calendar: calendar))
+        #expect(start == calendar.startOfDay(for: start))
+        #expect(calendar.dateComponents([.day], from: start, to: today).day == period.days - 1)
+    }
+
     // MARK: - Period Changes
 
     @Test func periodChangeUpdatesState() async {

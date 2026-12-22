@@ -45,6 +45,7 @@ public final class UserPreferences {
     public var hasCompletedOnboarding: Bool = false
 
     // Streak
+    // Never written: read the streak from `StreakSummary` (#1191).
     public var currentStreakDays: Int = 0
     public var longestStreakDays: Int = 0
     public var lastFocusDate: Date?
