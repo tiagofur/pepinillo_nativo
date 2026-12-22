@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.feature.dashboard.model.FOCUS_SCORE_MIN_DAYS
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import dev.creapolis.pepinillo.domain.timer.TimerStatus
@@ -219,6 +220,7 @@ class DashboardViewModel @Inject constructor(
             peakHourRange = peakHours,
             bestDayOfWeek = bestDay,
             focusScore = focusScore,
+            focusScoreReady = allDays.count { it.sessionsCompleted > 0 } >= FOCUS_SCORE_MIN_DAYS,
             achievements = achievements,
             completionRate = completionRate,
         )

@@ -320,6 +320,22 @@ class DashboardViewModelTest {
         assertEquals(57, vm.stats.value.focusScore)
     }
 
+    @Test
+    fun `focusScore waits for three days of focus`() = runTest {
+        val today = SessionRepository.startOfDay(System.currentTimeMillis())
+        for ((days, ready) in listOf(2 to false, 3 to true)) {
+            every { sessionRepository.getAllDaysWithSessions() } returns flowOf(
+                List(days) { DailyStatsEntity(date = SessionRepository.addDays(today, -it), sessionsCompleted = 1) } +
+                    // A day with only abandoned time does not count.
+                    DailyStatsEntity(date = SessionRepository.addDays(today, -9), totalMinutes = 5),
+            )
+            val vm = createViewModel()
+            collectStats(vm)
+            advanceUntilIdle()
+            assertEquals(ready, vm.stats.value.focusScoreReady)
+        }
+    }
+
     // -----------------------------------------------------------------------
     // reflectionPreviews tests
     // -----------------------------------------------------------------------

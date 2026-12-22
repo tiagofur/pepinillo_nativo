@@ -183,7 +183,7 @@ internal fun PatternCard(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
@@ -191,6 +191,7 @@ internal fun PatternCard(
             text = title,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

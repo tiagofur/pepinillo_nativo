@@ -1,8 +1,12 @@
 package dev.creapolis.pepinillo.feature.dashboard
 
+import dev.creapolis.pepinillo.feature.dashboard.model.FOCUS_SCORE_MIN_DAYS
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import dev.creapolis.pepinillo.feature.paywall.PaywallReason
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.BadgedBox
@@ -24,7 +28,6 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Summarize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -106,7 +109,8 @@ fun DashboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Takes what the four actions leave, so a narrow phone never shrinks them.
+            // Weekly and monthly reviews have their own cards below, not icons here.
+            // Takes what the two actions leave, so a narrow phone never shrinks them.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.dashboard_title),
@@ -138,41 +142,6 @@ fun DashboardScreen(
                             icon = Icons.Rounded.AutoAwesome,
                             label = stringResource(R.string.ai_report_button),
                             locked = !canUseAI,
-                        )
-                    }
-                }
-                TooltipBox(
-                    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                    tooltip = {
-                        PlainTooltip {
-                            Text(stringResource(R.string.cd_weekly_review))
-                        }
-                    },
-                    state = rememberTooltipState()
-                ) {
-                    IconButton(onClick = onWeeklyReviewClick) {
-                        ProLockedIcon(
-                            icon = Icons.Rounded.Summarize,
-                            label = stringResource(R.string.cd_weekly_review),
-                            locked = !hasLocalPremium,
-                        )
-                    }
-                }
-                TooltipBox(
-                    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                    tooltip = {
-                        PlainTooltip {
-                            Text(stringResource(R.string.cd_monthly_review))
-                        }
-                    },
-                    state = rememberTooltipState()
-                ) {
-                    IconButton(onClick = onMonthlyReviewClick) {
-                        // #1134: DateRange looked like the Calendar action next to it.
-                        ProLockedIcon(
-                            icon = Icons.Rounded.Insights,
-                            label = stringResource(R.string.cd_monthly_review),
-                            locked = !hasLocalPremium,
                         )
                     }
                 }
@@ -293,34 +262,42 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PatternCard(
                 title = stringResource(R.string.dashboard_peak_hours),
                 value = stats.peakHourRange.ifEmpty { "\u2013" },
                 icon = Icons.Rounded.AccessTime,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             PatternCard(
                 title = stringResource(R.string.dashboard_best_day),
                 value = stats.bestDayOfWeek.ifEmpty { "\u2013" },
                 icon = Icons.Rounded.Star,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PatternCard(
                 title = stringResource(R.string.dashboard_focus_score),
-                value = stringResource(R.string.dashboard_focus_score_value, stats.focusScore),
+                // A week-long average reads as a failing grade on the first day.
+                value = if (stats.focusScoreReady) {
+                    stringResource(R.string.dashboard_focus_score_value, stats.focusScore)
+                } else {
+                    "\u2013"
+                },
                 icon = Icons.Rounded.EmojiEvents,
-                subtitle = focusScoreQualifier(stats.focusScore)
-                    ?.let { stringResource(it) },
-                modifier = Modifier.weight(1f),
+                subtitle = if (stats.focusScoreReady) {
+                    focusScoreQualifier(stats.focusScore)?.let { stringResource(it) }
+                } else {
+                    stringResource(R.string.dashboard_focus_score_pending, FOCUS_SCORE_MIN_DAYS)
+                },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             // Longest session — was an empty placeholder; now surfaces a computed-but-unshown stat.
             PatternCard(
@@ -331,7 +308,7 @@ fun DashboardScreen(
                     "\u2013"
                 },
                 icon = Icons.Rounded.HourglassTop,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
 
@@ -426,7 +403,10 @@ private fun ProLockedIcon(icon: ImageVector, label: String, locked: Boolean) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .padding(1.dp)
+                        .size(12.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

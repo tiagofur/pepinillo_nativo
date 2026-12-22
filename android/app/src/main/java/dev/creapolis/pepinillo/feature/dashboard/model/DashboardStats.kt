@@ -120,6 +120,8 @@ data class DashboardStats(
     val peakHourRange: String = "",
     val bestDayOfWeek: String = "",
     val focusScore: Int = 0,
+    /** False until there are [FOCUS_SCORE_MIN_DAYS] days of focus in all the history. */
+    val focusScoreReady: Boolean = true,
     val achievements: List<Achievement> = emptyList(),
     val completionRate: Double = 0.0,
 )
@@ -130,6 +132,9 @@ data class ReflectionPreviews(
     val monthlyMinutes: Int = 0,
     val monthlySessions: Int = 0,
 )
+
+/** Days of focus before the score says anything useful. */
+const val FOCUS_SCORE_MIN_DAYS = 3
 
 val DashboardStats.isEmpty: Boolean
     get() = !todayHasFocus && !periodHasFocus && currentStreak == 0 && bestStreak == 0
