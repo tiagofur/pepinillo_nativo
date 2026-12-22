@@ -276,10 +276,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Done")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     doneCell(current)
-                        // 36 pt-wide touch target; height stays row-limited
-                        // (30 pt) so table density is untouched (guide R2).
                         .frame(width: TouchTargets.macMinimum)
-                .frame(minHeight: 30)
                 }
             }
             .width(44)
@@ -393,13 +390,10 @@ struct MacPlanView: View {
                 // #1051 S1: the check swap animates (was inert without a
                 // covering transaction — audit round Mac content).
                 .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
-                .frame(width: TouchTargets.macMinimum)
-                .frame(minHeight: 30)
-                .contentShape(Rectangle())
+                .macTableRowTouchTarget()
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Text(
                 task.isCompleted
@@ -1065,8 +1059,7 @@ private struct MacTaskTitleCell: View {
                             Image(systemName: "info.circle")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
-                                .frame(minWidth: TouchTargets.macMinimum, minHeight: 30)
-                                .contentShape(Rectangle())
+                                .macTableRowTouchTarget()
                         }
                         .buttonStyle(.plain)
                         .opacity(showsInfoButton ? 1 : 0)
