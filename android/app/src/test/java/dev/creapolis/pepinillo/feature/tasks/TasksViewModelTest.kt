@@ -585,6 +585,23 @@ class TasksViewModelTest {
         assertNull("the undo window closes", viewModel.parsedDateUndoEvent.value)
     }
 
+    @Test
+    fun `a quick add announces the new task so the list can show it`() = runTest {
+        stubQuickAddPath()
+        every { featureGate.canAddTask(any()) } returns true
+        val created = slot<Task>()
+        coEvery { taskRepository.addTask(capture(created)) } returns Result.success(Unit)
+        val added = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+            viewModel.addedTaskId.collect { added.add(it) }
+        }
+
+        viewModel.addQuickTask("Buy bread")
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(listOf(created.captured.id), added)
+    }
+
     // ── Drag-to-reorder (#1071 S1/S2/S4) ──
 
     @Test

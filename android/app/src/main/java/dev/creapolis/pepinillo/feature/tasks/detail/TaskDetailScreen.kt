@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.tasks.detail
 
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -710,7 +711,7 @@ fun TaskDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    imageVector = Icons.Rounded.Timer,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     modifier = Modifier.size(20.dp)
@@ -729,6 +730,7 @@ fun TaskDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 IconButton(
+                                    enabled = task.estimatedPomodoros > 1,
                                     onClick = { if (task.estimatedPomodoros > 1) viewModel.updateEstimatedPomodoros(task.estimatedPomodoros - 1) },
                                 ) {
                                     // clearAndSetSemantics so TalkBack announces the action
@@ -740,11 +742,12 @@ fun TaskDetailScreen(
                                     )
                                 }
                                 Text(
-                                    text = "${task.estimatedPomodoros} \uD83C\uDF45",
+                                    text = "${task.estimatedPomodoros}",
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 IconButton(
+                                    enabled = task.estimatedPomodoros < 8,
                                     onClick = { if (task.estimatedPomodoros < 8) viewModel.updateEstimatedPomodoros(task.estimatedPomodoros + 1) },
                                 ) {
                                     Text(
