@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -772,6 +773,23 @@ class SyncEngineTest {
         assertEquals(2, saved.tasksCompleted) // preserved tasksCompleted
         assertEquals(30, saved.longestSessionMinutes) // preserved longestSessionMinutes
         assertTrue(saved.isDirty) // remained dirty because local was strictly higher
+    }
+
+    @Test
+    fun `syncDailyStats clears dirty when only the truncated day total exceeds the server`() = runTest {
+        // 40 s of Pomodoro + 40 s of Flow: 1 min in the day, 0 in each mode (#1169).
+        coEvery { dailyStatsDao.getDirtyStats() } returns emptyList()
+        coEvery { dailyStatsDao.getStatsForDate(any()) } returns
+            DailyStatsEntity(date = 1700000000000L, totalMinutes = 1, sessionsCompleted = 0, isDirty = true)
+        coEvery { apiClient.getStats(any(), any()) } returns
+            NetworkResult.Success(listOf(FocusStatsDto(date = "2026-07-22", count = 0)))
+        val saved = slot<DailyStatsEntity>()
+        coEvery { dailyStatsDao.upsert(capture(saved)) } returns Unit
+
+        syncEngine.syncDailyStats()
+
+        assertEquals(1, saved.captured.totalMinutes)
+        assertFalse(saved.captured.isDirty)
     }
 
     // -----------------------------------------------------------------------

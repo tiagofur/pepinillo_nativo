@@ -339,13 +339,15 @@ private fun DayDetailCard(detail: DayDetail) {
             fontWeight = FontWeight.Bold,
         )
 
-        if (detail.sessionsCompleted > 0 || detail.taskCount > 0) {
+        if (detail.sessions.isNotEmpty() || detail.taskCount > 0) {
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                SummaryItem(value = "${detail.totalMinutes}", label = stringResource(R.string.calendar_stat_min))
+                // Time was logged, but less than a minute of it.
+                val underMinute = detail.totalMinutes == 0 && detail.sessions.isNotEmpty()
+                SummaryItem(value = if (underMinute) "< 1" else "${detail.totalMinutes}", label = stringResource(R.string.calendar_stat_min))
                 SummaryItem(value = "${detail.sessionsCompleted}", label = stringResource(R.string.calendar_stat_sessions))
                 SummaryItem(value = "${detail.taskCount}", label = stringResource(R.string.calendar_stat_tasks))
             }

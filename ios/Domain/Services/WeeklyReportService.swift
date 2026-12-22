@@ -63,9 +63,9 @@ struct WeeklyReportService: Sendable {
 
         return WeeklyReportData(
             currentWeekMinutes: currentTotal / 60,
-            currentWeekSessions: currentWeekSessions.count,
+            currentWeekSessions: currentCompleted,
             previousWeekMinutes: prevTotal / 60,
-            previousWeekSessions: previousWeekSessions.count,
+            previousWeekSessions: previousWeekSessions.filter(\.wasCompleted).count,
             dominantMode: dominant,
             bestDayName: best?.key,
             bestDayMinutes: best?.value ?? 0,

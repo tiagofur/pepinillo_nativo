@@ -25,6 +25,8 @@ data class ModeUsage(
 data class WeeklyReportData(
     val currentWeekMinutes: Int = 0,
     val currentWeekSessions: Int = 0,
+    /** Any work time at all, even under a minute or abandoned. */
+    val hasFocus: Boolean = false,
     val previousWeekMinutes: Int = 0,
     val previousWeekSessions: Int = 0,
     val dominantMode: String? = null,
@@ -57,6 +59,8 @@ data class TopTaskUsage(
 data class MonthlyReportData(
     val currentMonthMinutes: Int = 0,
     val currentMonthSessions: Int = 0,
+    /** Any work time at all, even under a minute or abandoned. */
+    val hasFocus: Boolean = false,
     val previousMonthMinutes: Int = 0,
     val previousMonthSessions: Int = 0,
     val dominantMode: String? = null,
@@ -93,6 +97,8 @@ data class Achievement(
 data class DashboardStats(
     val todayMinutes: Int = 0,
     val todaySessions: Int = 0,
+    /** Any work time today, even under a minute or abandoned. */
+    val todayHasFocus: Boolean = false,
     val weekMinutes: Int = 0,
     val weekSessions: Int = 0,
     val currentStreak: Int = 0,
@@ -108,6 +114,8 @@ data class DashboardStats(
     val selectedPeriod: AnalyticsPeriod = AnalyticsPeriod.Week,
     val periodMinutes: Int = 0,
     val periodSessions: Int = 0,
+    /** Any work time in the period, even under a minute or abandoned. */
+    val periodHasFocus: Boolean = false,
     val chartData: List<DailyFocus> = emptyList(),
     val peakHourRange: String = "",
     val bestDayOfWeek: String = "",
@@ -124,4 +132,4 @@ data class ReflectionPreviews(
 )
 
 val DashboardStats.isEmpty: Boolean
-    get() = todayMinutes == 0 && weekMinutes == 0 && currentStreak == 0 && bestStreak == 0
+    get() = !todayHasFocus && !periodHasFocus && currentStreak == 0 && bestStreak == 0

@@ -164,7 +164,7 @@ struct CalendarView: View {
                 .font(.headline)
 
             // Summary row
-            if detail.sessionsCompleted > 0 || !detail.tasks.isEmpty {
+            if !detail.sessions.isEmpty || !detail.tasks.isEmpty {
                 HStack(spacing: 0) {
                     summaryItem(
                         icon: "brain.head.profile",

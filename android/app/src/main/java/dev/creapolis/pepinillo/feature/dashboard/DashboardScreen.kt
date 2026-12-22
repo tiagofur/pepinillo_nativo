@@ -252,6 +252,7 @@ fun DashboardScreen(
             streakProtectionApplied = stats.streakProtectionApplied,
             todayMinutes = stats.todayMinutes,
             todaySessions = stats.todaySessions,
+            todayHasFocus = stats.todayHasFocus,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -380,8 +381,8 @@ internal fun formatCompletionRate(rate: Double): String =
     if (rate == 0.0) "\u2013" else "${(rate * 100).toInt()}%"
 
 @Composable
-internal fun formatMinutes(totalMinutes: Int, hasSessions: Boolean = false): String {
-    if (totalMinutes == 0 && hasSessions) return stringResource(R.string.duration_under_minute)
+internal fun formatMinutes(totalMinutes: Int, hasFocus: Boolean = false): String {
+    if (totalMinutes == 0 && hasFocus) return stringResource(R.string.duration_under_minute)
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return if (hours > 0) {

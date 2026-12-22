@@ -30,7 +30,7 @@ internal fun SummaryCards(stats: DashboardStats) {
     ) {
         SummaryCard(
             title = stringResource(R.string.dashboard_focus_time),
-            value = formatMinutes(stats.periodMinutes, stats.periodSessions > 0),
+            value = formatMinutes(stats.periodMinutes, stats.periodHasFocus),
             icon = Icons.Rounded.AccessTime,
             modifier = Modifier.weight(1f),
         )
@@ -57,14 +57,14 @@ internal fun ReviewCards(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val hasWeek = weeklyReport.currentWeekMinutes > 0 || weeklyReport.currentWeekSessions > 0
+        val hasWeek = weeklyReport.hasFocus
         ReflectionCard(
             title = stringResource(R.string.cd_weekly_review),
             subtitle = if (hasWeek) {
                 pluralStringResource(
                     R.plurals.dashboard_weekly_review_preview,
                     weeklyReport.currentWeekSessions,
-                    formatMinutes(weeklyReport.currentWeekMinutes, weeklyReport.currentWeekSessions > 0),
+                    formatMinutes(weeklyReport.currentWeekMinutes, weeklyReport.hasFocus),
                     weeklyReport.currentWeekSessions,
                 )
             } else {
@@ -77,14 +77,14 @@ internal fun ReviewCards(
         )
 
         val hasMonth = stats.selectedPeriod == AnalyticsPeriod.Month &&
-            (monthlyReport.currentMonthMinutes > 0 || monthlyReport.currentMonthSessions > 0)
+            monthlyReport.hasFocus
         ReflectionCard(
             title = stringResource(R.string.cd_monthly_review),
             subtitle = if (hasMonth) {
                 pluralStringResource(
                     R.plurals.dashboard_monthly_review_preview,
                     monthlyReport.currentMonthSessions,
-                    formatMinutes(monthlyReport.currentMonthMinutes, monthlyReport.currentMonthSessions > 0),
+                    formatMinutes(monthlyReport.currentMonthMinutes, monthlyReport.hasFocus),
                     monthlyReport.currentMonthSessions,
                 )
             } else {

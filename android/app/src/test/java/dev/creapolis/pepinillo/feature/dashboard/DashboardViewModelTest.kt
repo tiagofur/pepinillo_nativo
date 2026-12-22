@@ -93,10 +93,6 @@ class DashboardViewModelTest {
 
         // Session repository: flows backed by MutableStateFlow for dynamic updates
         sessionRepository = mockk(relaxed = true) {
-            every { getTodayStats() } returns flowOf(null)
-            every { getWeekStats() } returns flowOf(emptyList<DailyStatsEntity>())
-            every { getMonthStats() } returns flowOf(emptyList<DailyStatsEntity>())
-            every { getYearStats() } returns flowOf(emptyList<DailyStatsEntity>())
             every { getAllDaysWithSessions() } returns flowOf(emptyList<DailyStatsEntity>())
             every { getWeekSessions() } returns weekSessionsFlow
             every { getMonthSessions() } returns monthSessionsFlow
@@ -254,6 +250,54 @@ class DashboardViewModelTest {
     }
 
     // -----------------------------------------------------------------------
+    // One counting rule across the Panel (#1169)
+    // -----------------------------------------------------------------------
+
+    @Test
+    fun `one short abandoned session reads the same everywhere on the Panel`() = runTest {
+        val session = workSession(wasCompleted = false)
+        weekSessionsFlow.value = listOf(session.copy(endTime = session.startTime + 40_000L, durationMillis = 40_000L))
+
+        val vm = createViewModel()
+        collectStats(vm)
+        collectWeeklyReport(vm)
+        advanceUntilIdle()
+
+        val stats = vm.stats.value
+        assertEquals(0, stats.todayMinutes)
+        assertEquals(0, stats.periodMinutes)
+        assertEquals(0, stats.chartData.last().minutes)
+        assertEquals(0, stats.todaySessions)
+        assertEquals(0, stats.periodSessions)
+        assertEquals(0, vm.weeklyReport.value.currentWeekSessions)
+        // The time still shows, as "< 1 min", instead of the first-day Panel.
+        assertTrue(stats.todayHasFocus)
+        assertTrue(stats.periodHasFocus)
+        assertTrue(vm.weeklyReport.value.hasFocus)
+        assertFalse(stats.isEmpty)
+    }
+
+    @Test
+    fun `an abandoned Pomodoro adds minutes but no session, today and in the total`() = runTest {
+        weekSessionsFlow.value = listOf(
+            workSession(durationMinutes = 25),
+            workSession(durationMinutes = 5, wasCompleted = false),
+        )
+
+        val vm = createViewModel()
+        collectStats(vm)
+        advanceUntilIdle()
+
+        val stats = vm.stats.value
+        assertEquals(30, stats.todayMinutes)
+        assertEquals(30, stats.periodMinutes)
+        assertEquals(30, stats.chartData.last().minutes)
+        assertEquals(1, stats.todaySessions)
+        assertEquals(1, stats.periodSessions)
+        assertEquals(0.5, stats.completionRate, 0.001)
+    }
+
+    // -----------------------------------------------------------------------
     // focusScore denominator (calendar days of the period, not days with rows)
     // -----------------------------------------------------------------------
 
@@ -264,11 +308,10 @@ class DashboardViewModelTest {
         // score = floor(2f/7 * 60 + 40) = 57. Old denominator (days with rows) gave 100.
         val today = SessionRepository.startOfDay(System.currentTimeMillis())
         val yesterday = SessionRepository.addDays(today, -1)
-        val rows = listOf(
-            DailyStatsEntity(date = today, totalMinutes = 210, sessionsCompleted = 3),
-            DailyStatsEntity(date = yesterday, totalMinutes = 210, sessionsCompleted = 3),
+        weekSessionsFlow.value = listOf(
+            workSession(durationMinutes = 210, startTime = today),
+            workSession(durationMinutes = 210, startTime = yesterday),
         )
-        every { sessionRepository.getWeekStats() } returns flowOf(rows)
 
         val vm = createViewModel()
         collectStats(vm)

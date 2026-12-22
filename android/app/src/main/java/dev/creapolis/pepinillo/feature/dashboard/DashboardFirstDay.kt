@@ -50,6 +50,7 @@ internal fun FirstDayPanel(
             streakProtectionApplied = stats.streakProtectionApplied,
             todayMinutes = stats.todayMinutes,
             todaySessions = stats.todaySessions,
+            todayHasFocus = stats.todayHasFocus,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))

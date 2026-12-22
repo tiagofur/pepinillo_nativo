@@ -318,6 +318,45 @@ struct AnalyticsFeatureTests {
         #expect(store.state.sessionsCompleted == expectedSessions)
     }
 
+    // MARK: - Counting rule (#1169)
+
+    @Test func abandonedSessionsAddTimeButNoSession() async {
+        let now = Date.now
+        func session(seconds: TimeInterval, completed: Bool) -> SessionRecordDTO {
+            SessionRecordDTO(from: FocusSessionRecord(
+                mode: "pomodoro", phase: "work",
+                startedAt: now, endedAt: now,
+                actualDuration: seconds, targetDuration: 1500,
+                wasCompleted: completed, interruptions: 0,
+                pauseCount: 0, totalPauseDuration: 0
+            ))
+        }
+        let sessions = [session(seconds: 1500, completed: true), session(seconds: 300, completed: false)]
+        let prefs = emptyPrefs()
+        let store = TestStore(initialState: AnalyticsFeature.State()) {
+            AnalyticsFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchSessions = { _, _ in sessions }
+            $0.persistenceClient.fetchPreferences = { prefs }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+            $0.persistenceClient.fetchSessionCount = { _ in 1 }
+            $0.persistenceClient.fetchEarlyBirdSessionCount = { _ in 0 }
+            $0.persistenceClient.fetchCompletedPomodoroCount = { _ in 1 }
+            $0.persistenceClient.fetchCompletedFlowtimeCount = { _ in 0 }
+            $0.persistenceClient.resolveAchievements = { $0 }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.refresh)
+        await store.receive(\.allDataLoaded)
+
+        #expect(store.state.totalFocusMinutes == 30)
+        #expect(store.state.todayFocusMinutes == 30)
+        #expect(store.state.sessionsCompleted == 1)
+        #expect(store.state.todaySessions == 1)
+        #expect(store.state.sessionCompletionRate == 0.5)
+    }
+
     // MARK: - allDataLoaded — streaks
 
     @Test func allDataLoadedUpdatesStreakValues() async {

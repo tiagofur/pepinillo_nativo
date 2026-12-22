@@ -51,6 +51,7 @@ internal fun StreakHeroCard(
     streakProtectionApplied: Boolean,
     todayMinutes: Int,
     todaySessions: Int,
+    todayHasFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val streakColor = MaterialTheme.colorScheme.tertiary
@@ -139,7 +140,7 @@ internal fun StreakHeroCard(
 
         // Today anchor — surfaces todayMinutes/todaySessions (were computed but never shown).
         // For a daily focus app "how am I doing today?" is the #1 question.
-        if (todayMinutes > 0 || todaySessions > 0) {
+        if (todayHasFocus) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,7 +154,7 @@ internal fun StreakHeroCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${formatMinutes(todayMinutes)} \u00B7 " +
+                    text = "${formatMinutes(todayMinutes, todayHasFocus)} \u00B7 " +
                         pluralStringResource(R.plurals.sessions_count, todaySessions, todaySessions),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),

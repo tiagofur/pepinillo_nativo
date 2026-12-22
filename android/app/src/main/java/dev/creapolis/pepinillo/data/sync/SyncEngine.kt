@@ -878,8 +878,12 @@ class SyncEngine @Inject constructor(
             val tasksCompleted = existing?.tasksCompleted ?: 0
             val longestSessionMinutes = existing?.longestSessionMinutes ?: 0
 
+            // The server only stores minutes per mode. The day's total is truncated on its
+            // own, so it can exceed their sum; comparing it would leave the row dirty forever.
             val isStillDirty = existing?.isDirty == true && (
-                existing.sessionsCompleted > dto.count || existing.totalMinutes > serverTotalMin
+                existing.sessionsCompleted > dto.count ||
+                    existing.pomodoroMinutes + existing.flowMinutes +
+                    existing.blocksMinutes + existing.stopwatchMinutes > serverTotalMin
             )
 
             val mergedEntity = DailyStatsEntity(

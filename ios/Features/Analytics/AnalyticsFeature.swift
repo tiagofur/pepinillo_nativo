@@ -441,7 +441,9 @@ struct AnalyticsFeature {
             let day = calendar.startOfDay(for: record.startedAt)
             var (tot, ses, pom, flow, blk, sw, had) = dailyData[day] ?? (0, 0, 0, 0, 0, 0, false)
             let secs = Int(record.actualDuration)
-            tot += secs; ses += 1; had = true
+            tot += secs
+            // Abandoned sessions add time, not a session (#1169).
+            if record.wasCompleted { ses += 1; had = true }
             switch FocusMode(rawValue: record.mode) {
             case .pomodoro:  pom += secs
             case .flowtime:  flow += secs
