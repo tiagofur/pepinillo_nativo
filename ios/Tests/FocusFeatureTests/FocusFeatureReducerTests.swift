@@ -816,6 +816,36 @@ struct FocusFeatureReducerTests {
         #expect(savedSessions.value.first?.actualDuration == 1500)
     }
 
+    @Test func stoppingInAFlowBreakPersistsTheFocusNotTheBreak() async {
+        let savedSessions = LockIsolated<[FocusSessionResult]>([])
+        let store = TestStore(initialState: FocusFeature.State()) {
+            FocusFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveSession = { result in
+                savedSessions.withValue { $0.append(result) }
+            }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.stopAbandoned(makeSessionResult(
+            mode: .flowtime,
+            phase: .flowBreak(suggestedDuration: 480),
+            wasCompleted: true,
+            actualDuration: 240,
+            totalFocusSeconds: 1500
+        )))
+        await store.receive(.delegate(.sessionPersisted))
+        #expect(savedSessions.value.map(\.actualDuration) == [1500])
+        #expect(savedSessions.value.map(\.phase) == [.flow])
+
+        // A Pomodoro break has no focus of its own to save.
+        await store.send(.stopAbandoned(makeSessionResult(
+            mode: .pomodoro, phase: .shortBreak, wasCompleted: false, actualDuration: 180
+        )))
+        await store.finish()
+        #expect(savedSessions.value.count == 1)
+    }
+
     @Test func stopTappedPersistsAbandonWithoutStreamEvent() async {
         let savedSessions = LockIsolated<[FocusSessionResult]>([])
         let abandonedResult = makeSessionResult(mode: .flowtime, phase: .flow, wasCompleted: false, actualDuration: 900)

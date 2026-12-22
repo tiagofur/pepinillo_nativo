@@ -337,17 +337,25 @@ public struct FocusSessionResult: Sendable, Equatable {
         self.isHoldStop = isHoldStop
     }
 
-    /// Copy with `actualDuration` replaced, keeping the session total.
-    /// Used when persisting multi-phase session totals (S1).
-    public func withActualDuration(_ duration: TimeInterval) -> FocusSessionResult {
-        FocusSessionResult(
+    /// The record to save when this session ends, or nil when it adds no focus.
+    ///
+    /// Flowtime runs several focus stretches with breaks between them, so
+    /// `actualDuration` is only the last phase: saving it dropped the focus
+    /// before a break and counted the break instead (#1173). The record carries
+    /// the session total and is always a focus record. Pomodoro intervals are
+    /// saved one by one, so stopping during its break leaves nothing to save.
+    public var focusRecord: FocusSessionResult? {
+        guard !isHoldStop else { return nil }
+        if mode == .pomodoro { return phase.isBreak ? nil : self }
+        if phase.isBreak && totalFocusSeconds <= 0 { return nil }
+        return FocusSessionResult(
             id: id,
             mode: mode,
-            phase: phase,
+            phase: phase.isBreak ? .flow : phase,
             startedAt: startedAt,
             endedAt: endedAt,
             targetDuration: targetDuration,
-            actualDuration: duration,
+            actualDuration: totalFocusSeconds,
             wasCompleted: wasCompleted,
             interruptions: interruptions,
             pomodoroNumber: pomodoroNumber,

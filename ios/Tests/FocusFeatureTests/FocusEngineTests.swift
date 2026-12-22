@@ -1450,12 +1450,47 @@ struct FocusEngineManualStopTests {
         #expect(result?.wasCompleted == false)
     }
 
-    @Test func ruleCoversEveryModeAndBreaks() {
-        #expect(ManualStopRule.countsAsCompleted(mode: .stopwatch, phase: .freeform, elapsed: 60))
-        #expect(!ManualStopRule.countsAsCompleted(mode: .stopwatch, phase: .freeform, elapsed: 59))
-        #expect(!ManualStopRule.countsAsCompleted(mode: .flowtime, phase: .flowBreak(suggestedDuration: 300), elapsed: 600))
-        #expect(!ManualStopRule.countsAsCompleted(mode: .timeBlock, phase: .block, elapsed: 600))
-        #expect(!ManualStopRule.countsAsCompleted(mode: .pomodoro, phase: .work(number: 1, total: 4), elapsed: 600))
+    @Test func ruleCoversEveryMode() {
+        #expect(ManualStopRule.countsAsCompleted(mode: .stopwatch, focusSeconds: 60))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .stopwatch, focusSeconds: 59))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .timeBlock, focusSeconds: 600))
+        #expect(!ManualStopRule.countsAsCompleted(mode: .pomodoro, focusSeconds: 600))
+    }
+
+    // MARK: Stops after a break (#1173)
+
+    /// Runs `phases` (alternating focus and break, in seconds), then stops by hand.
+    private func record(mode: FocusMode, phases: [TimeInterval]) async -> FocusSessionResult? {
+        let engine = FocusEngine()
+        await engine.start(mode: mode)
+        for (index, elapsed) in phases.enumerated() {
+            if index > 0 { await engine.skipToNextPhase() }
+            await engine.syncExternalState(elapsed: elapsed, remaining: nil)
+        }
+        return await engine.abandonSession()?.focusRecord
+    }
+
+    @Test(arguments: [
+        ([1500, 240], 1500),       // stopped 4 min into the break
+        ([1500, 5], 1500),         // stopped as the break starts
+        ([2400, 600, 600], 3000),  // stopped in the second stretch
+        ([1500, 300, 5], 1505),    // stopped as the second stretch starts
+    ] as [([TimeInterval], TimeInterval)])
+    func stoppingFlowtimeAfterABreakKeepsAllTheFocus(phases: [TimeInterval], focus: TimeInterval) async throws {
+        let record = try #require(await record(mode: .flowtime, phases: phases))
+        #expect(abs(record.actualDuration - focus) < 1)
+        #expect(record.phase == .flow)
+        #expect(record.wasCompleted)
+    }
+
+    @Test func aLongBreakDoesNotCompleteAShortFlow() async throws {
+        let record = try #require(await record(mode: .flowtime, phases: [30, 300]))
+        #expect(abs(record.actualDuration - 30) < 1)
+        #expect(!record.wasCompleted)
+    }
+
+    @Test func stoppingAPomodoroBreakSavesNothing() async {
+        #expect(await record(mode: .pomodoro, phases: [1500, 180]) == nil)
     }
 }
 

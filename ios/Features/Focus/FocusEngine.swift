@@ -404,10 +404,12 @@ public actor FocusEngine {
     /// task surviving until delivery: a quick startTapped (or the AppFeature
     /// stop→start path) used to cancel it and drop the session. Nil when idle.
     public func abandonSession() -> FocusSessionResult? {
-        // #1112: stopping Chrono or Flow is how they end, so a work phase of a
-        // minute or more counts as completed; any other manual stop is an abandon.
+        // #1112: stopping Chrono or Flow is how they end, so a minute or more of
+        // focus counts as completed; any other manual stop is an abandon. The
+        // whole session counts, not just the phase it was stopped in (#1173).
         let completed = state.map {
-            ManualStopRule.countsAsCompleted(mode: $0.mode, phase: $0.phase, elapsed: $0.elapsedSeconds)
+            let current = $0.phase.isWork ? max(0, $0.elapsedSeconds) : 0
+            return ManualStopRule.countsAsCompleted(mode: $0.mode, focusSeconds: accumulatedFocusSeconds + current)
         } ?? false
         return takeTerminalResult(completed: completed)
     }
@@ -965,7 +967,7 @@ public enum ManualStopRule {
     /// Shorter stops are treated as an accidental start.
     public static let minimumCompletedSeconds: TimeInterval = 60
 
-    public static func countsAsCompleted(mode: FocusMode, phase: FocusPhase, elapsed: TimeInterval) -> Bool {
-        mode.direction == .countUp && phase.isWork && elapsed >= minimumCompletedSeconds
+    public static func countsAsCompleted(mode: FocusMode, focusSeconds: TimeInterval) -> Bool {
+        mode.direction == .countUp && focusSeconds >= minimumCompletedSeconds
     }
 }
