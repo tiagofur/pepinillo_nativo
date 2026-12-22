@@ -445,11 +445,28 @@ struct MacPlanView: View {
         }
     }
 
+    @ViewBuilder
     private func dueCell(_ task: TaskListFeature.TaskItemState) -> some View {
-        Text(dueText(for: task))
-            .font(.callout)
-            .foregroundStyle(isOverdue(task) ? Color.red : Color.secondary)
+        if let dates = TaskPlanning.upcomingDates(
+            plannedDate: task.plannedDate, dueDate: task.dueDate,
+            scheduledForToday: task.scheduledForToday, isCompleted: task.isCompleted
+        ), let due = dates.due {
+            // The planned day is the one Upcoming goes by (#1024). Two lines
+            // fit the row's 30 pt, so the table keeps its density.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: "⚡ " + taskPlanningValueText(dates.planned))
+                    .font(.callout)
+                Text(taskDueValueText(due))
+                    .font(.caption2)
+            }
+            .foregroundStyle(.secondary)
             .lineLimit(1)
+        } else {
+            Text(dueText(for: task))
+                .font(.callout)
+                .foregroundStyle(isOverdue(task) ? Color.red : Color.secondary)
+                .lineLimit(1)
+        }
     }
 
     private func dueText(for task: TaskListFeature.TaskItemState) -> String {

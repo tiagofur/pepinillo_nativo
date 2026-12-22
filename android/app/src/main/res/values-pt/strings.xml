@@ -513,6 +513,7 @@
     <string name="btn_new_task">Nova tarefa</string>
     <string name="task_overdue">Atrasada</string>
     <string name="task_due_today">Vence hoje</string>
+    <string name="task_due_on">Vence em %1$s</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Temporizador de foco</string>

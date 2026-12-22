@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -374,6 +375,24 @@ private fun MetadataRow(
     val todayNorm = remember { DueDateEncoding.normalizedLocalDate(System.currentTimeMillis()) }
     val metadataItems = mutableListOf<@Composable () -> Unit>()
 
+    // Future plan (#1024): the chosen day comes first because «Próximas» goes by
+    // it. A deadline on another day follows with its own words, so two dates
+    // side by side cannot be mixed up. On the same day the due badge is enough.
+    val upcoming = TaskPlanning.upcomingDates(task.plannedDate, task.dueDate, task.scheduledForToday, task.isCompleted)
+    if (upcoming != null && (task.dueDate == null || upcoming.due != null)) {
+        metadataItems.add {
+            val color = MaterialTheme.colorScheme.primary
+            MetadataBadge(color = color) {
+                Icon(Icons.Rounded.Event, contentDescription = stringResource(R.string.task_plan_for), modifier = Modifier.size(14.dp), tint = color)
+                Text(
+                    SimpleDateFormat("EEE d", androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(Date(upcoming.planned)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color
+                )
+            }
+        }
+    }
+
     // Due date — always shown when present (overdue / today / future date).
     task.dueDate?.let { dueDate ->
         val isToday = isDueTodayMs(dueDate, todayNorm)
@@ -386,14 +405,14 @@ private fun MetadataRow(
         metadataItems.add {
             MetadataBadge(color = color) {
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = stringResource(R.string.cd_due_date), modifier = Modifier.size(14.dp), tint = color)
-                Text(dateFormatter.format(Date(dueDate)), style = MaterialTheme.typography.bodySmall, color = color)
+                val day = dateFormatter.format(Date(dueDate))
+                Text(if (upcoming?.due != null) stringResource(R.string.task_due_on, day) else day, style = MaterialTheme.typography.bodySmall, color = color)
             }
         }
     }
 
     // Planned-day badge (issue #991): «Hoy» for today's plan, «Pospuesta · día»
-    // keeps a past plan visible (S6, brief) even when a due chip exists, and a
-    // future plan shows its chosen day in Próximas.
+    // keeps a past plan visible (S6, brief) even when a due chip exists.
     if (TaskPlanning.isPlannedTodayOrPast(task)) {
         metadataItems.add {
             val postponed = task.plannedDate != null &&
@@ -411,19 +430,6 @@ private fun MetadataRow(
                     Icon(Icons.Rounded.Today, contentDescription = stringResource(R.string.cd_scheduled_today), modifier = Modifier.size(14.dp), tint = color)
                     Text(stringResource(R.string.filter_today), style = MaterialTheme.typography.bodySmall, color = color)
                 }
-            }
-        }
-    } else if (task.dueDate == null && task.plannedDate != null && TaskPlanning.isFutureDay(task.plannedDate)) {
-        // Future plan in Próximas: the chosen day stays visible (brief).
-        metadataItems.add {
-            val color = MaterialTheme.colorScheme.primary
-            MetadataBadge(color = color) {
-                Icon(Icons.Rounded.Event, contentDescription = stringResource(R.string.task_plan_for), modifier = Modifier.size(14.dp), tint = color)
-                Text(
-                    java.text.SimpleDateFormat("EEE d", androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(java.util.Date(task.plannedDate)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color
-                )
             }
         }
     }
@@ -482,9 +488,10 @@ private fun MetadataRow(
     }
 
     if (metadataItems.isNotEmpty()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        // Wraps: two dates plus pomodoros and subtasks do not fit one phone line.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             metadataItems.forEach { item -> item() }
         }

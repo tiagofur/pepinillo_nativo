@@ -53,7 +53,25 @@ class TaskPlanningFixtureTest {
     private data class UpcomingOrder(val tasks: List<OrderItem>, val expected: List<String>)
 
     @Serializable
-    private data class Fixture(val cases: List<Case>, val upcomingOrder: UpcomingOrder)
+    private data class ShownDays(val planned: Int, val due: Int? = null)
+
+    @Serializable
+    private data class DatesCase(
+        val name: String,
+        val planned: Int? = null,
+        val due: Int? = null,
+        val shows: ShownDays? = null,
+    )
+
+    @Serializable
+    private data class UpcomingDatesTable(val cases: List<DatesCase>)
+
+    @Serializable
+    private data class Fixture(
+        val cases: List<Case>,
+        val upcomingOrder: UpcomingOrder,
+        val upcomingDates: UpcomingDatesTable,
+    )
 
     private fun loadFixture(): Fixture {
         val repoRoot = Paths.get(System.getProperty("user.dir"), "..", "..").normalize()
@@ -128,6 +146,18 @@ class TaskPlanningFixtureTest {
         for (sort in TaskSortOption.entries) {
             val state = TasksUiState(tasks = tasks, selectedFilter = TaskFilter.Upcoming, selectedSort = sort)
             assertEquals("$sort", fixture.expected, state.computeFilteredTasks().map { it.title })
+        }
+    }
+
+    @Test
+    fun `a planned task in Upcoming shows its day and the deadline when it differs (#1024)`() {
+        fun day(offset: Int?) = offset?.let { TaskPlanning.plannedDay(dayMillis(it)) }
+        val cases = loadFixture().upcomingDates.cases
+        assertTrue(cases.isNotEmpty())
+        for (case in cases) {
+            val dates = TaskPlanning.upcomingDates(day(case.planned), day(case.due), now = dayMillis(0))
+            assertEquals("planned — ${case.name}", day(case.shows?.planned), dates?.planned)
+            assertEquals("due — ${case.name}", day(case.shows?.due), dates?.due)
         }
     }
 

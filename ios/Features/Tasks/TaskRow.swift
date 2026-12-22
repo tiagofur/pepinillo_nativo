@@ -207,7 +207,7 @@ struct TaskRow: View, Equatable {
                 Image(systemName: icon)
                     .accessibilityHidden(true)
                 Text(label)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             .font(.caption2)
             .foregroundStyle(color)
@@ -242,11 +242,15 @@ struct TaskRow: View, Equatable {
             return ("\(String(localized: "Postponed")) · \(day)", "arrow.uturn.left", .orange)
         }
 
-        // 2c. Future plan with no due date: show the chosen day (brief: the
-        // Próximas row must display which day the user picked).
-        if !task.isCompleted, let planned = task.plannedDate,
-           planned > Calendar.current.startOfDay(for: .now), task.dueDate == nil {
-            return (planned.formatted(.dateTime.weekday(.abbreviated).day()), "calendar", .secondary)
+        // 2c. Future plan: show the chosen day, which Próximas goes by, and the
+        // deadline when it is another day (#1024).
+        if let dates = TaskPlanning.upcomingDates(
+            plannedDate: task.plannedDate, dueDate: task.dueDate,
+            scheduledForToday: task.scheduledForToday, isCompleted: task.isCompleted
+        ) {
+            let day = dates.planned.formatted(.dateTime.weekday(.abbreviated).day())
+            let label = dates.due.map { "\(day) · \(taskDueValueText($0))" } ?? day
+            return (label, "calendar", .secondary)
         }
 
         // 3. If due date exists but not urgent, still show energy

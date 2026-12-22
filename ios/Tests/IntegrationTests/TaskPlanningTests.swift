@@ -18,6 +18,23 @@ struct TaskPlanningTests {
 
     private struct PlanningFixture: Decodable {
         let cases: [PlanningCase]
+        let upcomingDates: UpcomingDates
+    }
+
+    private struct UpcomingDates: Decodable {
+        struct Days: Decodable, Equatable {
+            let planned: Int
+            let due: Int?
+        }
+
+        struct Case: Decodable {
+            let name: String
+            let planned: Int?
+            let due: Int?
+            let shows: Days?
+        }
+
+        let cases: [Case]
     }
 
     private struct PlanningCase: Decodable {
@@ -296,6 +313,25 @@ struct TaskPlanningTests {
 
         let futureAfter = try #require(try ctx.fetch(FetchDescriptor<SchemaV7.TaskItem>()).first { $0.title == "Planned Friday" })
         #expect(futureAfter.plannedDate == friday, "existing plan is never overwritten")
+    }
+
+    @Test("A planned task in Upcoming shows its day, and the deadline when it differs (#1024)")
+    func upcomingDatesMatchSharedTable() throws {
+        let calendar = Self.testCalendar()
+        let now = Self.referenceNow
+        let today = calendar.startOfDay(for: now)
+        func day(_ offset: Int?) -> Date? {
+            offset.flatMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        }
+        let cases = try Self.loadFixture().upcomingDates.cases
+        #expect(!cases.isEmpty)
+        for item in cases {
+            let dates = TaskPlanning.upcomingDates(
+                plannedDate: day(item.planned), dueDate: day(item.due), now: now, calendar: calendar
+            )
+            #expect(dates?.planned == day(item.shows?.planned), "\(item.name)")
+            #expect(dates?.due == day(item.shows?.due), "\(item.name)")
+        }
     }
 
     // MARK: - S8: recurrence born planned

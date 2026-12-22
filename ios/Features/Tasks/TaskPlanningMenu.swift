@@ -90,6 +90,11 @@ func taskPlanningValueText(_ plannedDate: Date?, now: Date = .now) -> String {
     return plannedDate.formatted(.dateTime.month(.abbreviated).day())
 }
 
+/// Deadline next to the planned day, when they differ (#1024).
+func taskDueValueText(_ dueDate: Date) -> String {
+    String(localized: "Due \(dueDate.formatted(.dateTime.month(.abbreviated).day()))")
+}
+
 /// Native date picker for «Elegir fecha…» — sheet on iOS list containers,
 /// also used inline-capable from detail contexts (issue #991 S4).
 struct PlanDatePickerSheet: View {

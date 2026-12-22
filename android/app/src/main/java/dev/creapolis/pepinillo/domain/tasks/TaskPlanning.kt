@@ -94,6 +94,27 @@ object TaskPlanning {
         return if (plannedDate != null || dueDate != null) Bucket.Upcoming else Bucket.Inbox
     }
 
+    /** Days a planned task in «Próximas» shows; [due] only when it is another day. */
+    data class UpcomingDates(val planned: Long, val due: Long?)
+
+    /**
+     * The days a planned task in «Próximas» shows in its row: the planned day
+     * the list goes by, plus the deadline when it falls on another day (#1024).
+     * Null when the task has no plan or is not in «Próximas».
+     */
+    fun upcomingDates(
+        plannedDate: Long?,
+        dueDate: Long?,
+        scheduledForToday: Boolean = false,
+        isCompleted: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+    ): UpcomingDates? {
+        if (plannedDate == null) return null
+        if (bucket(plannedDate, dueDate, scheduledForToday, isCompleted, now) != Bucket.Upcoming) return null
+        val plannedDay = DueDateEncoding.normalizedLocalDate(plannedDate)
+        return UpcomingDates(plannedDate, dueDate?.takeUnless { DueDateEncoding.isSameLocalDay(it, plannedDay) })
+    }
+
     /** True when [millis] falls strictly after the local day of [now]. */
     fun isFutureDay(millis: Long, now: Long = System.currentTimeMillis()): Boolean =
         DueDateEncoding.normalizedLocalDate(millis).after(DueDateEncoding.normalizedLocalDate(now))

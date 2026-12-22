@@ -885,6 +885,7 @@
     <string name="btn_new_task">Nueva tarea</string>
     <string name="task_overdue">Atrasada</string>
     <string name="task_due_today">Vence hoy</string>
+    <string name="task_due_on">Vence el %1$s</string>
 
     <!-- i18n: streak card + chart strings -->
     <string name="streak_start">¡Empieza tu racha!</string>
