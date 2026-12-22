@@ -1700,7 +1700,7 @@ struct TaskListFeatureTests {
             makeTask(id: UUID(1), title: "High", scheduledForToday: false, isCompleted: false, sortOrder: 1, priority: .high),
             makeTask(id: UUID(2), title: "None", scheduledForToday: false, isCompleted: false, sortOrder: 2, priority: .none),
         ])
-        let sorted = TaskListFeature.sortedPlanTasks(tasks, sortOrder: .priority)
+        let sorted = TaskListFeature.sortedPlanTasks(tasks, filter: .inbox, sortOrder: .priority)
         #expect(sorted.map(\.title) == ["High", "Low", "None"])
     }
 
@@ -1710,7 +1710,7 @@ struct TaskListFeatureTests {
             makeTask(id: UUID(0), title: "B", scheduledForToday: false, isCompleted: false, sortOrder: 1),
             makeTask(id: UUID(1), title: "A", scheduledForToday: false, isCompleted: false, sortOrder: 0),
         ])
-        let sorted = TaskListFeature.sortedPlanTasks(tasks, sortOrder: .custom)
+        let sorted = TaskListFeature.sortedPlanTasks(tasks, filter: .inbox, sortOrder: .custom)
         #expect(sorted.map(\.title) == ["A", "B"])
     }
 
@@ -1723,8 +1723,55 @@ struct TaskListFeatureTests {
             makeTask(id: UUID(1), title: "Late", scheduledForToday: false, isCompleted: false, sortOrder: 1, dueDate: late),
             makeTask(id: UUID(2), title: "Early", scheduledForToday: false, isCompleted: false, sortOrder: 2, dueDate: early),
         ])
-        let sorted = TaskListFeature.sortedPlanTasks(tasks, sortOrder: .dueDate)
+        let sorted = TaskListFeature.sortedPlanTasks(tasks, filter: .inbox, sortOrder: .dueDate)
         #expect(sorted.map(\.title) == ["Early", "Late", "No due"])
+    }
+
+    private struct UpcomingOrderFixture: Decodable {
+        struct Order: Decodable {
+            struct Item: Decodable {
+                let name: String
+                let planned: Int?
+                let due: Int?
+                let sortOrder: Int
+            }
+
+            let tasks: [Item]
+            let expected: [String]
+        }
+
+        let upcomingOrder: Order
+    }
+
+    /// The table Android and web assert too, resolved from this file's location.
+    private static func upcomingOrderFixture() throws -> UpcomingOrderFixture.Order {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Tests/TaskFeatureTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // ios
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent("contracts/fixtures/task-planning-cases-991.json")
+        return try JSONDecoder().decode(UpcomingOrderFixture.self, from: Data(contentsOf: url)).upcomingOrder
+    }
+
+    @Test("Upcoming goes by date whatever the chosen sort (#1024)", arguments: TaskListFeature.SortOrder.allCases)
+    func upcomingGoesByDate(sortOrder: TaskListFeature.SortOrder) throws {
+        let fixture = try Self.upcomingOrderFixture()
+        let now = Date()
+        func day(_ offset: Int?) -> Date? {
+            offset.flatMap { Calendar.current.date(byAdding: .day, value: $0, to: now) }
+                .map { TaskPlanning.plannedDay($0) }
+        }
+        let tasks = IdentifiedArrayOf(uniqueElements: fixture.tasks.enumerated().map { index, item in
+            makeTask(
+                id: UUID(index), title: item.name, scheduledForToday: false, isCompleted: false,
+                sortOrder: item.sortOrder, dueDate: day(item.due), plannedDate: day(item.planned)
+            )
+        })
+
+        let upcoming = TaskListFeature.planFilteredTasks(tasks, filter: .upcoming, now: now)
+        let sorted = TaskListFeature.sortedPlanTasks(upcoming, filter: .upcoming, sortOrder: sortOrder)
+        #expect(sorted.map(\.title) == fixture.expected)
     }
 
     @Test("addTask save failure rolls back optimistic row (#189)")

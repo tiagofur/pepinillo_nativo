@@ -42,7 +42,7 @@ struct PlanTaskList: View {
         let energyFiltered = energy == .all
             ? filtered
             : filtered.filter { $0.energyLevel.rawValue == energy.rawValue }
-        return TaskListFeature.sortedPlanTasks(energyFiltered, sortOrder: store.sortOrder)
+        return TaskListFeature.sortedPlanTasks(energyFiltered, filter: filter, sortOrder: store.sortOrder)
     }
 
     // MARK: - Body
@@ -58,13 +58,16 @@ struct PlanTaskList: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Section(String(localized: "Sort by")) {
-                        ForEach(TaskListFeature.SortOrder.allCases, id: \.self) { order in
-                            Button { store.send(.sortOrderChanged(order)) } label: {
-                                if store.sortOrder == order {
-                                    Label(order.displayName, systemImage: "checkmark")
-                                } else {
-                                    Text(order.displayName)
+                    // Upcoming always goes by date (#1024).
+                    if filter != .upcoming {
+                        Section(String(localized: "Sort by")) {
+                            ForEach(TaskListFeature.SortOrder.allCases, id: \.self) { order in
+                                Button { store.send(.sortOrderChanged(order)) } label: {
+                                    if store.sortOrder == order {
+                                        Label(order.displayName, systemImage: "checkmark")
+                                    } else {
+                                        Text(order.displayName)
+                                    }
                                 }
                             }
                         }
@@ -364,7 +367,8 @@ struct PlanTaskList: View {
                 // view's order (sortedPlanTasks hoists it last) diverges from
                 // the reducer's index mapping — drag-to-reorder pauses for the
                 // 0.55 s window instead of persisting wrong sortOrders.
-                .moveDisabled(!store.completedCelebrationIDs.isEmpty)
+                // Upcoming goes by date, so there is nothing to drag (#1024).
+                .moveDisabled(!store.completedCelebrationIDs.isEmpty || filter == .upcoming)
             }
             #if os(macOS)
             .listStyle(.inset)

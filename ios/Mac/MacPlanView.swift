@@ -960,7 +960,7 @@ struct MacPlanView: View {
             })
         }
 
-        return TaskListFeature.sortedPlanTasks(matching, sortOrder: store.sortOrder)
+        return TaskListFeature.sortedPlanTasks(matching, filter: filter.sharedFilter, sortOrder: store.sortOrder)
     }
 
     // MARK: - Drag reorder
@@ -983,7 +983,8 @@ struct MacPlanView: View {
         tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>
     ) {
         let movingIDs = items.compactMap(UUID.init(uuidString:))
-        guard !movingIDs.isEmpty else { return }
+        // Upcoming goes by date: a manual order would not show (#1024).
+        guard !movingIDs.isEmpty, filter != .upcoming else { return }
 
         let movingSet = Set(movingIDs)
         let source = tasks.map(\.id)

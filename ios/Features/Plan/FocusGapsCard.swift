@@ -124,7 +124,7 @@ struct FocusGapsCard: View {
     static func openTasks(in store: StoreOf<TaskListFeature>) -> [TaskListFeature.TaskItemState] {
         let today = TaskListFeature.planFilteredTasks(store.tasks, filter: .today)
             .filter { !$0.isCompleted }
-        return TaskListFeature.sortedPlanTasks(today, sortOrder: store.sortOrder).map { $0 }
+        return TaskListFeature.sortedPlanTasks(today, filter: .today, sortOrder: store.sortOrder).map { $0 }
     }
 
 }

@@ -198,5 +198,48 @@
         "inbox" : false
       }
     }
-  ]
+  ],
+  "upcomingOrder" : {
+    "issue" : 1024,
+    "description" : "Order of «Próximas» on every platform, whatever sort the user picked for the other lists: nearest day first, where the day is `planned` or, without one, `due` (offsets as in `cases`). Same day: the user's manual order (`sortOrder`, ascending). `tasks` is the creation order; `expected` lists the names in display order.",
+    "tasks" : [
+      {
+        "name" : "planned in two weeks",
+        "planned" : 14,
+        "due" : null,
+        "sortOrder" : 0
+      },
+      {
+        "name" : "same day by deadline, second by hand",
+        "planned" : null,
+        "due" : 5,
+        "sortOrder" : 4
+      },
+      {
+        "name" : "same day by plan, first by hand",
+        "planned" : 5,
+        "due" : null,
+        "sortOrder" : 1
+      },
+      {
+        "name" : "planned in 2 days, due in 20",
+        "planned" : 2,
+        "due" : 20,
+        "sortOrder" : 5
+      },
+      {
+        "name" : "planned in 6 days, due in 3 (the plan wins)",
+        "planned" : 6,
+        "due" : 3,
+        "sortOrder" : 2
+      }
+    ],
+    "expected" : [
+      "planned in 2 days, due in 20",
+      "same day by plan, first by hand",
+      "same day by deadline, second by hand",
+      "planned in 6 days, due in 3 (the plan wins)",
+      "planned in two weeks"
+    ]
+  }
 }

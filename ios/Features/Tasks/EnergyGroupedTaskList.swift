@@ -79,10 +79,8 @@ struct EnergyGroupedTaskList: View {
         List {
 
             ForEach(visibleLevels, id: \.self) { level in
-                let sectionTasks = TaskListFeature.sortedPlanTasks(
-                    IdentifiedArrayOf(uniqueElements: filteredTasks.filter { $0.energyLevel == level }),
-                    sortOrder: store.sortOrder
-                )
+                // Already in display order: the caller sorts by the list's rule.
+                let sectionTasks = filteredTasks.filter { $0.energyLevel == level }
                 if !sectionTasks.isEmpty {
                     // Section header
                     EnergySectionHeader(level: level, count: sectionTasks.count)

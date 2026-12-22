@@ -1,5 +1,10 @@
 package dev.creapolis.pepinillo.domain.tasks
 
+import dev.creapolis.pepinillo.feature.tasks.model.Task
+import dev.creapolis.pepinillo.feature.tasks.TaskFilter
+import dev.creapolis.pepinillo.feature.tasks.TaskSortOption
+import dev.creapolis.pepinillo.feature.tasks.TasksUiState
+import dev.creapolis.pepinillo.feature.tasks.computeFilteredTasks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -37,13 +42,24 @@ class TaskPlanningFixtureTest {
     )
 
     @Serializable
-    private data class Fixture(val cases: List<Case>)
+    private data class OrderItem(
+        val name: String,
+        val planned: Int? = null,
+        val due: Int? = null,
+        val sortOrder: Int,
+    )
 
-    private fun loadFixture(): List<Case> {
+    @Serializable
+    private data class UpcomingOrder(val tasks: List<OrderItem>, val expected: List<String>)
+
+    @Serializable
+    private data class Fixture(val cases: List<Case>, val upcomingOrder: UpcomingOrder)
+
+    private fun loadFixture(): Fixture {
         val repoRoot = Paths.get(System.getProperty("user.dir"), "..", "..").normalize()
         val fixture = repoRoot.resolve("contracts").resolve("fixtures").resolve("task-planning-cases-991.json")
         assertTrue("fixture must exist in the repo: $fixture", Files.exists(fixture))
-        return Json { ignoreUnknownKeys = true }.decodeFromString(Fixture.serializer(), Files.readString(fixture)).cases
+        return Json { ignoreUnknownKeys = true }.decodeFromString(Fixture.serializer(), Files.readString(fixture))
     }
 
     /** Local calendar at noon of (today + [offsetDays]) — noon never crosses a
@@ -60,7 +76,7 @@ class TaskPlanningFixtureTest {
 
     @Test
     fun `unified rule matches the shared case table`() {
-        val cases = loadFixture()
+        val cases = loadFixture().cases
         assertTrue("the shared table keeps growing with regressions", cases.size >= 16)
         val now = dayMillis(0)
 
@@ -98,6 +114,20 @@ class TaskPlanningFixtureTest {
                     assertFalse("not inbox — ${case.name}", case.expected.inbox)
                 }
             }
+        }
+    }
+
+    @Test
+    fun `Upcoming follows the shared order table whatever the sort (#1024)`() {
+        val fixture = loadFixture().upcomingOrder
+        fun day(offset: Int?) = offset?.let { TaskPlanning.plannedDay(dayMillis(it)) }
+        val tasks = fixture.tasks.map {
+            Task(title = it.name, plannedDate = day(it.planned), dueDate = day(it.due), sortOrder = it.sortOrder)
+        }
+
+        for (sort in TaskSortOption.entries) {
+            val state = TasksUiState(tasks = tasks, selectedFilter = TaskFilter.Upcoming, selectedSort = sort)
+            assertEquals("$sort", fixture.expected, state.computeFilteredTasks().map { it.title })
         }
     }
 

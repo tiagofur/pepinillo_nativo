@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { planningBucket } from '$lib/domain/tasks/plan';
+import { filterTasks, planningBucket } from '$lib/domain/tasks/plan';
 import { localDateKey } from '$lib/domain/tasks/recurrence';
 
 /**
@@ -123,6 +123,34 @@ function makePlannedTask(overrides: Partial<Task>): Task {
 		...overrides
 	};
 }
+
+describe('Upcoming follows the shared order table (#1024)', () => {
+	it('goes by date, then by manual order', () => {
+		const { tasks, expected } = JSON.parse(
+			readFileSync(
+				resolve(
+					fileURLToPath(import.meta.url),
+					'../../../../contracts/fixtures/task-planning-cases-991.json'
+				),
+				'utf8'
+			)
+		).upcomingOrder as {
+			tasks: { name: string; planned: number | null; due: number | null; sortOrder: number }[];
+			expected: string[];
+		};
+		const now = new Date();
+		const rows = tasks.map((t) =>
+			makePlannedTask({
+				id: t.name,
+				title: t.name,
+				plannedDate: t.planned === null ? null : dayKey(t.planned, now),
+				dueDate: t.due === null ? null : dayKey(t.due, now),
+				order: t.sortOrder
+			})
+		);
+		expect(filterTasks(rows, 'upcoming', now).map((t) => t.title)).toEqual(expected);
+	});
+});
 
 describe('mergeTasks follows the shared planned-date table (#1023)', () => {
 	const fixturePath = resolve(
