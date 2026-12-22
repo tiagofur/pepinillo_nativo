@@ -88,8 +88,10 @@ class FocusTimerWidget : GlanceAppWidget() {
                 context.applicationContext, WidgetEntryPoint::class.java,
             )
             val isPro = entryPoint.subscriptionManager().subscriptionState.value.hasLocalPremium
+            val linkedTaskId = entryPoint.focusEngine().state.value.linkedTaskId
+            val linkedTitle = TimerWidgetTaskSync.linkedTitle(linkedTaskId, entryPoint.taskRepository())
             updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
-                prefs.toMutablePreferences().apply {
+                TimerWidgetTaskSync.withTask(prefs, linkedTaskId, linkedTitle).toMutablePreferences().apply {
                     this[FocusTimerWidgetKeys.FOCUS_IS_PRO] = isPro
                 }
             }
@@ -351,9 +353,10 @@ private fun DashboardWidget(context: Context, state: TimerWidgetState, size: DpS
                     )
                 }
 
-                Spacer(GlanceModifier.width(16.dp))
+                // Nothing to stop while idle.
+                if (!isIdle) Spacer(GlanceModifier.width(16.dp))
 
-                Box(
+                if (!isIdle) Box(
                     modifier = GlanceModifier
                         .background(surfaceVariantProvider)
                         .cornerRadius(20.dp)
@@ -638,8 +641,6 @@ class StopAction : ActionCallback {
                 this[FocusTimerWidgetKeys.STATUS] = TimerStatus.Idle.name
                 this[FocusTimerWidgetKeys.PROGRESS] = 1f
                 remove(FocusTimerWidgetKeys.FINISH_TIMESTAMP)
-                remove(FocusTimerWidgetKeys.LINKED_TASK)
-                remove(FocusTimerWidgetKeys.LINKED_TASK_TITLE)
             }
         }
         FocusTimerWidget().update(context, glanceId)

@@ -64,8 +64,6 @@ object FocusTimerRecovery {
                     this[FocusTimerWidgetKeys.STATUS] = TimerStatus.Idle.name
                     this[FocusTimerWidgetKeys.PROGRESS] = 1f
                     remove(FocusTimerWidgetKeys.FINISH_TIMESTAMP)
-                    remove(FocusTimerWidgetKeys.LINKED_TASK)
-                    remove(FocusTimerWidgetKeys.LINKED_TASK_TITLE)
                 }
             }
         }

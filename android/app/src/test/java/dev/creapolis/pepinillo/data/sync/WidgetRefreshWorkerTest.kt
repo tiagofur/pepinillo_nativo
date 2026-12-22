@@ -17,6 +17,7 @@ import dev.creapolis.pepinillo.domain.streak.StreakResult
 import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
 import dev.creapolis.pepinillo.widget.WidgetStateManager
+import dev.creapolis.pepinillo.widget.TimerWidgetTaskSync
 import dev.creapolis.pepinillo.widget.WidgetTaskStateManager
 import io.mockk.coEvery
 import io.mockk.every
@@ -71,7 +72,9 @@ class WidgetRefreshWorkerTest {
         mockkObject(WidgetStateManager)
         coEvery { WidgetStateManager.updateDailyStats(any(), any(), any(), any(), any()) } returns Unit
         mockkObject(WidgetTaskStateManager)
-        coEvery { WidgetTaskStateManager.updateTasks(any(), any(), any()) } returns Unit
+        coEvery { WidgetTaskStateManager.updateTasks(any(), any(), any(), any()) } returns Unit
+        mockkObject(TimerWidgetTaskSync)
+        coEvery { TimerWidgetTaskSync.sync(any(), any(), any()) } returns Unit
         mockkObject(WearDataLayerHelper)
         // pushTasksAndStats is NOT a suspend fun — it does its work synchronously.
         every { WearDataLayerHelper.pushTasksAndStats(any(), any(), any(), any(), any(), any(), any()) } returns Unit

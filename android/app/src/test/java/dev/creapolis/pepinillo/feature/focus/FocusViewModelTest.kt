@@ -18,9 +18,11 @@ import dev.creapolis.pepinillo.domain.soundscape.SoundscapeManager
 import dev.creapolis.pepinillo.domain.soundscape.SoundscapeSelection
 import dev.creapolis.pepinillo.platform.feedback.FeedbackManager
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
+import dev.creapolis.pepinillo.widget.TimerWidgetTaskSync
 import dev.creapolis.pepinillo.widget.WidgetTaskStateManager
 import dev.creapolis.pepinillo.service.FocusTimerService
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -135,7 +137,8 @@ class FocusViewModelTest {
         mockkObject(WearDataLayerHelper)
         every { WearDataLayerHelper.pushTimer(any(), any(), any()) } just runs
 
-        mockkObject(WidgetTaskStateManager)
+        mockkObject(WidgetTaskStateManager, TimerWidgetTaskSync)
+        coEvery { TimerWidgetTaskSync.sync(any(), any(), any()) } just runs
         coEvery { WidgetTaskStateManager.updateLinkedTaskId(any(), any()) } just runs
 
         mockkObject(FocusTimerService)
@@ -245,7 +248,7 @@ class FocusViewModelTest {
     fun tearDown() {
         viewModel.viewModelScope.cancel()
         unmockkObject(WearDataLayerHelper)
-        unmockkObject(WidgetTaskStateManager)
+        unmockkObject(WidgetTaskStateManager, TimerWidgetTaskSync)
         unmockkObject(FocusTimerService)
     }
 
@@ -479,6 +482,13 @@ class FocusViewModelTest {
         viewModel.linkTask("task-123")
         viewModel.linkTask(null)
         assertNull(engine.state.value.linkedTaskId)
+    }
+
+    @Test
+    fun `linkTask names the task on the timer widget`() = runTest {
+        viewModel.linkTask("task-42")
+        testScheduler.advanceUntilIdle()
+        coVerify { TimerWidgetTaskSync.sync(any(), any(), any()) }
     }
 
     @Test

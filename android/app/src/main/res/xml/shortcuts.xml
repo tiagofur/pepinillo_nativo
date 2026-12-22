@@ -17,6 +17,18 @@
     </shortcut>
 
     <shortcut
+        android:shortcutId="new_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_task"
+        android:shortcutShortLabel="@string/btn_new_task"
+        android:shortcutLongLabel="@string/btn_new_task">
+        <intent
+            android:action="dev.creapolis.pepinillo.action.NEW_TASK"
+            android:targetPackage="dev.creapolis.pepinillo"
+            android:targetClass="dev.creapolis.pepinillo.platform.QuickCaptureActivity" />
+    </shortcut>
+
+    <shortcut
         android:shortcutId="open_tasks"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_tasks"

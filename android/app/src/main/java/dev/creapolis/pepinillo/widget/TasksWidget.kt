@@ -52,6 +52,7 @@ import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.data.sync.WidgetRefreshWorker
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.Task
+import dev.creapolis.pepinillo.platform.QuickCaptureActivity
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
@@ -132,7 +133,7 @@ private fun tasksToJson(tasks: List<WidgetTask>): String {
 
 object WidgetTaskStateManager {
 
-    suspend fun updateTasks(context: Context, tasks: List<WidgetTask>, completedToday: Int = 0) {
+    suspend fun updateTasks(context: Context, tasks: List<WidgetTask>, activeCount: Int, completedToday: Int = 0) {
         val manager = GlanceAppWidgetManager(context)
         val glanceIds = manager.getGlanceIds(TasksWidget::class.java)
         val json = tasksToJson(tasks)
@@ -140,6 +141,7 @@ object WidgetTaskStateManager {
             updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
                 prefs.toMutablePreferences().apply {
                     this[PREF_TASKS_JSON] = json
+                    this[PREF_ACTIVE_COUNT] = activeCount
                     this[PREF_COMPLETED_TODAY] = completedToday
                 }
             }
@@ -250,7 +252,7 @@ private fun TasksContent() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "\uD83D\uDCCB " + context.getString(R.string.widget_plan_title, activeCount),
+                text = "\uD83D\uDCCB " + context.getString(R.string.widget_today_title, activeCount),
                 style = TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -421,7 +423,7 @@ private fun EmptyState() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = context.getString(R.string.widget_no_active_tasks),
+            text = context.getString(R.string.widget_nothing_today),
             style = TextStyle(
                 fontSize = 12.sp,
                 color = GlanceTheme.colors.onSurfaceVariant,
@@ -433,7 +435,7 @@ private fun EmptyState() {
             modifier = GlanceModifier
                 .background(GlanceTheme.colors.primary)
                 .cornerRadius(16.dp)
-                .clickable(actionStartActivity(WidgetNavIntents.openRoute(context, WidgetNavIntents.ROUTE_PLAN)))
+                .clickable(actionStartActivity(QuickCaptureActivity.newTaskIntent(context)))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {

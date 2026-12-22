@@ -670,6 +670,7 @@ class FocusViewModel @Inject constructor(
         // Sync with widgets immediately
         viewModelScope.launch {
             dev.creapolis.pepinillo.widget.WidgetTaskStateManager.updateLinkedTaskId(context, taskId)
+            dev.creapolis.pepinillo.widget.TimerWidgetTaskSync.sync(context, focusEngine, taskRepository)
         }
     }
 

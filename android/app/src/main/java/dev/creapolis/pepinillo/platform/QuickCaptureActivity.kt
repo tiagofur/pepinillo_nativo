@@ -1,8 +1,10 @@
 package dev.creapolis.pepinillo.platform
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +38,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,11 +51,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.creapolis.pepinillo.MainActivity
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.appfunctions.CreateTaskFunction
+import dev.creapolis.pepinillo.ui.localization.localizedDateFormat
 import dev.creapolis.pepinillo.ui.theme.PepinilloTheme
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -72,16 +78,8 @@ class QuickCaptureActivity : ComponentActivity() {
             WindowManager.LayoutParams.MATCH_PARENT,
         )
 
-        if (intent?.action != Intent.ACTION_SEND) {
-            finish()
-            return
-        }
-
-        val draft = QuickCaptureResolver.resolve(
-            sharedText = intent.getStringExtra(Intent.EXTRA_TEXT),
-            sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT),
-            nowMillis = System.currentTimeMillis(),
-        )
+        val isNewTask = intent?.action == ACTION_NEW_TASK
+        val draft = resolveDraft()
         if (draft == null) {
             finish()
             return
@@ -90,6 +88,7 @@ class QuickCaptureActivity : ComponentActivity() {
         setContent {
             PepinilloTheme {
                 QuickCaptureDialog(
+                    heading = stringResource(if (isNewTask) R.string.btn_new_task else R.string.quick_capture_title),
                     initialTitle = draft.title,
                     suggestedDate = draft.plannedDate,
                     onSave = { title, includeSuggested ->
@@ -100,7 +99,7 @@ class QuickCaptureActivity : ComponentActivity() {
                         val saveTitle = QuickCaptureResolver.resolveSaveTitle(title, System.currentTimeMillis())
                         val savePlanned = QuickCaptureResolver.resolveSavePlannedDate(
                             editedTitle = title,
-                            suggestedDate = suggestedDate(),
+                            suggestedDate = draft.plannedDate,
                             includeSuggested = includeSuggested,
                             nowMillis = System.currentTimeMillis(),
                         )
@@ -108,7 +107,16 @@ class QuickCaptureActivity : ComponentActivity() {
                             title = saveTitle,
                             notes = null,
                             plannedDate = savePlanned,
-                        )
+                        ).also { result ->
+                            // The dialog closes on save; without this nothing says it worked.
+                            if (result is CreateTaskFunction.Result.Created) {
+                                Toast.makeText(
+                                    this,
+                                    if (savePlanned == null) R.string.msg_task_added_to_inbox else R.string.msg_task_added,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
                     },
                     onDismiss = { finish() },
                     onOpenApp = {
@@ -124,18 +132,30 @@ class QuickCaptureActivity : ComponentActivity() {
         }
     }
 
-    private fun suggestedDate(): Long? {
-        val draft = QuickCaptureResolver.resolve(
+    private fun resolveDraft(): QuickCaptureResolver.Draft? = when (intent?.action) {
+        ACTION_NEW_TASK -> QuickCaptureResolver.newTaskDraft(System.currentTimeMillis())
+        Intent.ACTION_SEND -> QuickCaptureResolver.resolve(
             sharedText = intent.getStringExtra(Intent.EXTRA_TEXT),
             sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT),
             nowMillis = System.currentTimeMillis(),
-        ) ?: return null
-        return draft.plannedDate
+        )
+        else -> null
+    }
+
+    companion object {
+        /** Same value as the static shortcut in res/xml/shortcuts.xml. */
+        const val ACTION_NEW_TASK = "dev.creapolis.pepinillo.action.NEW_TASK"
+
+        fun newTaskIntent(context: Context): Intent =
+            Intent(context, QuickCaptureActivity::class.java)
+                .setAction(ACTION_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
 @Composable
 private fun QuickCaptureDialog(
+    heading: String,
     initialTitle: String,
     suggestedDate: Long?,
     onSave: suspend (String, Boolean) -> dev.creapolis.pepinillo.appfunctions.CreateTaskFunction.Result,
@@ -153,10 +173,11 @@ private fun QuickCaptureDialog(
     // the dialog open with the text intact and no paid-upgrade call to action.
     var showUpgradePath by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val titleFocus = remember { FocusRequester() }
 
     val dateText = remember(suggestedDate) {
         suggestedDate?.let {
-            SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(it))
+            localizedDateFormat("EEEdMMM").format(Date(it))
         }
     }
     // The chip label shows the ORIGINAL suggestion; if the user types a
@@ -176,7 +197,7 @@ private fun QuickCaptureDialog(
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = stringResource(R.string.quick_capture_title),
+                    text = heading,
                     style = MaterialTheme.typography.titleMedium,
                 )
 
@@ -187,10 +208,21 @@ private fun QuickCaptureDialog(
                         errorMessageRes = null
                         showUpgradePath = false
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                     singleLine = true,
                     label = { Text(stringResource(R.string.quick_capture_task_label)) },
                 )
+
+                // A blank task needs typing first; shared text is usually fine as it is.
+                // The keyboard only answers once the dialog window has focus.
+                val windowFocused = LocalWindowInfo.current.isWindowFocused
+                val keyboard = LocalSoftwareKeyboardController.current
+                LaunchedEffect(windowFocused) {
+                    if (windowFocused && initialTitle.isBlank()) {
+                        titleFocus.requestFocus()
+                        keyboard?.show()
+                    }
+                }
 
                 if (suggestedDate != null && dateText != null) {
                     InputChip(

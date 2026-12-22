@@ -10,15 +10,17 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/widget_preview_plan_title"
+        android:text="@string/widget_preview_today_title"
         android:textSize="14sp"
         android:textStyle="bold"
         android:textColor="#212121"
         android:drawablePadding="4dp" />
 
-    <View
+    <!-- RemoteViews has no plain View: it made the whole preview fail. -->
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
+        android:importantForAccessibility="no"
         android:background="#E0E0E0"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="6dp" />
@@ -31,9 +33,10 @@
         android:gravity="center_vertical"
         android:paddingVertical="4dp">
 
-        <View
+        <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
+            android:importantForAccessibility="no"
             android:background="@drawable/widget_task_check_bg" />
 
         <TextView
@@ -63,9 +66,10 @@
         android:gravity="center_vertical"
         android:paddingVertical="4dp">
 
-        <View
+        <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
+            android:importantForAccessibility="no"
             android:background="@drawable/widget_task_check_bg" />
 
         <TextView
@@ -95,9 +99,10 @@
         android:gravity="center_vertical"
         android:paddingVertical="4dp">
 
-        <View
+        <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
+            android:importantForAccessibility="no"
             android:background="@drawable/widget_task_check_bg" />
 
         <TextView
