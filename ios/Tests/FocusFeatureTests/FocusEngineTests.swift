@@ -1134,6 +1134,36 @@ struct FocusEngineConfigUpdateTests {
         #expect(state?.targetDuration == expectedDuration)
         #expect(state?.isPaused == true)
     }
+
+    // #1182: Settings re-sends its config when it opens. The session runs for
+    // 5 minutes (chosen with − / +) while the saved setting says 25.
+    private func targetAfterSettings(send saved: FocusConfig) async -> TimeInterval? {
+        var running = FocusConfig.default
+        running.pomodoroDuration = 5 * 60
+        let engine = FocusEngine()
+        await engine.start(mode: .pomodoro, config: running)
+        await engine.updateConfig(saved.keepingDurations(of: running, savedBefore: .default))
+        let target = await engine.currentState()?.targetDuration
+        await engine.stop()
+        return target
+    }
+
+    @Test func openingSettingsKeepsTheRunningDuration() async {
+        #expect(await targetAfterSettings(send: .default) == 5 * 60)
+    }
+
+    @Test func changingAnotherSettingKeepsTheRunningDuration() async {
+        var saved = FocusConfig.default
+        saved.shortBreakDuration = 8 * 60
+        saved.soundEnabled.toggle()
+        #expect(await targetAfterSettings(send: saved) == 5 * 60)
+    }
+
+    @Test func changingThePomodoroSettingUpdatesTheRunningDuration() async {
+        var saved = FocusConfig.default
+        saved.pomodoroDuration = 40 * 60
+        #expect(await targetAfterSettings(send: saved) == 40 * 60)
+    }
 }
 
 // MARK: - Session total focus (S1)
@@ -1548,16 +1578,32 @@ struct FocusEngineGhostAdoptionTests {
         await engine.stop()
     }
 
-    @Test func resolveGhostPhaseMatrix() {
-        let config = FocusConfig()
-        #expect(FocusEngine.resolveGhostPhase(mode: .pomodoro, phaseDuration: 1500, pomodoroNumber: 3, config: config) == .work(number: 3, total: 4))
-        #expect(FocusEngine.resolveGhostPhase(mode: .pomodoro, phaseDuration: 300, pomodoroNumber: 1, config: config) == .shortBreak)
-        #expect(FocusEngine.resolveGhostPhase(mode: .pomodoro, phaseDuration: 900, pomodoroNumber: 4, config: config) == .longBreak)
-        #expect(FocusEngine.resolveGhostPhase(mode: .pomodoro, phaseDuration: 12345, pomodoroNumber: nil, config: config) == .work(number: 1, total: 4))
-        #expect(FocusEngine.resolveGhostPhase(mode: .flowtime, phaseDuration: nil, pomodoroNumber: nil, config: config) == .flow)
-        #expect(FocusEngine.resolveGhostPhase(mode: .flowtime, phaseDuration: 480, pomodoroNumber: nil, config: config) == .flowBreak(suggestedDuration: 480))
-        #expect(FocusEngine.resolveGhostPhase(mode: .timeBlock, phaseDuration: 3600, pomodoroNumber: nil, config: config) == .block)
-        #expect(FocusEngine.resolveGhostPhase(mode: .stopwatch, phaseDuration: nil, pomodoroNumber: nil, config: config) == .freeform)
+    /// #1180: the saved kind decides, whatever the phase lasts.
+    @Test(arguments: [300.0, 420, 900, 1500, 12345])
+    func resolveGhostPhaseUsesSavedKind(duration: TimeInterval) {
+        func phase(isBreak: Bool, isLongBreak: Bool) -> FocusPhase {
+            FocusEngine.resolveGhostPhase(
+                mode: .pomodoro, phaseDuration: duration, isBreak: isBreak,
+                isLongBreak: isLongBreak, pomodoroNumber: 3, config: FocusConfig()
+            )
+        }
+        #expect(phase(isBreak: false, isLongBreak: false) == .work(number: 3, total: 4))
+        #expect(phase(isBreak: true, isLongBreak: false) == .shortBreak)
+        #expect(phase(isBreak: true, isLongBreak: true) == .longBreak)
+    }
+
+    @Test func resolveGhostPhaseForOtherModes() {
+        func phase(_ mode: FocusMode, _ duration: TimeInterval?) -> FocusPhase {
+            FocusEngine.resolveGhostPhase(
+                mode: mode, phaseDuration: duration, isBreak: false,
+                isLongBreak: false, pomodoroNumber: nil, config: FocusConfig()
+            )
+        }
+        #expect(phase(.pomodoro, nil) == .work(number: 1, total: 4))
+        #expect(phase(.flowtime, nil) == .flow)
+        #expect(phase(.flowtime, 480) == .flowBreak(suggestedDuration: 480))
+        #expect(phase(.timeBlock, 3600) == .block)
+        #expect(phase(.stopwatch, nil) == .freeform)
     }
 }
 
@@ -1595,8 +1641,44 @@ struct FocusEngineGhostResumeTests {
             phase: .work(number: 1, total: 4),
             elapsed: 600,
             remaining: 900,
-            linkedTaskID: taskID
+            linkedTaskID: taskID,
+            targetDuration: 1500
         ))
+    }
+
+    /// #1180: elapsed and target come from the session itself, not the defaults.
+    @Test func shortPomodoroKeepsItsOwnDuration() {
+        let spec = FocusEngine.resolveGhostResume(
+            modeName: "pomodoro",
+            timerStart: now.addingTimeInterval(-60),
+            timerEnd: now.addingTimeInterval(240),
+            elapsedAnchor: 60,
+            pomodoroNumber: 2,
+            taskID: nil,
+            now: now,
+            calendar: utcCalendar
+        )
+        #expect(spec?.phase == .work(number: 2, total: 4))
+        #expect(spec?.elapsed == 60)
+        #expect(spec?.targetDuration == 300)
+    }
+
+    /// The clock of a paused session is stopped, even past its old end.
+    @Test func pausedGhostResumesWithItsFrozenRemaining() {
+        let spec = FocusEngine.resolveGhostResume(
+            modeName: "pomodoro",
+            timerStart: now.addingTimeInterval(-3000),
+            timerEnd: now.addingTimeInterval(-1500),
+            elapsedAnchor: 600,
+            pausedRemaining: 900,
+            pomodoroNumber: 1,
+            taskID: nil,
+            now: now,
+            calendar: utcCalendar
+        )
+        #expect(spec?.elapsed == 600)
+        #expect(spec?.remaining == 900)
+        #expect(spec?.targetDuration == 1500)
     }
 
     @Test func expiredEndIsIneligible() {

@@ -1365,6 +1365,68 @@ struct FocusGhostAdoptTests {
         #expect(updateConfigCalled.value == true)
     }
 
+    /// #1182: only a setting that really changed reaches the running session.
+    @Test func settingsOnlyChangeTheRunningSessionWhenTheyChanged() async {
+        let sent = LockIsolated<[FocusConfig]>([])
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.config.pomodoroDuration = 5 * 60 // chosen with − / +
+
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.focusClient.updateConfig = { config in sent.withValue { $0.append(config) } }
+        }
+        store.exhaustivity = .off
+
+        // Settings opens and closes without changes.
+        await store.send(.configUpdated(.default))
+        #expect(store.state.config.pomodoroDuration == 5 * 60)
+
+        // Another setting changes.
+        var saved = FocusConfig.default
+        saved.shortBreakDuration = 8 * 60
+        await store.send(.configUpdated(saved))
+        #expect(store.state.config.pomodoroDuration == 5 * 60)
+        #expect(store.state.config.shortBreakDuration == 8 * 60)
+
+        // The Pomodoro duration itself changes.
+        saved.pomodoroDuration = 30 * 60
+        await store.send(.configUpdated(saved))
+        #expect(store.state.config.pomodoroDuration == 30 * 60)
+
+        await store.finish()
+        let durations: [TimeInterval] = sent.value.map(\.pomodoroDuration)
+        #expect(durations == [300, 300, 1800])
+    }
+
+    /// #1180: a resumed 15-minute Pomodoro continues as 15 minutes of work.
+    @Test func resumedSessionKeepsItsOwnDuration() async {
+        let adopted = LockIsolated<FocusConfig?>(nil)
+        let store = TestStore(initialState: FocusFeature.State()) {
+            FocusFeature()
+        } withDependencies: {
+            $0.focusClient.adoptGhostSession = { _, config, _, _, _ in adopted.setValue(config) }
+            $0.liveActivityClient.isAvailable = { false }
+            $0.focusClient.currentState = { nil }
+            $0.focusClient.events = { .finished }
+            $0.soundscapeClient.play = { _, _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.adoptGhostSession(FocusEngine.GhostResumeSpec(
+            mode: .pomodoro, phase: .work(number: 1, total: 4), elapsed: 84,
+            remaining: 816, linkedTaskID: nil, targetDuration: 900
+        )))
+        await store.finish()
+
+        #expect(store.state.phase == .work(number: 1, total: 4))
+        #expect(store.state.displayTime == "13:36")
+        #expect(adopted.value?.pomodoroDuration == 900)
+        #expect(adopted.value?.longBreakDuration == FocusConfig.default.longBreakDuration)
+    }
+
     /// configUpdated must keep Time Block's start duration in sync with the
     /// config: startTapped reads customDurationMinutes, so a hydrated or
     /// settings-changed block length has to flow through it.

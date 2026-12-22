@@ -968,6 +968,8 @@ enum AppGroupDefaults {
         /// synthesized memberwise init accepts declaration-order arguments
         /// (enforced under Swift 6).
         var wasCompleted: Bool = false
+        /// True when the killed phase was a break, which never counts as focus.
+        var isBreak: Bool = false
     }
 
     enum SessionReconcilePolicy {
@@ -991,7 +993,10 @@ enum AppGroupDefaults {
         /// Reads the App Group anchors and snapshots a ghost session WITHOUT
         /// clearing (S5). The caller clears via clearGhostSessionIfNeeded and
         /// persists the snapshot. Nil when there is no ghost.
-        static func ghostSnapshotIfNeeded(engineIsRunning: Bool) -> GhostSessionSnapshot? {
+        static func ghostSnapshotIfNeeded(
+            engineIsRunning: Bool,
+            now: Date = Date.now
+        ) -> GhostSessionSnapshot? {
             guard isSessionActive,
                   !engineIsRunning,
                   !externalStartRequested else {
@@ -1000,22 +1005,29 @@ enum AppGroupDefaults {
             return validatedGhostSnapshot(
                 isSessionActive: true,
                 isWaiting: activeSessionIsWaiting,
+                isPaused: activeSessionIsPaused,
+                isBreak: activeSessionPhaseIsBreak,
                 modeName: activeModeName,
                 elapsed: activeSessionElapsed,
                 timerStart: activeSessionTimerStart,
                 timerEnd: activeSessionTimerEnd,
                 pomodoroNumber: activeSessionPomodoroNumber,
                 totalPomodoros: activeSessionTotalPomodoros,
-                taskID: activeTaskID
+                taskID: activeTaskID,
+                now: now
             )
         }
 
         /// Pure ghost-snapshot validator (S5). Returns nil when nothing should
         /// persist: no ghost, a waiting hold (its phase already completed), or a
-        /// trivial sub-minute ghost. Pass `now` explicitly in tests.
+        /// trivial sub-minute ghost. A countdown whose end passed while the app was
+        /// dead was served in full, so it is completed at that end (#1179); a paused
+        /// one was not running and stays partial. Pass `now` explicitly in tests.
         static func validatedGhostSnapshot(
             isSessionActive: Bool,
             isWaiting: Bool,
+            isPaused: Bool = false,
+            isBreak: Bool = false,
             modeName: String?,
             elapsed: TimeInterval,
             timerStart: Date?,
@@ -1026,6 +1038,21 @@ enum AppGroupDefaults {
             now: Date = Date.now
         ) -> GhostSessionSnapshot? {
             guard isSessionActive, !isWaiting else { return nil }
+            if !isPaused, let timerStart, let timerEnd, timerEnd > timerStart, now >= timerEnd {
+                let target = timerEnd.timeIntervalSince(timerStart)
+                return GhostSessionSnapshot(
+                    modeName: modeName,
+                    startedAt: timerStart,
+                    endedAt: timerEnd,
+                    targetDuration: target,
+                    actualDuration: target,
+                    pomodoroNumber: pomodoroNumber,
+                    totalPomodoros: totalPomodoros,
+                    taskID: taskID,
+                    wasCompleted: true,
+                    isBreak: isBreak
+                )
+            }
             let endedAt = now
             let startedAt = timerStart ?? endedAt.addingTimeInterval(-max(0, elapsed))
             let maxElapsed = max(0, endedAt.timeIntervalSince(startedAt))
@@ -1044,7 +1071,8 @@ enum AppGroupDefaults {
                 actualDuration: actual,
                 pomodoroNumber: pomodoroNumber,
                 totalPomodoros: totalPomodoros,
-                taskID: taskID
+                taskID: taskID,
+                isBreak: isBreak
             )
         }
 

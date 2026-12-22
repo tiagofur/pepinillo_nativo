@@ -71,6 +71,7 @@ struct MacAppView: View {
             .sheet(isPresented: paywallPresentation) {
                 paywallSheet
             }
+            .resumeSessionSheet(store: store)
             // #1049 S1: single celebration overlay — the duplicate over the
             // NavigationSplitView stacked two CelebrationViews (double confetti,
             // double button) on every milestone.

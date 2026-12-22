@@ -219,23 +219,14 @@ private final class AppBootstrap: ObservableObject {
             forKey: AppLaunchDefaults.hasCompletedOnboardingKey
         )
 
-        // Sprint-5 T2: resolve a resume offer BEFORE the launch reconcile below
-        // clears the anchors (ghostSnapshotIfNeeded is read-only; the clear
-        // happens later). Eligible ghosts surface an offer; the abandon record
-        // is deferred to Discard. Everything else keeps the T5 abandon path.
-        if let snapshot = AppGroupDefaults.SessionReconcilePolicy.ghostSnapshotIfNeeded(engineIsRunning: false),
-           let spec = FocusEngine.resolveGhostResume(
-               modeName: AppGroupDefaults.activeModeName,
-               timerStart: AppGroupDefaults.activeSessionTimerStart,
-               timerEnd: AppGroupDefaults.activeSessionTimerEnd,
-               elapsedAnchor: AppGroupDefaults.activeSessionElapsed,
-               pomodoroNumber: AppGroupDefaults.activeSessionPomodoroNumber,
-               taskID: AppGroupDefaults.activeTaskID,
-               now: Date.now
-           ) {
-            initialState.pendingGhostOffer = PendingGhostOffer(spec: spec, snapshot: snapshot)
+        // Before Live Activities reconcile below: it clears the dead process's snapshot.
+        let recovery = FocusSessionRecovery.takeAtLaunch()
+        initialState.pendingGhostOffer = recovery.offer
+        if recovery.clearedSnapshot {
+            WidgetCenter.shared.reloadTimelines(ofKind: "FocusHomeScreenWidget")
+            WidgetCenter.shared.reloadTimelines(ofKind: "FocusLockScreenWidget")
+            WidgetCenter.shared.reloadTimelines(ofKind: "TasksHomeScreenWidget")
         }
-        let hadGhostOffer = initialState.pendingGhostOffer != nil
 
         store = Store(initialState: initialState) {
             AppFeature()
@@ -252,44 +243,13 @@ private final class AppBootstrap: ObservableObject {
             if #available(iOS 16.2, *) {
                 let liveActivityClient = LiveActivityManager.makeClient()
                 $0.liveActivityClient = liveActivityClient
-                // Clear ghost App Group sessions before Live Activity reconcile (#173).
-                // reconcileOnLaunch adopts activities when isSessionActive is true; a killed
-                // mid-session process leaves that flag set while FocusEngine is still idle.
-                // S6: take a stale external start BEFORE the ghost takeoff below:
-                // its optimistic countdown may already be served with no engine
-                // to record it. take...() snapshots + clears atomically, so the
-                // interval can neither late-adopt nor double-apply.
-                let staleBackfill = AppGroupDefaults.SessionReconcilePolicy.takeStaleExternalStartBackfill()
-                // Snapshot a killed mid-session process before clearing (#173, S5).
-                let ghostSnapshot = AppGroupDefaults.SessionReconcilePolicy.ghostSnapshotIfNeeded(engineIsRunning: false)
-                if AppGroupDefaults.SessionReconcilePolicy.clearGhostSessionIfNeeded(engineIsRunning: false) || staleBackfill != nil {
-                    // S6: persist the served-but-unrecorded external interval.
-                    if let staleBackfill {
-                        let backfill = FocusSessionResult(ghost: staleBackfill)
-                        Task { [persistence] in
-                            _ = try? await persistence.saveSession(backfill)
-                        }
-                    }
-                    // S5: persist the killed session's focus time as an abandoned
-                    // record instead of letting it evaporate. Best-effort on the
-                    // launch path; the snapshot was already cleared above.
-                    // Sprint-5 T2: skipped while a resume offer is pending — the
-                    // abandon is recorded only on Discard (recording now would
-                    // double-count on Resume).
-                    if !hadGhostOffer, let ghostSnapshot {
-                        let ghost = FocusSessionResult(ghost: ghostSnapshot)
-                        Task { [persistence] in
-                            _ = try? await persistence.saveSession(ghost)
-                        }
-                    }
-                    WidgetCenter.shared.reloadTimelines(ofKind: "FocusHomeScreenWidget")
-                    WidgetCenter.shared.reloadTimelines(ofKind: "FocusLockScreenWidget")
-                    WidgetCenter.shared.reloadTimelines(ofKind: "TasksHomeScreenWidget")
-                }
                 Task {
                     await liveActivityClient.reconcileOnLaunch()
                 }
             }
+        }
+        for record in recovery.records {
+            store?.send(.focus(.staleBackfillReceived(record)))
         }
         phase = .ready
     }

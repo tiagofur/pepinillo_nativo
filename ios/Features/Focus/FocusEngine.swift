@@ -245,31 +245,22 @@ public actor FocusEngine {
         startTicking()
     }
 
-    /// Resolve the ghost phase from surviving anchors (Sprint-5 T1): the mode,
-    /// the phase wall-clock duration (timerEnd − timerStart, nil when
-    /// open-ended), and the pomodoro counter. Compares against the current
-    /// config with tolerance; unknown durations fall back to the mode's work
-    /// phase. Pure for testability. Legacy ghosts (no raw phase key ever
-    /// existed) use the same path — no special-casing.
+    /// Resolve the ghost phase from the kind saved with the snapshot. Never guess
+    /// it from the duration: a 5 or 15-minute Pomodoro lasts as long as a default
+    /// break (#1180). Pure for testability.
     static func resolveGhostPhase(
         mode: FocusMode,
         phaseDuration: TimeInterval?,
+        isBreak: Bool,
+        isLongBreak: Bool,
         pomodoroNumber: Int?,
         config: FocusConfig
     ) -> FocusPhase {
         switch mode {
         case .pomodoro:
-            let number = pomodoroNumber ?? 1
-            let total = config.pomodorosPerCycle
-            if let duration = phaseDuration {
-                let epsilon: TimeInterval = 120
-                if abs(duration - config.shortBreakDuration) < epsilon { return .shortBreak }
-                if abs(duration - config.longBreakDuration) < epsilon { return .longBreak }
-                if abs(duration - config.pomodoroDuration) < epsilon {
-                    return .work(number: number, total: total)
-                }
-            }
-            return .work(number: number, total: total)
+            if isLongBreak { return .longBreak }
+            if isBreak { return .shortBreak }
+            return .work(number: pomodoroNumber ?? 1, total: config.pomodorosPerCycle)
         case .flowtime:
             if let duration = phaseDuration {
                 return .flowBreak(suggestedDuration: duration)
@@ -292,12 +283,15 @@ public actor FocusEngine {
         /// Drives the offer sheet and the widget-anchor rebuild on adopt.
         let remaining: TimeInterval?
         let linkedTaskID: UUID?
+        /// Full duration the phase started with; nil for open-ended modes.
+        var targetDuration: TimeInterval? = nil
     }
 
     /// Decide whether a ghost snapshot is resumable (Sprint-5 T2): wall-clock
     /// eligibility + phase/elapsed resolution. Pure for testability.
     /// - Timed ghosts (timerEnd present): eligible iff the end is still future
     ///   with >60s left and the phase started today. Elapsed = target − remaining.
+    ///   A paused ghost uses its frozen remaining: its clock was stopped.
     /// - Open-ended ghosts (flow/stopwatch only): eligible iff started today;
     ///   elapsed = stale anchor as a lower bound (never over-claims).
     /// - Everything else (unknown mode, missing timerStart, timeBlock/pomodoro
@@ -307,6 +301,9 @@ public actor FocusEngine {
         timerStart: Date?,
         timerEnd: Date?,
         elapsedAnchor: TimeInterval,
+        pausedRemaining: TimeInterval? = nil,
+        isBreak: Bool = false,
+        isLongBreak: Bool = false,
         pomodoroNumber: Int?,
         taskID: String?,
         now: Date = Date.now,
@@ -319,19 +316,27 @@ public actor FocusEngine {
         let linkedTaskID = taskID.flatMap({ UUID(uuidString: $0) })
 
         if let timerEnd {
-            let remaining = timerEnd.timeIntervalSince(now)
+            let remaining = pausedRemaining ?? timerEnd.timeIntervalSince(now)
             guard remaining > 60 else { return nil }
-            let duration = timerEnd.timeIntervalSince(timerStart)
+            let duration = pausedRemaining.map { max(0, elapsedAnchor) + $0 }
+                ?? timerEnd.timeIntervalSince(timerStart)
             guard duration > 0 else { return nil }
             let phase = resolveGhostPhase(
                 mode: mode,
                 phaseDuration: duration,
+                isBreak: isBreak,
+                isLongBreak: isLongBreak,
                 pomodoroNumber: pomodoroNumber,
                 config: config
             )
-            let target = mode.strategy.targetDuration(config: config, phase: phase)
-            let elapsed = max(0, (target ?? duration) - remaining)
-            return GhostResumeSpec(mode: mode, phase: phase, elapsed: elapsed, remaining: remaining, linkedTaskID: linkedTaskID)
+            return GhostResumeSpec(
+                mode: mode,
+                phase: phase,
+                elapsed: max(0, duration - remaining),
+                remaining: remaining,
+                linkedTaskID: linkedTaskID,
+                targetDuration: duration
+            )
         }
 
         guard mode == .flowtime || mode == .stopwatch else { return nil }
