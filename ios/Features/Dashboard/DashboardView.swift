@@ -104,6 +104,12 @@ struct DashboardView: View {
         .navigationTitle(String(localized: "Dashboard"))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    store.send(.calendarTapped)
+                } label: {
+                    Label(String(localized: "Calendar"), systemImage: "calendar")
+                }
+
                 // Reviews menu — Weekly + Monthly in one icon, with optional AI submenu.
                 Menu {
                     Button {
@@ -130,7 +136,7 @@ struct DashboardView: View {
                         }
                     }
                 } label: {
-                    Label(String(localized: "Reviews"), systemImage: "calendar")
+                    Label(String(localized: "Reviews"), systemImage: "calendar.badge.clock")
                         .accessibilityLabel(String(localized: "dashboard.toolbar.reviews.label",
                                                    defaultValue: "Open weekly or monthly review"))
                 }

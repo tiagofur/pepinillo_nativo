@@ -126,13 +126,10 @@ struct CalendarFeature {
                 daySet.insert(dc)
             }
 
-            // Also mark days that have tasks due
-            for task in tasks {
-                if let dueDate = task.dueDate,
-                   dueDate >= start && dueDate < end {
-                    let dc = calendar.dateComponents([.year, .month, .day], from: dueDate)
-                    daySet.insert(dc)
-                }
+            // Also mark days that have tasks planned or due
+            for day in tasks.flatMap({ [$0.plannedDate, $0.dueDate] }).compactMap({ $0 })
+            where day >= start && day < end {
+                daySet.insert(calendar.dateComponents([.year, .month, .day], from: day))
             }
 
             await send(.monthDataLoaded(daySet))
@@ -161,7 +158,8 @@ struct CalendarFeature {
             let relevantTasks = allTasks.compactMap { task -> State.TaskSummary? in
                 let isDue = task.dueDate.map { calendar.isDate($0, inSameDayAs: date) } ?? false
                 let wasCompletedToday = task.completedAt.map { calendar.isDate($0, inSameDayAs: date) } ?? false
-                guard isDue || wasCompletedToday else { return nil }
+                let isPlanned = task.plannedDate.map { calendar.isDate($0, inSameDayAs: date) } ?? false
+                guard isPlanned || isDue || wasCompletedToday else { return nil }
                 return State.TaskSummary(
                     id: task.id,
                     title: task.title,

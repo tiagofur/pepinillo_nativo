@@ -948,7 +948,7 @@ struct AppFeature {
 
             // MARK: - Calendar & Weekly Review
 
-            case .calendarTapped:
+            case .calendarTapped, .analytics(.calendarTapped):
                 state.calendar = CalendarFeature.State()
                 return .none
 

@@ -132,6 +132,8 @@ struct AnalyticsFeature {
         case recentSessionsLoaded([SessionRecordDTO])
         case loadFailed(String)
         case retryTapped
+        /// The parent presents the calendar.
+        case calendarTapped
         case weeklyReviewTapped
         case weeklyReviewDismissed
         case weeklyReview(PresentationAction<WeeklyReviewFeature.Action>)
@@ -282,6 +284,9 @@ struct AnalyticsFeature {
                 state.loadError = nil
                 state.isLoading = true
                 return loadData(for: state.period, isPro: state.isProUser)
+
+            case .calendarTapped:
+                return .none
 
             case .weeklyReviewTapped:
                 guard state.isProUser else { return .send(.paywallRequested(.reviews)) }
