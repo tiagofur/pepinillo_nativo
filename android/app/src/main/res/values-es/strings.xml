@@ -2,9 +2,9 @@
     <string name="app_name">Pepinillo</string>
 
     <!-- Widgets -->
-    <string name="widget_timer_name">Temporizador de Enfoque</string>
+    <string name="widget_timer_name">Temporizador de enfoque</string>
     <string name="widget_timer_description">Controla tu temporizador desde la pantalla de inicio</string>
-    <string name="widget_stats_name">Estad\u00edsticas Diarias</string>
+    <string name="widget_stats_name">Estad\u00edsticas diarias</string>
     <string name="widget_stats_description">Mira tus estad\u00edsticas de enfoque de un vistazo</string>
     <string name="widget_tasks_name">Tareas</string>
     <string name="tile_focus_label">Enfoque</string>
@@ -28,11 +28,11 @@
     <string name="btn_retry">Reintentar</string>
     <string name="btn_start">Iniciar</string>
     <string name="cd_start_mode">Iniciar %1$s</string>
-    <string name="btn_start_focus">Iniciar Enfoque</string>
+    <string name="btn_start_focus">Iniciar enfoque</string>
     <string name="cd_decrease_duration">Reducir duración en 5 minutos</string>
     <string name="cd_increase_duration">Aumentar duración en 5 minutos</string>
-    <string name="btn_start_break">Iniciar Descanso</string>
-    <string name="btn_start_long_break">Iniciar Descanso Largo</string>
+    <string name="btn_start_break">Iniciar descanso</string>
+    <string name="btn_start_long_break">Iniciar descanso largo</string>
     <string name="btn_pause">Pausar</string>
     <string name="btn_resume">Reanudar</string>
     <string name="btn_stop">Detener</string>
@@ -48,8 +48,8 @@
     <!-- Focus Phases -->
     <string name="state_ready">Listo</string>
     <string name="phase_focus">Enfoque</string>
-    <string name="phase_short_break">Descanso Corto</string>
-    <string name="phase_long_break">Descanso Largo</string>
+    <string name="phase_short_break">Descanso corto</string>
+    <string name="phase_long_break">Descanso largo</string>
     <string name="phase_flowing">Fluyendo...</string>
     <string name="phase_timing">Cronometrando...</string>
     <string name="halfway_text">¡Vas por la mitad! Sigue así.</string>
@@ -62,32 +62,32 @@
     <string name="filter_active">Activas</string>
     <string name="no_tasks_yet">Sin tareas a\u00fan</string>
     <string name="add_task_hint">\u00bfEn qu\u00e9 necesitas enfocarte?</string>
-    <string name="add_task_title">Nueva Tarea</string>
+    <string name="add_task_title">Nueva tarea</string>
     <string name="task_title_label">T\u00edtulo de la tarea</string>
-    <string name="energy_level_label">Nivel de Energ\u00eda</string>
+    <string name="energy_level_label">Nivel de energ\u00eda</string>
     <string name="pomodoro_estimate_label">Pomodoros</string>
     <string name="btn_add">A\u00f1adir</string>
     <string name="btn_cancel">Cancelar</string>
     <string name="today_focus">Enfoque de hoy</string>
 
     <!-- Dashboard Screen -->
-    <string name="this_week">Esta Semana</string>
+    <string name="this_week">Esta semana</string>
     <string name="minutes_short">min</string>
     <string name="sessions_label">sesiones</string>
-    <string name="current_streak">Racha Actual</string>
-    <string name="best_streak">Mejor Racha</string>
+    <string name="current_streak">Racha actual</string>
+    <string name="best_streak">Mejor racha</string>
     <string name="days_short">d\u00edas</string>
-    <string name="weekly_overview">Resumen Semanal</string>
+    <string name="weekly_overview">Resumen semanal</string>
     <string name="mode_breakdown">Distribuci\u00f3n por Modo</string>
     <string name="longest_session">Sesi\u00f3n m\u00e1s larga</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Ajustes</string>
-    <string name="timer_settings">Ajustes del Temporizador</string>
+    <string name="timer_settings">Ajustes del temporizador</string>
     <string name="pomodoro_duration">Duraci\u00f3n Pomodoro</string>
-    <string name="short_break">Descanso Corto</string>
-    <string name="long_break">Descanso Largo</string>
-    <string name="time_block">Bloque de Tiempo</string>
+    <string name="short_break">Descanso corto</string>
+    <string name="long_break">Descanso largo</string>
+    <string name="time_block">Bloque de tiempo</string>
     <string name="minutes_unit">min</string>
     <string name="automation">Automatizaci\u00f3n</string>
     <string name="auto_start_breaks">Auto-iniciar descansos</string>
@@ -96,15 +96,15 @@
     <string name="sound">Sonido</string>
     <string name="vibration">Vibraci\u00f3n</string>
     <string name="appearance">Apariencia</string>
-    <string name="theme_mode">Modo del Tema</string>
-    <string name="dynamic_color">Color Din\u00e1mico</string>
+    <string name="theme_mode">Modo del tema</string>
+    <string name="dynamic_color">Color din\u00e1mico</string>
 
     <!-- Profile Screen -->
     <string name="profile_title">Perfil</string>
-    <string name="sign_in">Iniciar Sesi\u00f3n</string>
-    <string name="total_focus_time">Tiempo Total de Enfoque</string>
-    <string name="tasks_completed">Tareas Completadas</string>
-    <string name="total_sessions">Sesiones Totales</string>
+    <string name="sign_in">Iniciar sesi\u00f3n</string>
+    <string name="total_focus_time">Tiempo total de enfoque</string>
+    <string name="tasks_completed">Tareas completadas</string>
+    <string name="total_sessions">Sesiones totales</string>
     <string name="profile_photo_desc">Foto de perfil</string>
     <string name="profile_edit_desc">Editar perfil</string>
 
@@ -143,28 +143,28 @@
     <string name="cd_complete_named_task">Completar %1$s</string>
 
     <!-- Task Analytics -->
-    <string name="task_analytics_title">An\u00e1lisis de Enfoque</string>
+    <string name="task_analytics_title">An\u00e1lisis de enfoque</string>
     <string name="task_analytics_no_data">Sin datos a\u00fan</string>
     <string name="task_analytics_no_data_description">Completa una sesi\u00f3n de enfoque en esta tarea para ver los an\u00e1lisis.</string>
-    <string name="task_analytics_focus_time">Tiempo de Enfoque</string>
+    <string name="task_analytics_focus_time">Tiempo de enfoque</string>
     <string name="task_analytics_sessions">Sesiones</string>
     <string name="task_analytics_completion">Completado</string>
-    <string name="task_analytics_focus_quality">Calidad de Enfoque</string>
+    <string name="task_analytics_focus_quality">Calidad de enfoque</string>
     <string name="task_analytics_interruptions">Interrupciones</string>
     <string name="task_analytics_avg_per_session">Prom/Sesi\u00f3n</string>
-    <string name="task_analytics_total_pauses">Total Pausas</string>
-    <string name="task_analytics_avg_duration">Duraci\u00f3n Prom</string>
-    <string name="task_analytics_estimation">Precisi\u00f3n de Estimaci\u00f3n</string>
+    <string name="task_analytics_total_pauses">Total pausas</string>
+    <string name="task_analytics_avg_duration">Duraci\u00f3n prom</string>
+    <string name="task_analytics_estimation">Precisi\u00f3n de estimaci\u00f3n</string>
     <string name="task_analytics_estimated">Estimado</string>
     <string name="task_analytics_completed_label">Completado</string>
     <string name="task_analytics_over_estimate">Sobreestimado en %1$d%%</string>
     <string name="task_analytics_estimate_used">%1$d%% del estimado usado</string>
     <string name="task_analytics_mode_distribution">Distribuci\u00f3n por Modo</string>
-    <string name="task_analytics_peak_hour">Hora Pico de Enfoque</string>
-    <string name="task_analytics_avg_satisfaction">Satisfacci\u00f3n Prom</string>
+    <string name="task_analytics_peak_hour">Hora pico de enfoque</string>
+    <string name="task_analytics_avg_satisfaction">Satisfacci\u00f3n prom</string>
 
     <!-- AI Report -->
-    <string name="ai_report_title">Informe de Productividad IA</string>
+    <string name="ai_report_title">Informe de productividad IA</string>
     <string name="ai_report_period_week">Semana</string>
     <string name="ai_report_period_month">Mes</string>
     <string name="ai_report_generating">Generando tu informe\u2026</string>
@@ -210,7 +210,7 @@
     <string name="report_category_improvement">mejora</string>
 
     <!-- Notification -->
-    <string name="notification_channel_name">Temporizador de Enfoque</string>
+    <string name="notification_channel_name">Temporizador de enfoque</string>
     <string name="notification_channel_description">Muestra el temporizador de enfoque activo</string>
     <string name="notification_connecting">Conectando con el tel\u00e9fono...</string>
     <string name="notification_status_running">Sesi\u00f3n en curso</string>
@@ -229,21 +229,21 @@
     <string name="msg_block_complete_text">Tu bloque de enfoque ha terminado.</string>
     <string name="msg_timer_complete_title">\u00a1Temporizador completado!</string>
     <string name="msg_timer_complete_text">Tu sesi\u00f3n ha finalizado.</string>
-    <string name="notification_completion_channel_name">Finalizaci\u00f3n de Temporizador</string>
+    <string name="notification_completion_channel_name">Finalizaci\u00f3n de temporizador</string>
     <string name="notification_completion_channel_desc">Alertas cuando finaliza un temporizador de enfoque</string>
 
     <!-- Soundscapes -->
-    <string name="soundscape_title">Paisaje Sonoro</string>
+    <string name="soundscape_title">Paisaje sonoro</string>
     <string name="soundscape_none">Ninguno</string>
     <string name="soundscape_rain">Lluvia</string>
     <string name="soundscape_forest">Bosque</string>
     <string name="soundscape_cafe">Cafeter\u00eda</string>
-    <string name="soundscape_white_noise">Ruido Blanco</string>
+    <string name="soundscape_white_noise">Ruido blanco</string>
     <string name="soundscape_ocean">Oc\u00e9ano</string>
     <string name="soundscape_fireplace">Chimenea</string>
-    <string name="soundscape_binaural">Beats Binaurales</string>
+    <string name="soundscape_binaural">Beats binaurales</string>
     <string name="soundscape_lofi">Lo-fi</string>
-    <string name="soundscape_section_free">Sonidos Gratuitos</string>
+    <string name="soundscape_section_free">Sonidos gratuitos</string>
     <string name="soundscape_section_pro">Sonidos Pepinillo+</string>
     <string name="soundscape_preview">Vista previa</string>
     <string name="soundscape_stop_preview">Detener vista previa</string>
@@ -251,7 +251,7 @@
     <string name="soundscape_choose">Elegir paisaje sonoro</string>
 
     <!-- Daily Reminder -->
-    <string name="daily_reminder_channel_name">Recordatorio Diario</string>
+    <string name="daily_reminder_channel_name">Recordatorio diario</string>
     <string name="daily_reminder_channel_description">Notificaciones diarias de recordatorio de enfoque</string>
     <string name="daily_reminder_title">\u00a1Es hora de enfocarse!</string>
     <string name="daily_reminder_title_today_tasks">Tu plan para hoy</string>
@@ -316,7 +316,7 @@
     <string name="cd_onboarding_step">Paso %1$d de %2$d</string>
     <string name="btn_skip">Saltar</string>
     <string name="btn_get_started">Comenzar</string>
-    <string name="btn_start_first_focus">Iniciar Primer Enfoque</string>
+    <string name="btn_start_first_focus">Iniciar primer enfoque</string>
 
     <!-- Forgot Password -->
     <string name="forgot_password_title">Olvid\u00e9 mi contrase\u00f1a</string>
@@ -337,31 +337,31 @@
     <string name="delete_account_btn_forever">Eliminar para siempre</string>
 
     <!-- Email Verification -->
-    <string name="email_verify_title">Verificar Correo</string>
+    <string name="email_verify_title">Verificar correo</string>
     <string name="email_verify_desc">Enviamos un c\u00f3digo a %1$s. Ingr\u00e9salo debajo para verificar tu cuenta.</string>
     <string name="email_verify_label_code">C\u00f3digo de verificaci\u00f3n</string>
-    <string name="email_verify_btn_verify">Verificar Correo</string>
+    <string name="email_verify_btn_verify">Verificar correo</string>
     <string name="email_verify_btn_resend">Reenviar c\u00f3digo</string>
 
     <!-- Edit Profile -->
-    <string name="profile_edit_title">Editar Perfil</string>
+    <string name="profile_edit_title">Editar perfil</string>
     <string name="profile_edit_photo">Cambiar foto</string>
     <string name="profile_label_name">Nombre</string>
     <string name="btn_save">Guardar</string>
 
     <!-- Export -->
-    <string name="export_title">Exportar Datos</string>
+    <string name="export_title">Exportar datos</string>
     <string name="export_btn_csv">Exportar CSV</string>
     <string name="export_premium_title">Exportar es una funci\u00f3n de Pepinillo+</string>
     <string name="export_premium_desc">Mejora tu plan a Pepinillo+ para exportar tus sesiones de enfoque y tareas.</string>
     <string name="export_desc_csv">Sesiones, Tareas y Anal\u00edticas</string>
 
     <!-- Support & About -->
-    <string name="support_title">Ayuda y Soporte</string>
-    <string name="support_btn_contact">Contactar Soporte</string>
-    <string name="support_btn_privacy">Pol\u00edtica de Privacidad</string>
+    <string name="support_title">Ayuda y soporte</string>
+    <string name="support_btn_contact">Contactar soporte</string>
+    <string name="support_btn_privacy">Pol\u00edtica de privacidad</string>
     <string name="support_desc_privacy">C\u00f3mo manejamos tus datos</string>
-    <string name="support_btn_terms">T\u00e9rminos de Uso</string>
+    <string name="support_btn_terms">T\u00e9rminos de uso</string>
     <string name="support_desc_terms">Revisar t\u00e9rminos legales</string>
     <string name="about_title">Acerca de Pepinillo</string>
     <string name="about_version">Versi\u00f3n %1$s</string>
@@ -369,21 +369,21 @@
     <string name="about_footer">Creado con cari\u00f1o por Creapolis en Argentina. \uD83C\uDDE6\uD83C\uDDF7</string>
 
     <!-- Task Detail -->
-    <string name="task_detail_title">Detalles de la Tarea</string>
-    <string name="task_detail_btn_start">Iniciar Sesi\u00f3n de Enfoque</string>
-    <string name="task_detail_btn_delete">Eliminar Tarea</string>
+    <string name="task_detail_title">Detalles de la tarea</string>
+    <string name="task_detail_btn_start">Iniciar sesi\u00f3n de enfoque</string>
+    <string name="task_detail_btn_delete">Eliminar tarea</string>
     <string name="task_delete_confirm_title">\u00bfEliminar Tarea?</string>
     <string name="task_delete_confirm_desc">Esta acci\u00f3n no se puede deshacer.</string>
     <string name="task_label_priority">Prioridad</string>
-    <string name="task_label_energy">Nivel de Energ\u00eda</string>
+    <string name="task_label_energy">Nivel de energ\u00eda</string>
     <string name="task_label_estimate">Pomodoros</string>
     <string name="task_label_repeat">Repetir</string>
     <string name="task_label_notes">Notas</string>
     <string name="task_label_notes_hint">A\u00f1adir notas...</string>
-    <string name="task_label_history">Historial de Enfoque</string>
-    <string name="task_stat_total_time">Tiempo Total de Enfoque</string>
-    <string name="task_stat_completed_pomos">Pomodoros Completados</string>
-    <string name="task_focus_today">Enfoque de Hoy</string>
+    <string name="task_label_history">Historial de enfoque</string>
+    <string name="task_stat_total_time">Tiempo total de enfoque</string>
+    <string name="task_stat_completed_pomos">Pomodoros completados</string>
+    <string name="task_focus_today">Enfoque de hoy</string>
     <string name="task_plan_for">Planificar para…</string>
     <string name="task_plan_tomorrow">Mañana</string>
     <string name="task_plan_weekend">Este fin de semana</string>
@@ -434,19 +434,19 @@
     <string name="settings_dynamic_color_sub">Usar colores de tu fondo de pantalla</string>
 
     <!-- Review Sheets -->
-    <string name="review_weekly_title">Revisión Semanal</string>
-    <string name="review_monthly_title">Revisión Mensual</string>
-    <string name="review_focus_time">Tiempo de Enfoque</string>
+    <string name="review_weekly_title">Revisión semanal</string>
+    <string name="review_monthly_title">Revisión mensual</string>
+    <string name="review_focus_time">Tiempo de enfoque</string>
     <string name="review_sessions">Sesiones</string>
-    <string name="review_completion_rate">Tasa de Completado</string>
-    <string name="review_this_week">Esta Semana</string>
-    <string name="review_this_month">Este Mes</string>
-    <string name="review_dominant_mode">Modo Dominante</string>
-    <string name="review_best_day">Mejor D\u00eda</string>
-    <string name="review_best_week">Mejor Semana</string>
+    <string name="review_completion_rate">Tasa de completado</string>
+    <string name="review_this_week">Esta semana</string>
+    <string name="review_this_month">Este mes</string>
+    <string name="review_dominant_mode">Modo dominante</string>
+    <string name="review_best_day">Mejor d\u00eda</string>
+    <string name="review_best_week">Mejor semana</string>
     <string name="review_mode_distribution">Distribuci\u00f3n por Modo</string>
-    <string name="review_current_streak">Racha Actual</string>
-    <string name="review_top_tasks">Tareas Principales</string>
+    <string name="review_current_streak">Racha actual</string>
+    <string name="review_top_tasks">Tareas principales</string>
     <string name="review_delta_minutes">%1$dm</string>
     <string name="review_headline_up">Enfocaste %1$s esta semana — ¡%2$s más que la semana pasada!</string>
     <string name="review_headline_down">Enfocaste %1$s esta semana — %2$s menos que la semana pasada.</string>
@@ -461,7 +461,7 @@
     <string name="review_monthly_headline_steady">Enfocaste %1$s este mes, manteniéndote estable.</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Eleva tu Enfoque</string>
+    <string name="paywall_title">Eleva tu enfoque</string>
     <string name="paywall_subtitle">Elige el plan que se adapte a tu flujo de trabajo</string>
     <string name="paywall_reason_mode_title">Flow y Bloques son parte de Pepinillo+</string>
     <string name="paywall_reason_mode_subtitle">Pomodoro y Crono siguen siendo gratis, siempre.</string>
@@ -476,7 +476,7 @@
     <string name="paywall_monthly">Mensual</string>
     <string name="paywall_annual">Anual</string>
     <string name="paywall_best_value">MEJOR VALOR</string>
-    <string name="paywall_btn_restore">Restaurar Compras</string>
+    <string name="paywall_btn_restore">Restaurar compras</string>
     <string name="paywall_btn_retry">Reintentar carga de productos</string>
     <string name="paywall_manage_subscription">Gestionar suscripción</string>
     <string name="paywall_risk_reversal_one_time">Compra única • Paga una vez, mantén para siempre</string>
@@ -485,21 +485,21 @@
     <string name="paywall_unit_year">/a\u00f1o</string>
     <string name="paywall_unit_once"> una vez</string>
     <string name="paywall_btn_get_plus">Obt\u00e9n Pepinillo+</string>
-    <string name="paywall_btn_start_sub">Iniciar Suscripci\u00f3n</string>
+    <string name="paywall_btn_start_sub">Iniciar suscripci\u00f3n</string>
     <string name="paywall_btn_continue">Continuar</string>
 
     <!-- Paywall Features -->
-    <string name="feature_local_premium">Premium Local</string>
+    <string name="feature_local_premium">Premium local</string>
     <string name="feature_local_premium_desc">Todos los temas, sonidos y widgets</string>
-    <string name="feature_adv_timer">Temporizador Avanzado</string>
+    <string name="feature_adv_timer">Temporizador avanzado</string>
     <string name="feature_adv_timer_desc">Flow y Bloques</string>
-    <string name="feature_unlimited_tasks">Tareas Ilimitadas</string>
+    <string name="feature_unlimited_tasks">Tareas ilimitadas</string>
     <string name="feature_unlimited_tasks_desc">Subtareas y recurrencia</string>
     <string name="feature_wearos">App Wear OS</string>
     <string name="feature_wearos_desc">Integraci\u00f3n total con smartwatch</string>
-    <string name="feature_adv_stats">Estad\u00edsticas Avanzadas</string>
+    <string name="feature_adv_stats">Estad\u00edsticas avanzadas</string>
     <string name="feature_adv_stats_desc">Historial completo y an\u00e1lisis</string>
-    <string name="feature_cloud_sync">Sincro en la Nube</string>
+    <string name="feature_cloud_sync">Sincro en la nube</string>
     <string name="feature_cloud_sync_desc">Sincroniza en todos tus dispositivos</string>
     <string name="feature_ai_reports">Informes de IA</string>
     <string name="feature_ai_reports_desc">An\u00e1lisis mensual de productividad</string>
@@ -509,10 +509,10 @@
     <string name="feature_pro_included_desc">Todo lo de Pepinillo+ incluido</string>
 
     <!-- Data Merge -->
-    <string name="merge_title">Datos Locales Encontrados</string>
+    <string name="merge_title">Datos locales encontrados</string>
     <string name="merge_desc">Tienes datos en este dispositivo que no han sido sincronizados. \u00bfDeseas combinarlos con tu cuenta o empezar de cero con los datos de tu cuenta?</string>
-    <string name="merge_btn_merge">Combinar Datos</string>
-    <string name="merge_btn_account_only">Usar Solo Cuenta</string>
+    <string name="merge_btn_merge">Combinar datos</string>
+    <string name="merge_btn_account_only">Usar solo cuenta</string>
 
     <!-- Navigation -->
     <string name="nav_focus">Enfoque</string>
@@ -524,22 +524,22 @@
     <string name="more_sec_account">Cuenta</string>
     <string name="more_sec_config">Configuraci\u00f3n</string>
     <string name="more_sec_resources">Recursos</string>
-    <string name="more_btn_profile">Ver Perfil</string>
-    <string name="more_btn_settings">Ajustes de App</string>
+    <string name="more_btn_profile">Ver perfil</string>
+    <string name="more_btn_settings">Ajustes de la app</string>
     <string name="more_desc_settings">Temporizador, sonido y apariencia</string>
     <string name="more_desc_permissions_background">Notificaciones, alarmas y acceso en segundo plano</string>
-    <string name="more_btn_sync">Sincro en la Nube</string>
-    <string name="more_btn_signout">Cerrar Sesión</string>
+    <string name="more_btn_sync">Sincro en la nube</string>
+    <string name="more_btn_signout">Cerrar sesión</string>
     <string name="more_desc_sync_active">Activa y asegurando tus datos</string>
     <string name="more_desc_sync_locked">Requiere Everywhere/AI+</string>
-    <string name="more_btn_export">Exportar Datos</string>
+    <string name="more_btn_export">Exportar datos</string>
     <string name="more_desc_export">Descarga tu historial de enfoque</string>
-    <string name="more_btn_help">Ayuda y Soporte</string>
+    <string name="more_btn_help">Ayuda y soporte</string>
     <string name="more_desc_help">Feedback y documentación</string>
     <string name="more_btn_about">Acerca de</string>
     <string name="more_desc_about">Versión e info legal</string>
     <string name="more_btn_rate">Calificar en Google Play</string>
-    <string name="more_desc_rate">Apoya a Pepinillo con 5 estrellas</string>
+    <string name="more_desc_rate">Cuéntanos qué te parece</string>
     <string name="more_promo_title">Obtén Pepinillo+</string>
     <string name="more_promo_desc">Desbloquea todos los modos, tareas ilimitadas y más</string>
     <string name="more_signin_desc">Sincroniza tus datos entre dispositivos</string>
@@ -550,13 +550,13 @@
     <!-- Dashboard Content -->
     <string name="dashboard_title">Panel</string>
     <string name="dashboard_subtitle">Tu resumen de enfoque</string>
-    <string name="dashboard_focus_time">Tiempo Enfoque</string>
+    <string name="dashboard_focus_time">Tiempo de enfoque</string>
     <string name="dashboard_sessions">Sesiones</string>
     <string name="dashboard_streak">Racha</string>
-    <string name="dashboard_focus_minutes">Minutos de Enfoque</string>
-    <string name="dashboard_patterns">Patrones de Productividad</string>
-    <string name="dashboard_peak_hours">Horas Pico</string>
-    <string name="dashboard_best_day">Mejor D\u00eda</string>
+    <string name="dashboard_focus_minutes">Minutos de enfoque</string>
+    <string name="dashboard_patterns">Patrones de productividad</string>
+    <string name="dashboard_peak_hours">Horas pico</string>
+    <string name="dashboard_best_day">Mejor d\u00eda</string>
     <string name="dashboard_focus_score">Puntaje de enfoque</string>
     <string name="dashboard_completion">Finalización</string>
     <string name="dashboard_longest_session">Más larga</string>
@@ -569,7 +569,7 @@
     <string name="dashboard_focus_score_value">%1$d/100</string>
     <string name="dashboard_completion_value">%1$d%%</string>
     <string name="dashboard_longest_value">Más larga: %1$s</string>
-    <string name="dashboard_focus_modes">Modos de Enfoque</string>
+    <string name="dashboard_focus_modes">Modos de enfoque</string>
     <string name="dashboard_achievements">Logros</string>
     <string name="dashboard_current">Actual</string>
     <string name="dashboard_best">Mejor</string>
@@ -578,8 +578,8 @@
     <string name="dashboard_btn_start">Iniciar mi primer enfoque</string>
     <string name="dashboard_btn_view_session">Ver sesión en curso</string>
     <string name="cd_feature_requires_pro">%1$s, requiere Pro</string>
-    <string name="cd_weekly_review">Revisión Semanal</string>
-    <string name="cd_monthly_review">Revisión Mensual</string>
+    <string name="cd_weekly_review">Revisión semanal</string>
+    <string name="cd_monthly_review">Revisión mensual</string>
     <string name="cd_calendar">Calendario</string>
     <string name="cd_pro">Pro</string>
 
@@ -628,13 +628,13 @@
     <string name="auth_label_email">Correo electr\u00f3nico</string>
     <string name="auth_label_password">Contrase\u00f1a</string>
     <string name="auth_label_name">Nombre</string>
-    <string name="auth_btn_signin">Iniciar Sesi\u00f3n</string>
-    <string name="auth_btn_register">Crear Cuenta</string>
+    <string name="auth_btn_signin">Iniciar sesi\u00f3n</string>
+    <string name="auth_btn_register">Crear cuenta</string>
     <string name="auth_btn_google">Continuar con Google</string>
     <string name="auth_btn_guest">Continuar como invitado</string>
     <string name="auth_forgot_password">\u00bfOlvidaste tu contrase\u00f1a?</string>
     <string name="auth_already_have_account">\u00bfYa tienes una cuenta? Inicia sesi\u00f3n</string>
-    <string name="auth_register_title">Crear Cuenta</string>
+    <string name="auth_register_title">Crear cuenta</string>
     <string name="auth_register_subtitle">\u00danete a Pepinillo y empieza a enfocarte</string>
     <string name="auth_password_hint">M\u00edn. 8 caracteres, con may\u00fasculas, min\u00fasculas y un n\u00famero</string>
     <string name="cd_logo">Logo de Pepinillo</string>
@@ -653,8 +653,8 @@
     <string name="tasks_empty_completed_title">Sin tareas completadas</string>
     <string name="tasks_empty_completed_desc">Completa una tarea para verla aquí.</string>
     <string name="btn_done">Listo</string>
-    <string name="task_detail_remove_due_date">Eliminar Fecha Límite</string>
-    <string name="task_detail_add_due_date">Añadir Fecha Límite</string>
+    <string name="task_detail_remove_due_date">Eliminar fecha límite</string>
+    <string name="task_detail_add_due_date">Añadir fecha límite</string>
     <string name="task_detail_subtasks_pro">Subtareas (Pepinillo+)</string>
     <string name="task_detail_repeat_pro">Repetir (Pepinillo+)</string>
 
@@ -662,7 +662,6 @@
     <string name="settings_subtitle">Personaliza tu experiencia</string>
     <string name="settings_app_setup">Permisos y segundo plano</string>
     <string name="settings_action_required">Acción requerida para mejor experiencia</string>
-    <string name="settings_all_configured">Todos los permisos configurados</string>
     <string name="settings_upgrade_promo">Mejorar a Pepinillo+</string>
     <string name="settings_unlock_all">Desbloquea todos los modos, tareas ilimitadas y más</string>
     <string name="settings_tier_everywhere">Everywhere / AI+</string>
@@ -719,9 +718,9 @@
     <string name="settings_sec_operation">Funcionamiento</string>
     <string name="settings_sec_about">Acerca de</string>
     <string name="settings_version">Versión</string>
-    <string name="settings_privacy">Política de Privacidad</string>
-    <string name="settings_terms">Términos de Servicio</string>
-    <string name="settings_licenses">Licencias de Código Abierto</string>
+    <string name="settings_privacy">Política de privacidad</string>
+    <string name="settings_terms">Términos de servicio</string>
+    <string name="settings_licenses">Licencias de código abierto</string>
     <string name="settings_footer">Hecho con \u2764 por Creapolis</string>
     <string name="settings_select_time">Seleccionar hora</string>
     <string name="btn_ok">Aceptar</string>
@@ -733,7 +732,7 @@
     <string name="setup_all_set">¡Todo listo!</string>
     <string name="setup_all_set_sub">Tu app está configurada para la mejor experiencia</string>
     <string name="setup_action_required_sub">Completa la configuración debajo para un funcionamiento confiable en segundo plano</string>
-    <string name="setup_sec_permissions">Permisos y Ajustes</string>
+    <string name="setup_sec_permissions">Permisos y ajustes</string>
     <string name="setup_notifications">Notificaciones</string>
     <string name="setup_notifications_sub">Requerido para alertas de temporizador y recordatorios diarios</string>
     <string name="setup_btn_enable">Habilitar</string>
@@ -758,25 +757,25 @@
 
     <!-- Profile Screen (Extra) -->
     <string name="profile_subtitle">Tu viaje de productividad</string>
-    <string name="profile_guest_user">Usuario Invitado</string>
+    <string name="profile_guest_user">Usuario invitado</string>
     <string name="profile_tier_pro">PRO</string>
-    <string name="profile_sec_stats">Estadísticas Históricas</string>
+    <string name="profile_sec_stats">Estadísticas históricas</string>
     <string name="profile_stat_focus_time">Tiempo de enfoque</string>
     <string name="profile_stat_sessions">Sesiones</string>
     <string name="profile_stat_best_streak">Mejor racha</string>
     <string name="profile_sec_achievements">Logros</string>
     <string name="profile_sec_account">Cuenta</string>
-    <string name="profile_btn_backup">Respaldo y Sincro</string>
+    <string name="profile_btn_backup">Respaldo y sincro</string>
     <string name="profile_desc_backup_active">Sincronización en la nube activa</string>
-    <string name="profile_btn_signout">Cerrar Sesión</string>
+    <string name="profile_btn_signout">Cerrar sesión</string>
     <string name="profile_signout_confirm_title">¿Cerrar sesión?</string>
     <string name="profile_signout_confirm_desc">Puedes volver a entrar cuando quieras. Tus datos sincronizados quedan seguros en tu cuenta.</string>
-    <string name="profile_btn_delete_account">Eliminar Cuenta</string>
+    <string name="profile_btn_delete_account">Eliminar cuenta</string>
     <string name="profile_desc_delete_account">Eliminación irreversible de datos</string>
     <string name="profile_version_format">Pepinillo v%1$s</string>
     <string name="profile_guest_welcome">Bienvenido a Pepinillo</string>
     <string name="profile_guest_desc">Inicia sesión para sincronizar tus datos entre dispositivos</string>
-    <string name="profile_guest_btn_signin">Iniciar Sesión</string>
+    <string name="profile_guest_btn_signin">Iniciar sesión</string>
     <string name="minutes_format">%1$d min</string>
     <string name="theme_classic">Clásico</string>
     <string name="theme_material_you">Material You</string>
@@ -828,7 +827,6 @@
     <string name="auth_rule_uppercase">Mayúscula</string>
     <string name="auth_rule_lowercase">Minúscula</string>
     <string name="auth_rule_digit">Número</string>
-    <string name="auth_google_logo">Logo de Google</string>
     <string name="merge_btn_cancel">Cancelar</string>
     <string name="auth_error_invalid_code">Código inválido o expirado</string>
     <string name="auth_error_already_verified">El email ya está verificado</string>
@@ -909,13 +907,13 @@
     <string name="cd_increase">Aumentar</string>
 
     <!-- i18n: achievements -->
-    <string name="achievement_first_focus_title">Primer Enfoque</string>
-    <string name="achievement_week_warrior_title">Guerrero Semanal</string>
+    <string name="achievement_first_focus_title">Primer enfoque</string>
+    <string name="achievement_week_warrior_title">Guerrero semanal</string>
     <string name="achievement_pomodoro_master_title">Maestro Pomodoro</string>
-    <string name="achievement_deep_diver_title">Buceador Profundo</string>
-    <string name="achievement_century_club_title">Club del Centenario</string>
+    <string name="achievement_deep_diver_title">Buceador profundo</string>
+    <string name="achievement_century_club_title">Club del centenario</string>
     <string name="achievement_first_focus_subtitle">Completa tu primera sesión de enfoque</string>
-    <string name="achievement_on_fire_title">En Llamas</string>
+    <string name="achievement_on_fire_title">En llamas</string>
     <string name="achievement_on_fire_subtitle">Alcanza una racha de 7 días</string>
     <string name="achievement_centurion_title">Centurión</string>
     <string name="achievement_centurion_subtitle">Completa 100 sesiones</string>
@@ -975,7 +973,7 @@
     <string name="duration_under_minute">&lt; 1 min</string>
     <string name="dashboard_stats_unavailable_title">No se pudieron cargar tus estadísticas</string>
     <string name="dashboard_stats_unavailable_desc">Tu historial está a salvo. Revisa tu conexión e intenta de nuevo.</string>
-    <string name="paywall_guest_nudge_title">Conserv\u00e1 tu Premium</string>
+    <string name="paywall_guest_nudge_title">Conserva tu premium</string>
     <string name="paywall_guest_nudge_desc">Compraste como invitado. Cre\u00e1 tu cuenta gratis ahora para que tu suscripci\u00f3n te acompa\u00f1e en todos tus dispositivos, sin perder nada.</string>
     <string name="paywall_guest_nudge_cta">Crear cuenta gratis</string>
     <string name="paywall_guest_nudge_later">Ahora no</string>
@@ -1002,7 +1000,7 @@
     <string name="rc_link_desc">¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresa el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web.</string>
     <string name="rc_link_label_code">Código de vinculación</string>
     <string name="rc_link_btn_claim">Vincular compra</string>
-    <string name="rc_link_row_title">Usar mi compra en la Web</string>
+    <string name="rc_link_row_title">Usar mi compra en la web</string>
     <string name="rc_link_error_invalid">Ese código no es válido o ya venció. Generá uno nuevo en la web.</string>
     <string name="rc_link_error_bound">Esta compra ya está vinculada a otra cuenta.</string>
     <string name="rc_link_error_generic">No se pudo vincular la compra en este momento. Intentá de nuevo en un rato.</string>
@@ -1057,4 +1055,9 @@
     <string name="calendar_no_plans">Nada planificado</string>
     <string name="cd_calendar_day_has_plans">Con tareas planificadas</string>
     <string name="settings_brightness">Claro u oscuro</string>
+    <string name="journal_session_ended">Sesión terminada</string>
+    <string name="settings_battery_recommended">Recomendado: mantiene el temporizador en segundo plano</string>
+    <string name="dashboard_focus_score_pending">Tras %1$d días de enfoque</string>
+    <string name="settings_all_configured">Todos los permisos configurados</string>
+    <string name="auth_google_logo">Logo de Google</string>
 </resources>

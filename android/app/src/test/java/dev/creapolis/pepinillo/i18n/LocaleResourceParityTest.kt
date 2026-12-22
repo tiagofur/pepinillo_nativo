@@ -101,8 +101,9 @@ class LocaleResourceParityTest {
      */
     @Test
     fun `counted sessions and days use plurals`() {
-        // Never shown with 1: milestones start at 7 days / 10 sessions, records at MIN_CELEBRATED_STREAK.
-        val neverOne = setOf("string/celebration_streak_title", "string/celebration_sessions_title", "string/cd_streak_record")
+        // Never shown with 1: milestones start at 7 days / 10 sessions, records at MIN_CELEBRATED_STREAK,
+        // the score appears after FOCUS_SCORE_MIN_DAYS.
+        val neverOne = setOf("string/celebration_streak_title", "string/celebration_sessions_title", "string/cd_streak_record", "string/dashboard_focus_score_pending")
         val counted = Regex("""%(\d+\$)?d (sessions|days|sesiones|días|sessões|dias)\b""")
         val hits = modules.flatMap { (name, dir) ->
             listOf("values", "values-es", "values-pt").flatMap { q ->
