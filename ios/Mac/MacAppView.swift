@@ -363,8 +363,8 @@ struct MacAppView: View {
 
     private var todayContent: some View {
         MacTodayView(
-            analytics: store.analytics,
-            tasks: store.tasks,
+            analytics: store.scope(state: \.analytics, action: \.analytics),
+            tasks: store.scope(state: \.tasks, action: \.tasks),
             onStartFocus: { task in
                 store.send(.tabSelected(.focus))
                 guard !store.focus.isRunning else { return }

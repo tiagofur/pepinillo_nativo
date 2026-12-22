@@ -368,6 +368,48 @@ struct AnalyticsFeatureTests {
         #expect(store.state.sessionCompletionRate == 0.5)
     }
 
+    /// #1198: a session saved while the Dashboard was loading never showed up.
+    @Test func refreshDuringALoadReadsTheDataAgain() async {
+        let now = Date.now
+        let session = SessionRecordDTO(from: FocusSessionRecord(
+            mode: "stopwatch", phase: "stopwatch",
+            startedAt: now, endedAt: now,
+            actualDuration: 600, targetDuration: nil,
+            wasCompleted: true, interruptions: 0,
+            pauseCount: 0, totalPauseDuration: 0
+        ))
+        let reads = LockIsolated(0)
+        let store = TestStore(initialState: AnalyticsFeature.State()) {
+            AnalyticsFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchSessions = { _, _ in
+                let isFirst = reads.withValue { $0 += 1; return $0 == 1 }
+                guard isFirst else { return [session] }
+                // Still loading when the session is saved.
+                try await Task.sleep(for: .seconds(60))
+                return []
+            }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+            $0.persistenceClient.fetchSessionCount = { _ in 1 }
+            $0.persistenceClient.fetchEarlyBirdSessionCount = { _ in 0 }
+            $0.persistenceClient.fetchCompletedPomodoroCount = { _ in 0 }
+            $0.persistenceClient.fetchCompletedFlowtimeCount = { _ in 0 }
+            $0.persistenceClient.resolveAchievements = { $0 }
+            $0.intentDonationClient.donateCheckStats = {}
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onAppear)
+        while reads.value == 0 { await Task.yield() }
+        await store.send(.refresh)
+        await store.receive(\.allDataLoaded, timeout: .seconds(20))
+        await store.finish()
+
+        #expect(store.state.todaySessions == 1)
+        #expect(store.state.todayFocusMinutes == 10)
+        #expect(!store.state.isLoading)
+    }
+
     // MARK: - allDataLoaded — streaks
 
     @Test func allDataLoadedUpdatesStreakValues() async {

@@ -2,11 +2,13 @@
 // Pepinillo — native macOS Today dashboard
 
 import Charts
+import ComposableArchitecture
 import SwiftUI
 
 struct MacTodayView: View {
-    let analytics: AnalyticsFeature.State
-    let tasks: TaskListFeature.State
+    // Stores, not states: a copied state never shows later changes (#1198).
+    let analytics: StoreOf<AnalyticsFeature>
+    let tasks: StoreOf<TaskListFeature>
     let onStartFocus: (TaskListFeature.TaskItemState?) -> Void
     let onOpenPlan: () -> Void
     let onRefresh: () -> Void

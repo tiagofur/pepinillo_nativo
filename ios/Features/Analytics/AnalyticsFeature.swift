@@ -178,6 +178,8 @@ struct AnalyticsFeature {
     @Dependency(\.persistenceClient) var persistence
     @Dependency(\.intentDonationClient) var intentDonation
 
+    private enum CancelID { case load }
+
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
@@ -191,7 +193,8 @@ struct AnalyticsFeature {
                 )
 
             case .refresh:
-                guard !state.isLoading else { return .none }
+                // Never skipped: a load already running may have read the data from
+                // before the change that asks for this refresh (#1198).
                 state.isLoading = true
                 return loadData(for: state.period, isPro: state.isProUser)
 
@@ -438,6 +441,7 @@ struct AnalyticsFeature {
                 await send(.loadFailed(error.localizedDescription))
             }
         }
+        .cancellable(id: CancelID.load, cancelInFlight: true)
     }
 
     // MARK: - Private: Builders
