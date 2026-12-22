@@ -1154,6 +1154,41 @@ class FocusEngineTest {
         }
     }
 
+    @Test
+    fun `a pause that outlives the process is never counted as work`() = runTest {
+        // 10 s of work, paused, then the process was dead for a minute.
+        val start = System.currentTimeMillis() - 70_000L
+        engine.restoreState(
+            mode = FocusMode.Chrono,
+            phase = FocusPhase.Work,
+            elapsedMillis = 10_000L,
+            totalMillis = 0L,
+            completedSessions = 0,
+            sessionStartTime = start,
+            status = TimerStatus.Paused,
+            pauseCount = 1,
+            totalPauseMillis = 0L,
+        )
+        assertEquals(10_000L, engine.state.value.elapsedMillis)
+
+        // What a second death saves: start + pauses must still leave 10 s of work.
+        engine.start()
+        val saved = engine.snapshotPauseMetrics()
+        engine.restoreState(
+            mode = FocusMode.Chrono,
+            phase = FocusPhase.Work,
+            elapsedMillis = 10_000L,
+            totalMillis = 0L,
+            completedSessions = 0,
+            sessionStartTime = start,
+            pauseCount = saved.pauseCount,
+            totalPauseMillis = saved.totalPauseMillis,
+        )
+
+        assertTrue(engine.state.value.elapsedMillis in 10_000L..12_000L)
+        engine.stop()
+    }
+
     // ── recordSession: incrementPomodoros ──
 
     @Test

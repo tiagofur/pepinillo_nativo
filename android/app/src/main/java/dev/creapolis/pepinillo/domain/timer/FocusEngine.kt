@@ -209,6 +209,13 @@ class FocusEngine @Inject constructor(
 
         // Restore Paused without starting timer loop (pause wall time must not advance elapsed)
         if (status == TimerStatus.Paused) {
+            // The pause went on while the process was dead: everything since the start that is
+            // not work is pause. Keep counting it, or the next recovery takes it for work.
+            val now = System.currentTimeMillis()
+            pauseStartTime = now
+            if (sessionStartTime > 0L) {
+                this.totalPauseMillis = (now - sessionStartTime - elapsedMillis).coerceAtLeast(totalPauseMillis)
+            }
             _state.value = FocusTimerState(
                 mode = mode,
                 phase = phase,
