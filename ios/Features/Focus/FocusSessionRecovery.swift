@@ -42,7 +42,7 @@ struct FocusSessionRecovery: Equatable {
 
     private static func offer(for snapshot: GhostSessionSnapshot, now: Date) -> PendingGhostOffer? {
         guard !snapshot.wasCompleted,
-              let spec = FocusEngine.resolveGhostResume(
+              var spec = FocusEngine.resolveGhostResume(
                   modeName: AppGroupDefaults.activeModeName,
                   timerStart: AppGroupDefaults.activeSessionTimerStart,
                   timerEnd: AppGroupDefaults.activeSessionTimerEnd,
@@ -57,6 +57,10 @@ struct FocusSessionRecovery: Equatable {
                   now: now
               )
         else { return nil }
+        spec.prior = PriorFocus(
+            seconds: AppGroupDefaults.activeSessionPriorFocus,
+            sessionStartedAt: AppGroupDefaults.activeSessionStartedAt
+        )
         return PendingGhostOffer(spec: spec, snapshot: snapshot)
     }
 }

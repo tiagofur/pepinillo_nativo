@@ -1957,7 +1957,7 @@ struct AppFeatureIntegrationTests {
             $0.syncClient.syncAll = { }
             $0.webSocketClient.connect = { }
             $0.webSocketClient.disconnect = { }
-            $0.focusClient.adoptGhostSession = { _, _, _, _, _ in }
+            $0.focusClient.adoptGhostSession = { _, _, _, _, _, _ in }
             $0.focusClient.currentState = { nil }
             $0.focusClient.events = { .finished }
             $0.liveActivityClient.isAvailable = { false }

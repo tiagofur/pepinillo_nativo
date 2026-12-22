@@ -807,6 +807,8 @@ struct FocusFeature {
                     AppGroupDefaults.activeSessionProgress = progress
                     AppGroupDefaults.activeSessionPomodoroNumber = pomodoroNumber
                     AppGroupDefaults.activeSessionTotalPomodoros = totalPomodoros
+                    AppGroupDefaults.activeSessionPriorFocus = sessionState.priorFocusSeconds
+                    AppGroupDefaults.activeSessionStartedAt = sessionState.startedAt
                     AppGroupDefaults.activeSessionTaskTitle = taskTitle
                     // #880 RC3: re-derive the persisted countdown anchors from
                     // engine truth. startTapped bakes in the gap between the
@@ -909,7 +911,8 @@ struct FocusFeature {
                             config,
                             spec.phase,
                             spec.elapsed,
-                            spec.linkedTaskID
+                            spec.linkedTaskID,
+                            spec.prior
                         )
                         if liveActivity.isAvailable(), let snapshot = await focusClient.currentState() {
                             await liveActivity.start(snapshot, nil)

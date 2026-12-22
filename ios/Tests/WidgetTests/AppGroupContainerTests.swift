@@ -698,6 +698,64 @@ struct AppGroupContainerTests {
         #expect(running.offer?.snapshot.focusRecord == nil)
     }
 
+    // MARK: - Flowtime killed after its first phase (#1197)
+
+    /// 25 min of focus and maybe a break, then killed `phaseAgo` seconds into the next phase.
+    private func stageKilledFlow(phaseAgo: TimeInterval, isBreak: Bool, now: Date) {
+        stageKilledSession(startedAgo: phaseAgo, target: 300, elapsed: phaseAgo, isBreak: isBreak, now: now)
+        AppGroupDefaults.activeModeName = "flowtime"
+        AppGroupDefaults.activeSessionPomodoroNumber = nil
+        if !isBreak { AppGroupDefaults.activeSessionTimerEnd = nil }
+        AppGroupDefaults.activeSessionPriorFocus = 1500
+        AppGroupDefaults.activeSessionStartedAt = now.addingTimeInterval(-phaseAgo - 1500)
+    }
+
+    @Test("a Flowtime break is offered with the focus done before it")
+    func flowBreakOfferKeepsEarlierFocus() throws {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledFlow(phaseAgo: 90, isBreak: true, now: noon)
+
+        let recovery = FocusSessionRecovery.takeAtLaunch(now: noon)
+        // Nothing saved yet: Resume and Discard each account for it once.
+        #expect(recovery.records.isEmpty)
+        let offer = try #require(recovery.offer)
+        #expect(offer.spec.prior.seconds == 1500)
+        #expect(offer.spec.prior.sessionStartedAt == noon.addingTimeInterval(-1590))
+
+        let discarded = try #require(offer.snapshot.focusRecord)
+        #expect(discarded.actualDuration == 1500)
+        #expect(discarded.phase == .flow)
+        #expect(discarded.startedAt == noon.addingTimeInterval(-1590))
+        #expect(discarded.endedAt == noon.addingTimeInterval(-90))
+        #expect(FocusSessionRecovery.takeAtLaunch(now: noon) == FocusSessionRecovery())
+        #expect(AppGroupDefaults.activeSessionPriorFocus == 0)
+    }
+
+    @Test("a Flowtime break that already ended saves the focus once")
+    func endedFlowBreakSavesFocus() throws {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledFlow(phaseAgo: 400, isBreak: true, now: noon)
+
+        let recovery = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(recovery.offer == nil)
+        #expect(recovery.records.count == 1)
+        #expect(recovery.records.first?.actualDuration == 1500)
+    }
+
+    @Test("a later Flowtime phase adds up with the earlier ones")
+    func laterFlowPhaseAddsUp() throws {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledFlow(phaseAgo: 120, isBreak: false, now: noon)
+
+        let offer = try #require(FocusSessionRecovery.takeAtLaunch(now: noon).offer)
+        #expect(offer.snapshot.focusRecord?.actualDuration == 1620)
+        #expect(offer.spec.elapsed == 120)
+        #expect(offer.spec.prior.seconds == 1500)
+    }
+
     // MARK: - Stale external-start backfill (S6)
 
     @Test("stale external start with fully served window backfills completed")

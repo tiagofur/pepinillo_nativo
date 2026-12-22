@@ -916,13 +916,14 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
-            $0.focusClient.adoptGhostSession = { mode, config, phase, elapsed, linkedTaskID in
+            $0.focusClient.adoptGhostSession = { mode, config, phase, elapsed, linkedTaskID, prior in
                 adopted.setValue(FocusEngine.GhostResumeSpec(
                     mode: mode,
                     phase: phase,
                     elapsed: elapsed,
                     remaining: nil,
-                    linkedTaskID: linkedTaskID
+                    linkedTaskID: linkedTaskID,
+                    prior: prior
                 ))
             }
             $0.liveActivityClient.isAvailable = { false }
@@ -937,7 +938,8 @@ struct FocusGhostAdoptTests {
             phase: .work(number: 2, total: 4),
             elapsed: 300,
             remaining: 1200,
-            linkedTaskID: nil
+            linkedTaskID: nil,
+            prior: PriorFocus(seconds: 900)
         )
         await store.send(.adoptGhostSession(spec)) {
             $0.isRunning = true
@@ -957,6 +959,7 @@ struct FocusGhostAdoptTests {
         #expect(adoptedSpec.phase == spec.phase)
         #expect(adoptedSpec.elapsed == spec.elapsed)
         #expect(adoptedSpec.linkedTaskID == spec.linkedTaskID)
+        #expect(adoptedSpec.prior == spec.prior)
     }
 }
 
@@ -1407,7 +1410,7 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
-            $0.focusClient.adoptGhostSession = { _, config, _, _, _ in adopted.setValue(config) }
+            $0.focusClient.adoptGhostSession = { _, config, _, _, _, _ in adopted.setValue(config) }
             $0.liveActivityClient.isAvailable = { false }
             $0.focusClient.currentState = { nil }
             $0.focusClient.events = { .finished }

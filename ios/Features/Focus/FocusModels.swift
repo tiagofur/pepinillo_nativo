@@ -194,6 +194,17 @@ public struct FocusConfig: Codable, Sendable, Equatable {
 
 /// Represents the current live state of an active focus session.
 /// This is NOT persisted — it's the in-memory working state the FocusEngine manages.
+/// What a killed session had already done before the phase it died in.
+public struct PriorFocus: Sendable, Equatable {
+    public var seconds: TimeInterval = 0
+    public var sessionStartedAt: Date?
+
+    public init(seconds: TimeInterval = 0, sessionStartedAt: Date? = nil) {
+        self.seconds = seconds
+        self.sessionStartedAt = sessionStartedAt
+    }
+}
+
 public struct FocusSessionState: Sendable, Equatable {
     public let id: UUID
     public let mode: FocusMode
@@ -210,6 +221,8 @@ public struct FocusSessionState: Sendable, Equatable {
     public var linkedTaskID: UUID?
     public var pomodoroNumber: Int?                // only for Pomodoro mode
     public var totalPomodoros: Int?                 // pomodorosPerCycle (Pomodoro mode only)
+    /// Focus done in earlier phases of this session (Flowtime runs several).
+    public var priorFocusSeconds: TimeInterval = 0
 
     public var isActive: Bool { !isPaused && phase != .idle }
 

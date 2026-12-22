@@ -1550,6 +1550,27 @@ struct FocusEngineManualStopTests {
 @Suite("FocusEngine — Ghost adoption", .serialized, .appGroupDefaultsSerialized)
 struct FocusEngineGhostAdoptionTests {
 
+    /// #1197: resuming a Flowtime break counts the focus before it exactly once.
+    @Test func adoptedFlowBreakKeepsEarlierFocus() async throws {
+        let engine = FocusEngine()
+        let sessionStart = Date.now.addingTimeInterval(-1600)
+        await engine.adoptGhostSession(
+            mode: .flowtime,
+            phase: .flowBreak(suggestedDuration: 300),
+            elapsed: 100,
+            prior: PriorFocus(seconds: 1500, sessionStartedAt: sessionStart)
+        )
+        #expect(await engine.currentState()?.priorFocusSeconds == 1500)
+        await engine.skipToNextPhase()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await engine.currentState()?.priorFocusSeconds == 1500)
+
+        let result = try #require(await engine.abandonSession())
+        let total = result.totalFocusSeconds
+        #expect(total >= 1500 && total < 1505)
+        #expect(result.startedAt == sessionStart)
+    }
+
     @Test func adoptPomodoroWorkResumesWithWallClockMath() async throws {
         let engine = FocusEngine()
         // Ghost: pomodoro work #2/4, 25-min target, 20 min remaining.
