@@ -111,6 +111,8 @@ fun TimerScreen(
 ) {
     val haptics = LocalHapticFeedback.current
     val modeColor = WearModeColors.forModeAndPhase(state.mode, state.phase)
+    // #1200: the tap was saved, but the phone has not received it yet.
+    val waitingLabel = if (pendingCommandCount > 0) stringResource(R.string.command_waiting) else null
 
     when {
         // Ambient: render minimal — dimmed time text on black, no colors/icons/chrome.
@@ -152,6 +154,7 @@ fun TimerScreen(
         state.status == "Running" || state.status == "Paused" -> TimerActiveLayout(
             isAmbient = isAmbient,
             state = state,
+            waitingLabel = waitingLabel,
             modeColor = modeColor,
             onPause = {
                 WearHaptics.onControlTap(haptics)
@@ -173,6 +176,7 @@ fun TimerScreen(
 
         state.status == "WaitingForNext" -> WaitingForNextLayout(
             state = state,
+            waitingLabel = waitingLabel,
             modeColor = modeColor,
             onCompleteLinkedTask = {
                 WearHaptics.onControlTap(haptics)
@@ -195,6 +199,7 @@ fun TimerScreen(
         else -> IdleLayout(
             stats = stats,
             linkedTaskName = state.linkedTaskName,
+            waitingLabel = waitingLabel,
             isPro = isPro,
             onStartMode = { mode ->
                 WearHaptics.onModeSelect(haptics)
@@ -209,6 +214,7 @@ fun TimerScreen(
 @Composable
 private fun TimerActiveLayout(
     state: WearTimerState,
+    waitingLabel: String?,
     modeColor: Color,
     isAmbient: Boolean,
     onPause: () -> Unit,
@@ -360,7 +366,7 @@ private fun TimerActiveLayout(
 
             // Phase label (#508: Phase label is already localized from ViewModel/Push)
             Text(
-                text = state.phaseLabel,
+                text = waitingLabel ?: state.phaseLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -461,6 +467,7 @@ private fun TimerActiveLayout(
 @Composable
 private fun WaitingForNextLayout(
     state: WearTimerState,
+    waitingLabel: String?,
     modeColor: Color,
     onCompleteLinkedTask: () -> Unit,
     onResume: () -> Unit,
@@ -523,7 +530,7 @@ private fun WaitingForNextLayout(
             }
 
             Text(
-                text = completionTitle,
+                text = waitingLabel ?: completionTitle,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -682,6 +689,7 @@ private fun DisconnectedLayout(
 private fun IdleLayout(
     stats: WearStatsState = WearStatsState(),
     linkedTaskName: String? = null,
+    waitingLabel: String? = null,
     isPro: Boolean = false,
     onStartMode: (String) -> Unit,
 ) {
@@ -757,8 +765,9 @@ private fun IdleLayout(
         item {
             ListHeader {
                 Text(
-                    text = stringResource(R.string.start),
+                    text = waitingLabel ?: stringResource(R.string.start),
                     color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

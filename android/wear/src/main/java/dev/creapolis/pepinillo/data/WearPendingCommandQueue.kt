@@ -5,6 +5,8 @@ import java.util.Base64
 internal data class PendingCommand(
     val path: String,
     val data: ByteArray,
+    /** Wall-clock time of the tap. 0 = queued by a version that did not save it. */
+    val queuedAtMs: Long = 0L,
 )
 
 /**
@@ -19,6 +21,19 @@ internal data class FlushResult(
 
 internal object WearPendingCommandQueue {
     private const val MAX_PENDING_COMMANDS = 40
+
+    /** Same limit as the Apple Watch (`WatchConnectivityManager.commandTTLSeconds`). */
+    const val COMMAND_TTL_MS = 5 * 60 * 1_000L
+
+    /**
+     * Drops commands the user no longer expects to run, e.g. a Start tapped hours before
+     * the phone came back (#1200). A completed task is kept: it stays true however late it
+     * arrives, and dropping it would lose the user's action.
+     */
+    fun dropExpired(commands: List<PendingCommand>, nowMs: Long): List<PendingCommand> =
+        commands.filter {
+            it.path == WearDataPaths.CMD_TASK_COMPLETE || nowMs - it.queuedAtMs <= COMMAND_TTL_MS
+        }
 
     /**
      * Timer paths that should be coalesced: only the most-recent command for each path survives
@@ -35,8 +50,8 @@ internal object WearPendingCommandQueue {
         WearDataPaths.CMD_TIMER_RESUME,
     )
 
-    fun enqueue(existing: List<PendingCommand>, path: String, data: ByteArray): List<PendingCommand> {
-        val incoming = PendingCommand(path = path, data = data)
+    fun enqueue(existing: List<PendingCommand>, path: String, data: ByteArray, nowMs: Long): List<PendingCommand> {
+        val incoming = PendingCommand(path = path, data = data, queuedAtMs = nowMs)
         val deduplicated = if (path in COALESCED_PATHS) {
             // Drop any earlier queued command for this path — only the latest intent matters.
             existing.filterNot { it.path == path } + incoming
@@ -82,7 +97,7 @@ internal object WearPendingCommandQueue {
     fun serialize(commands: List<PendingCommand>): String {
         return commands.joinToString(separator = "\n") { command ->
             val payload = Base64.getEncoder().encodeToString(command.data)
-            "${command.path}|$payload"
+            "${command.path}|$payload|${command.queuedAtMs}"
         }
     }
 
@@ -91,13 +106,12 @@ internal object WearPendingCommandQueue {
             .lineSequence()
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
-                val separatorIndex = line.indexOf('|')
-                if (separatorIndex <= 0) return@mapNotNull null
-                val path = line.substring(0, separatorIndex)
-                val payload = line.substring(separatorIndex + 1)
+                val parts = line.split('|')
+                if (parts.size < 2 || parts[0].isEmpty()) return@mapNotNull null
                 PendingCommand(
-                    path = path,
-                    data = Base64.getDecoder().decode(payload),
+                    path = parts[0],
+                    data = Base64.getDecoder().decode(parts[1]),
+                    queuedAtMs = parts.getOrNull(2)?.toLongOrNull() ?: 0L,
                 )
             }
             .toList()

@@ -67,6 +67,7 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             while (true) {
                 refreshNodeDiagnostics()
+                sender.dropExpiredCommands()
                 delay(5_000)
             }
         }
