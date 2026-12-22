@@ -738,6 +738,9 @@ struct AppFeature {
             case .ghostResumeTapped:
                 // Sprint-5 T3: resume the pending ghost offer in the focus scope.
                 guard let offer = state.pendingGhostOffer else { return .none }
+                // A new session may have started (menu bar, widget) while the
+                // offer waited: the old one can no longer continue.
+                guard !state.focus.isRunning else { return .send(.ghostDiscardTapped) }
                 state.pendingGhostOffer = nil
                 return .send(.focus(.adoptGhostSession(offer.spec)))
 
@@ -747,8 +750,9 @@ struct AppFeature {
                 // pending state must always resolve, never linger.
                 guard let offer = state.pendingGhostOffer else { return .none }
                 state.pendingGhostOffer = nil
+                guard let record = offer.snapshot.focusRecord else { return .none }
                 return .run { [persistence] _ in
-                    try? await persistence.saveSession(FocusSessionResult(ghost: offer.snapshot))
+                    try? await persistence.saveSession(record)
                 }
 
             case .consumeExternalCommands:

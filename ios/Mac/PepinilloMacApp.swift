@@ -116,6 +116,13 @@ private final class MacAppBootstrap: ObservableObject {
             initialState.selectedTab = tab
         }
 
+        // Before Live Activities reconcile below: it clears the dead process's snapshot.
+        let recovery = FocusSessionRecovery.takeAtLaunch()
+        initialState.pendingGhostOffer = recovery.offer
+        if recovery.clearedSnapshot {
+            WidgetSurfaceReload.reloadFocusTasksAndControlCenter()
+        }
+
         let store = Store(initialState: initialState) {
             AppFeature()
         } withDependencies: {
@@ -151,6 +158,9 @@ private final class MacAppBootstrap: ObservableObject {
         // The menu bar can be the only surface at launch, so the launch
         // contract must not depend on the main window appearing.
         store.send(.appLaunched)
+        for record in recovery.records {
+            store.send(.focus(.staleBackfillReceived(record)))
+        }
 
         presence.startObserving(store: store)
         statusBar.install(store: store)

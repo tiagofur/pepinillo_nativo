@@ -53,6 +53,9 @@ struct FocusFeature {
 
         // Configuration
         var config: FocusConfig = .default
+        /// Last config received from Settings. `config` may differ from it: the
+        /// − / + buttons change the next session without touching Settings.
+        var savedConfig: FocusConfig = .default
 
         // Soundscape
         var selectedSoundscape: Soundscape = .none
@@ -703,7 +706,11 @@ struct FocusFeature {
                 updateIdleDisplay(&state)
                 return .none
 
-            case .configUpdated(let config):
+            case .configUpdated(let saved):
+                let config = state.isRunning
+                    ? saved.keepingDurations(of: state.config, savedBefore: state.savedConfig)
+                    : saved
+                state.savedConfig = saved
                 state.config = config
                 // Keep Time Block's start duration in sync: startTapped reads
                 // customDurationMinutes, so a hydrated/changed block setting
@@ -712,8 +719,8 @@ struct FocusFeature {
                 state.customDurationMinutes = max(1, min(480, Int(config.defaultBlockDuration / 60)))
                 
                 // Sync cached durations for widget proactive starts
-                AppGroupDefaults.pomodoroDuration = config.pomodoroDuration
-                AppGroupDefaults.blockDuration = config.defaultBlockDuration
+                AppGroupDefaults.pomodoroDuration = saved.pomodoroDuration
+                AppGroupDefaults.blockDuration = saved.defaultBlockDuration
                 
                 if state.isRunning {
                     // Propagate new config to the engine so the active timer
@@ -879,6 +886,10 @@ struct FocusFeature {
                 state.activeMode = spec.mode
                 state.selectedMode = spec.mode
                 state.phase = spec.phase
+                state.config = state.config.resuming(spec.phase, target: spec.targetDuration)
+                // Seed the clock: until the first tick it showed the idle duration.
+                state.elapsedSeconds = spec.elapsed
+                state.remainingSeconds = spec.remaining
                 state.linkedTaskID = spec.linkedTaskID
                 state.linkedTaskTitle = nil
                 if case .work(let number, _) = spec.phase {

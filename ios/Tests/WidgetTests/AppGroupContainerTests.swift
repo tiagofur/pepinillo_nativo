@@ -609,6 +609,95 @@ struct AppGroupContainerTests {
         #expect(AppGroupDefaults.isSessionActive == true)
     }
 
+    // MARK: - Launch recovery (#1179)
+
+    /// Leaves the App Group as a process killed mid-phase would.
+    private func stageKilledSession(
+        startedAgo: TimeInterval,
+        target: TimeInterval,
+        elapsed: TimeInterval,
+        isBreak: Bool = false,
+        now: Date
+    ) {
+        AppGroupDefaults.clearExternalCommands()
+        AppGroupDefaults.clearActiveSession()
+        AppGroupDefaults.isSessionActive = true
+        AppGroupDefaults.activeModeName = "pomodoro"
+        AppGroupDefaults.activeSessionPomodoroNumber = 2
+        AppGroupDefaults.activeSessionElapsed = elapsed
+        AppGroupDefaults.activeSessionTimerStart = now.addingTimeInterval(-startedAgo)
+        AppGroupDefaults.activeSessionTimerEnd = now.addingTimeInterval(target - startedAgo)
+        AppGroupDefaults.activeSessionPhaseIsBreak = isBreak
+    }
+
+    /// Noon, so "started today" never depends on when the tests run.
+    private var noon: Date { Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600) }
+
+    @Test("a Pomodoro that ended while the app was dead is saved once, at its real end")
+    func endedPomodoroIsCompletedOnce() throws {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        // Only 10 seconds were ever observed: iOS suspends the app right after.
+        stageKilledSession(startedAgo: 337, target: 300, elapsed: 10, now: noon)
+
+        let recovery = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(recovery.offer == nil)
+        #expect(recovery.records.count == 1)
+        let record = try #require(recovery.records.first)
+        #expect(record.wasCompleted)
+        #expect(record.phase == .work(number: 2, total: 4))
+        #expect(abs(record.actualDuration - 300) < 0.01)
+        let plannedEnd = noon.addingTimeInterval(-37)
+        #expect(abs(record.endedAt.timeIntervalSince(plannedEnd)) < 0.01)
+
+        #expect(FocusSessionRecovery.takeAtLaunch(now: noon) == FocusSessionRecovery())
+    }
+
+    @Test("a Pomodoro with time left is offered, not saved", arguments: [300.0, 900, 1500])
+    func unfinishedPomodoroIsOffered(target: TimeInterval) {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledSession(startedAgo: 84, target: target, elapsed: 84, now: noon)
+
+        let recovery = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(recovery.records.isEmpty)
+        #expect(recovery.offer?.spec.phase == .work(number: 2, total: 4))
+        let offered: TimeInterval = recovery.offer?.spec.targetDuration ?? 0
+        #expect(abs(offered - target) < 0.01)
+        #expect(AppGroupDefaults.isSessionActive == false)
+    }
+
+    @Test("a paused Pomodoro never completes itself")
+    func pausedPomodoroIsOfferedWithFrozenTime() {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledSession(startedAgo: 3000, target: 1500, elapsed: 600, now: noon)
+        AppGroupDefaults.activeSessionIsPaused = true
+        AppGroupDefaults.activeSessionRemaining = 900
+
+        let recovery = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(recovery.records.isEmpty)
+        #expect(recovery.offer?.spec.remaining == 900)
+        #expect(recovery.offer?.snapshot.wasCompleted == false)
+        #expect(recovery.offer?.snapshot.actualDuration == 600)
+    }
+
+    @Test("a break is never saved as focus")
+    func breakIsNotSavedAsFocus() {
+        let saved = AppGroupDefaultsSnapshot.capture()
+        defer { saved.restore() }
+        stageKilledSession(startedAgo: 400, target: 300, elapsed: 90, isBreak: true, now: noon)
+        let ended = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(ended.records.isEmpty)
+        #expect(ended.offer == nil)
+        #expect(ended.clearedSnapshot)
+
+        stageKilledSession(startedAgo: 90, target: 300, elapsed: 90, isBreak: true, now: noon)
+        let running = FocusSessionRecovery.takeAtLaunch(now: noon)
+        #expect(running.offer?.spec.phase == .shortBreak)
+        #expect(running.offer?.snapshot.focusRecord == nil)
+    }
+
     // MARK: - Stale external-start backfill (S6)
 
     @Test("stale external start with fully served window backfills completed")
