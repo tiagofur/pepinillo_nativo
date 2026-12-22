@@ -52,6 +52,8 @@ configs:
   Staging: release
   Release: release
 
+# Resources go in `sources`: XcodeGen ignores a target-level `resources:` key
+# without a warning, which shipped every extension in English only (#1181).
 targets:
   Pepinillo:
     type: application
@@ -118,6 +120,8 @@ targets:
           Pepinillo uses Siri so you can start and stop focus sessions with
           your voice.
         ITSAppUsesNonExemptEncryption: false
+        # Without it iOS refuses every Live Activity (#1178).
+        NSSupportsLiveActivities: true
         NSUserActivityTypes:
           - com.pepinillo.app.focusSession
           - com.pepinillo.app.viewAnalytics
@@ -163,12 +167,6 @@ targets:
       - path: PepinilloLiveActivity/FocusActivityAttributes.swift
       - path: PepinilloWatch/Features
       - path: PepinilloWatch/WatchStatsKeys.swift
-    resources:
-      - path: Shared/Resources
-        optional: true
-      - path: Mac/Resources
-      - path: App/PrivacyInfo.xcprivacy
-      - path: Pepinillo.storekit
     dependencies:
       - package: swift-composable-architecture
         product: ComposableArchitecture
@@ -281,12 +279,7 @@ targets:
           - FocusFilterIntent.swift
       - path: PepinilloLiveActivity/LiveActivityManager.swift
       - path: PepinilloLiveActivity/FocusActivityAttributes.swift
-    resources:
-      - path: Shared/Resources
-        optional: true
-      - path: Mac/Resources
       - path: App/PrivacyInfo.xcprivacy
-      - path: Pepinillo.storekit
     dependencies:
       - package: swift-composable-architecture
         product: ComposableArchitecture
@@ -379,9 +372,7 @@ targets:
       - path: Shared/Design/SystemColors.swift
       - path: Shared/Design/GlassModifiers.swift
       - path: Shared/Design/WidgetGlassBackground.swift
-    resources:
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
     dependencies:
       - package: swift-composable-architecture
         product: ComposableArchitecture
@@ -419,9 +410,7 @@ targets:
           - group.com.pepinillo.app
     sources:
       - path: ShareExtension
-    resources:
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pepinillo.app.share
@@ -467,9 +456,7 @@ targets:
       - path: Shared/Design/SystemColors.swift
       - path: Shared/Design/GlassModifiers.swift
       - path: Shared/Design/WidgetGlassBackground.swift
-    resources:
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
     dependencies:
       - package: swift-composable-architecture
         product: ComposableArchitecture
@@ -544,12 +531,8 @@ targets:
           - "SyncClient.swift"
       - path: Features/Focus/FocusModels.swift
       - path: Shared/Design
-    resources:
-      - path: PepinilloWatch/PrivacyInfo.xcprivacy
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
       - path: Shared/Resources/InfoPlist.xcstrings
-        optional: true
     dependencies:
       - package: swift-composable-architecture
         product: ComposableArchitecture
@@ -587,9 +570,7 @@ targets:
       - path: PepinilloWatch/Complications
       - path: PepinilloWatch/WatchStatsKeys.swift
       - path: Features/Focus/FocusModels.swift
-    resources:
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
     dependencies: []
     settings:
       base:
@@ -626,9 +607,7 @@ targets:
       - path: Shared/Persistence/SchemaVersioning.swift
       - path: Domain/Models
       - path: Features/Focus/FocusModels.swift
-    resources:
       - path: Shared/Resources/Localizable.xcstrings
-        optional: true
     dependencies: []
     settings:
       base:

@@ -229,6 +229,7 @@ jobs:
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \
+            -only-testing:PepinilloTests/BuiltBundleTests \
             -only-testing:PepinilloTests/SiriPauseResumeIntentTests
 
       - name: Run targeted tests (full — main)
@@ -263,6 +264,7 @@ jobs:
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \
+            -only-testing:PepinilloTests/BuiltBundleTests \
             -only-testing:PepinilloTests/FocusEngineInitialStateTests \
             -only-testing:PepinilloTests/FocusEngineStartTests \
             -only-testing:PepinilloTests/FocusEnginePauseResumeTests \
@@ -404,6 +406,18 @@ jobs:
             SWIFT_OPTIMIZATION_LEVEL=-Onone \
             GCC_OPTIMIZATION_LEVEL=0 \
             build
+
+      # The iOS bundles are covered by BuiltBundleTests; Mac has no test target.
+      - name: Check the Mac app and widget resources
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Staging/Pepinillo.app/Contents"
+          test -f "$app/Resources/PrivacyInfo.xcprivacy" || { echo "::error::Mac app has no privacy manifest"; exit 1; }
+          for bundle in "$app" "$app/PlugIns/PepinilloWidgetMacExtension.appex/Contents"; do
+            for language in en es pt; do
+              test -f "$bundle/Resources/$language.lproj/Localizable.strings" || { echo "::error::$bundle has no $language texts"; exit 1; }
+            done
+          done
+
       - name: Save Swift Package Manager cache
         if: github.event_name == 'push'
         uses: actions/cache/save@v4
