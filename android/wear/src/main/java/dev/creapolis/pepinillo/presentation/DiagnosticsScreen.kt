@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -99,7 +100,11 @@ fun DiagnosticsScreen(
                     text = stringResource(R.string.wear_metrics_opt_in_requires_account),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        // Clear of the round edge, where long lines were cut.
+                        .fillMaxWidth(0.82f)
+                        .padding(vertical = 2.dp),
                 )
             }
         }
@@ -109,7 +114,11 @@ fun DiagnosticsScreen(
                     text = errorMsg,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        // Clear of the round edge, where long lines were cut.
+                        .fillMaxWidth(0.82f)
+                        .padding(vertical = 2.dp),
                 )
             }
         }
@@ -118,7 +127,11 @@ fun DiagnosticsScreen(
                 text = stringResource(R.string.wear_metrics_opt_in_consent),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    // Clear of the round edge, where long lines were cut.
+                    .fillMaxWidth(0.82f)
+                    .padding(vertical = 4.dp),
             )
         }
         item { Text(diagTitle) }

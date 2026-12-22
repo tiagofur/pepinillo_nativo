@@ -1,5 +1,8 @@
 package dev.creapolis.pepinillo.feature.auth
 
+import androidx.compose.foundation.layout.FlowRow
+import dev.creapolis.pepinillo.feature.auth.components.AuthScaffold
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -52,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.auth.components.DataMergeDialog
-import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 
 @Composable
@@ -60,6 +61,7 @@ fun RegisterScreen(
     onNavigateToLogin: () -> Unit,
     onAuthenticated: () -> Unit,
     onEmailVerificationRequired: (email: String) -> Unit = {},
+    onNavigateBack: (() -> Unit)? = null,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -85,14 +87,7 @@ fun RegisterScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .pepinilloContentWidth()
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    AuthScaffold(onNavigateBack = onNavigateBack) {
         Text(
             text = stringResource(R.string.auth_register_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -158,7 +153,7 @@ fun RegisterScreen(
         val hasUpper = password.any { it.isUpperCase() }
         val hasLower = password.any { it.isLowerCase() }
         val hasDigit = password.any { it.isDigit() }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -224,8 +219,10 @@ fun RegisterScreen(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Login,
-                    contentDescription = stringResource(R.string.auth_google_logo),
+                    painter = painterResource(R.drawable.ic_google_logo),
+                    // The button text already names Google.
+                    contentDescription = null,
+                    tint = Color.Unspecified,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))

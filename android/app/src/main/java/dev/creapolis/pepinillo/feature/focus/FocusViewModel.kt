@@ -207,6 +207,10 @@ class FocusViewModel @Inject constructor(
     private val _soundscapeVolume = soundscapeSelection.volume
     private val _showSoundscapePicker = MutableStateFlow(false)
     private var _lastCompletedSessionId: String? = null
+    private val _journalSessionCompleted = MutableStateFlow(true)
+
+    /** False when the journal follows a session the user stopped early. */
+    val journalSessionCompleted: StateFlow<Boolean> = _journalSessionCompleted.asStateFlow()
     private val _successMessage = MutableStateFlow<Int?>(null)
     val successMessage: StateFlow<Int?> = _successMessage.asStateFlow()
     val showTaskPicker: StateFlow<Boolean> = _showTaskPicker.asStateFlow()
@@ -369,11 +373,13 @@ class FocusViewModel @Inject constructor(
         // Show journal sheet when a work session completes (if enabled)
         viewModelScope.launch {
             focusEngine.workSessionCompleted.collect { end ->
+                if (end.isAccidental) return@collect
                 _lastCompletedSessionId = end.sessionId
                 askAboutLinkedTask(end)
                 prefsRepo.incrementCompletedSessionsCount()
                 val prefs = prefsRepo.preferences.first()
                 if (prefs.showJournalAfterSession) {
+                    _journalSessionCompleted.value = end.wasCompleted
                     _showJournalSheet.value = true
                 } else {
                     checkReviewEligibility()
@@ -622,7 +628,12 @@ class FocusViewModel @Inject constructor(
     }
 
     fun onStopClick() {
-        _showStopConfirmation.value = true
+        // Between phases nothing is running, so there is nothing to confirm.
+        if (focusEngine.state.value.status == TimerStatus.WaitingForNext) {
+            focusEngine.stop()
+        } else {
+            _showStopConfirmation.value = true
+        }
     }
 
     fun confirmStop() {

@@ -114,7 +114,8 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     // Check critical permissions for warning badge
-    var hasPermissionIssues by remember { mutableStateOf(false) }
+    var notificationsBlocked by remember { mutableStateOf(false) }
+    var batteryRestricted by remember { mutableStateOf(false) }
     fun checkPermissions() {
         val notificationsOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -122,8 +123,8 @@ fun SettingsScreen(
             ) == PackageManager.PERMISSION_GRANTED
         } else true
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val batteryOk = pm.isIgnoringBatteryOptimizations(context.packageName)
-        hasPermissionIssues = !notificationsOk || !batteryOk
+        notificationsBlocked = !notificationsOk
+        batteryRestricted = !pm.isIgnoringBatteryOptimizations(context.packageName)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         checkPermissions()
@@ -177,7 +178,8 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         // ── APP SETUP BANNER ──
-        if (hasPermissionIssues) {
+        // Red only when something is broken; the battery exemption is a recommendation.
+        if (notificationsBlocked || batteryRestricted) {
             SettingsCard {
                 Row(
                     modifier = Modifier
@@ -190,7 +192,7 @@ fun SettingsScreen(
                         imageVector = Icons.Rounded.Security,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
-                        tint = if (hasPermissionIssues) {
+                        tint = if (notificationsBlocked) {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.primary
@@ -205,20 +207,20 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = if (hasPermissionIssues) {
+                            text = if (notificationsBlocked) {
                                 stringResource(R.string.settings_action_required)
                             } else {
-                                stringResource(R.string.settings_all_configured)
+                                stringResource(R.string.settings_battery_recommended)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (hasPermissionIssues) {
+                            color = if (notificationsBlocked) {
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         )
                     }
-                    if (hasPermissionIssues) {
+                    if (notificationsBlocked) {
                         Icon(
                             imageVector = Icons.Rounded.Warning,
                             contentDescription = stringResource(R.string.cd_action_required),

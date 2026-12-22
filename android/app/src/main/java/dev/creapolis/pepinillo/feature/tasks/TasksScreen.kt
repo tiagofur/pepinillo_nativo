@@ -1,5 +1,9 @@
 package dev.creapolis.pepinillo.feature.tasks
 
+import kotlinx.coroutines.flow.filterIsInstance
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import dev.creapolis.pepinillo.ui.theme.DomainColors
@@ -22,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -309,6 +312,20 @@ fun TasksScreen(
                 resetKey = Triple(uiState.selectedFilter, uiState.selectedSort, uiState.energyFilter),
             )
 
+            // Not imeNestedScroll: at the end of the list it pulled the keyboard up, the bottom
+            // bar left and came back, and the last task stayed out of reach.
+            val keyboard = LocalSoftwareKeyboardController.current
+            LaunchedEffect(lazyListState, keyboard) {
+                lazyListState.interactionSource.interactions
+                    .filterIsInstance<DragInteraction.Start>()
+                    .collect { keyboard?.hide() }
+            }
+
+            // A new task can land below the fold (last in Custom order): bring it into view.
+            LaunchedEffect(lazyListState) {
+                viewModel.addedTaskId.collectLatest { id -> lazyListState.revealAddedTask(dragState, id) }
+            }
+
             // #1071 S2: explain why drag-to-reorder is disabled under non-Custom sorts.
             if (!dragEnabled && uiState.selectedFilter != TaskFilter.Completed && filteredTasks.any { !it.isCompleted }) {
                 val sortLabel = stringResource(uiState.selectedSort.labelRes())
@@ -372,9 +389,7 @@ fun TasksScreen(
                 val itemShape = MaterialTheme.shapes.medium
                 LazyColumn(
                     state = lazyListState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .imeNestedScroll(),
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(

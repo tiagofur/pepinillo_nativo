@@ -1,5 +1,7 @@
 package dev.creapolis.pepinillo.feature.auth
 
+import dev.creapolis.pepinillo.feature.auth.components.AuthScaffold
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -52,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.feature.auth.components.DataMergeDialog
-import dev.creapolis.pepinillo.ui.components.pepinilloContentWidth
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -73,6 +73,7 @@ fun LoginScreen(
     onNavigateToForgotPassword: () -> Unit,
     onAuthenticated: () -> Unit,
     onEmailVerificationRequired: (email: String) -> Unit = {},
+    onNavigateBack: (() -> Unit)? = null,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -97,14 +98,7 @@ fun LoginScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .pepinilloContentWidth()
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    AuthScaffold(onNavigateBack = onNavigateBack) {
         Box(
             modifier = Modifier
                 .height(72.dp)
@@ -292,8 +286,10 @@ fun LoginScreen(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Login,
-                    contentDescription = stringResource(R.string.auth_google_logo),
+                    painter = painterResource(R.drawable.ic_google_logo),
+                    // The button text already names Google.
+                    contentDescription = null,
+                    tint = Color.Unspecified,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -301,10 +297,12 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (onNavigateBack == null) {
+            Spacer(modifier = Modifier.height(16.dp))
 
-        TextButton(onClick = { viewModel.continueAsGuest() }) {
-            Text(stringResource(R.string.auth_btn_guest), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { viewModel.continueAsGuest() }) {
+                Text(stringResource(R.string.auth_btn_guest), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

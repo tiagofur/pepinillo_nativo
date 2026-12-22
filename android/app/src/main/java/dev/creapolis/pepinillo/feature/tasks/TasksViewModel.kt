@@ -180,6 +180,10 @@ class TasksViewModel @Inject constructor(
     private val sort = combine(_selectedSort, userPreferencesRepository.preferences) { picked, prefs ->
         picked ?: TaskSortOption.entries.find { it.name == prefs.taskSort } ?: TaskSortOption.Newest
     }.distinctUntilChanged()
+    private val _addedTaskId = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    /** Each quick-added task, so Plan can bring it into view wherever the sort puts it. */
+    val addedTaskId: SharedFlow<String> = _addedTaskId.asSharedFlow()
     private val _energyFilter = MutableStateFlow<EnergyLevel?>(null)
     private val _showPaywall = MutableStateFlow(false)
     val showPaywall: StateFlow<Boolean> = _showPaywall.asStateFlow()
@@ -357,6 +361,7 @@ class TasksViewModel @Inject constructor(
             val (newTask, parsedDate) = quickAddTask(trimmedTitle, defaultPlannedDate, newSortOrder)
 
             taskRepository.addTask(newTask).onSuccess {
+                _addedTaskId.emit(newTask.id)
                 if (parsedDate != null) {
                     // The undo snackbar replaces the plain «añadida» toast for
                     // this add — one transient surface, not two.

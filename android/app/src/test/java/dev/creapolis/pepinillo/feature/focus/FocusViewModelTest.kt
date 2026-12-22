@@ -392,6 +392,51 @@ class FocusViewModelTest {
     }
 
     @Test
+    fun `onStopClick between phases stops without asking`() = runTest {
+        stubTask("t1")
+        collectUiState()
+        finishWorkInterval(journal = false)
+        assertEquals(TimerStatus.WaitingForNext, engine.state.value.status)
+
+        viewModel.onStopClick()
+        runAfterSampleWindow()
+
+        assertEquals(TimerStatus.Idle, engine.state.value.status)
+        assertFalse(viewModel.uiState.value.showStopConfirmation)
+    }
+
+    /** Runs a 25-minute Pomodoro for [millis], stops it by hand and lets the UI catch up. */
+    private fun abandonAfter(millis: Long) {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 25, showJournalAfterSession = true)
+        engine.start()
+        testScope.runCurrent()
+        testScope.advanceTimeBy(millis)
+        engine.stop()
+        testScope.runAfterSampleWindow()
+    }
+
+    @Test
+    fun `stopping within the first minute opens no journal`() = runTest {
+        stubTask("t1")
+        collectUiState()
+        abandonAfter(20_000)
+        assertFalse(viewModel.uiState.value.showJournalSheet)
+    }
+
+    @Test
+    fun `the journal of a session stopped early does not call it completed`() = runTest {
+        stubTask("t1")
+        collectUiState()
+        abandonAfter(120_000)
+        assertTrue(viewModel.uiState.value.showJournalSheet)
+        assertFalse(viewModel.journalSessionCompleted.value)
+        viewModel.skipJournal()
+
+        finishWorkInterval(journal = true)
+        assertTrue(viewModel.journalSessionCompleted.value)
+    }
+
+    @Test
     fun `confirmStop calls engine stop and hides confirmation`() = runTest {
         collectUiState()
         engine.start()

@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.more
 
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -151,6 +152,7 @@ fun MoreScreen(
                     subtitle = if (uiState.isEverywhere) stringResource(R.string.more_desc_sync_active) else stringResource(R.string.more_desc_sync_locked),
                     icon = Icons.Rounded.CloudSync,
                     onClick = { if (!uiState.isEverywhere) onNavigateToPaywall() },
+                    locked = !uiState.isEverywhere,
                 )
             }
         }
@@ -172,6 +174,7 @@ fun MoreScreen(
                     subtitle = stringResource(R.string.more_desc_export),
                     icon = Icons.Rounded.FileDownload,
                     onClick = onExportClick,
+                    locked = !uiState.isPro,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 ActionCard(
@@ -273,6 +276,7 @@ private fun ActionCard(
     subtitle: String,
     icon: ImageVector,
     onClick: () -> Unit,
+    locked: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -311,8 +315,8 @@ private fun ActionCard(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
+            imageVector = if (locked) Icons.Rounded.Lock else Icons.Rounded.ChevronRight,
+            contentDescription = if (locked) stringResource(R.string.cd_pro_feature) else null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(20.dp),
         )

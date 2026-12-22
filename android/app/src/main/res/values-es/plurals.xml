@@ -15,8 +15,8 @@
     </plurals>
 
     <plurals name="tasks_active_count">
-        <item quantity="one">%d activa</item>
-        <item quantity="other">%d activas</item>
+        <item quantity="one">%d activa en total</item>
+        <item quantity="other">%d activas en total</item>
     </plurals>
 
     <plurals name="ai_credits_left">

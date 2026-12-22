@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo
 
+import androidx.navigation.NavHostController
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import android.os.Bundle
@@ -784,6 +785,9 @@ fun PepinilloApp(
             // Auth routes
             composable("login") {
                 LoginScreen(
+                    // Opened from More there is a screen to go back to; as the app's
+                    // entry there is none, and only then «continue as guest» makes sense.
+                    onNavigateBack = navController.popBackStackOrNull(),
                     onNavigateToRegister = { navController.navigate("register") },
                     onNavigateToForgotPassword = { navController.navigate("forgot-password") },
                     onAuthenticated = {
@@ -800,7 +804,14 @@ fun PepinilloApp(
             }
             composable("register") {
                 RegisterScreen(
-                    onNavigateToLogin = { navController.popBackStack() },
+                    onNavigateBack = navController.popBackStackOrNull(),
+                    // More opens this screen directly, so sign-in may not be underneath.
+                    onNavigateToLogin = {
+                        navController.navigate("login") {
+                            popUpTo("register") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onAuthenticated = {
                         navController.navigate(TopLevelDestination.Focus.route) {
                             popUpTo("login") { inclusive = true }
@@ -963,6 +974,13 @@ fun PepinilloApp(
             )
         } // Box
     } // CompositionLocalProvider
+}
+
+/** Goes back, or null when this is the first screen of the stack. */
+@Composable
+private fun NavHostController.popBackStackOrNull(): (() -> Unit)? {
+    val canGoBack = remember(this) { previousBackStackEntry != null }
+    return if (canGoBack) ({ popBackStack(); Unit }) else null
 }
 
 /** Material 3 navigation bar height, used to keep snackbars above it (#1139). */
