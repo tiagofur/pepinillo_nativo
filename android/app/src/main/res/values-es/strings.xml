@@ -1058,6 +1058,4 @@
     <string name="journal_session_ended">Sesión terminada</string>
     <string name="settings_battery_recommended">Recomendado: mantiene el temporizador en segundo plano</string>
     <string name="dashboard_focus_score_pending">Tras %1$d días de enfoque</string>
-    <string name="settings_all_configured">Todos los permisos configurados</string>
-    <string name="auth_google_logo">Logo de Google</string>
 </resources>

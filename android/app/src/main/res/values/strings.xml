@@ -1049,6 +1049,4 @@
     <string name="journal_session_ended">Session ended</string>
     <string name="settings_battery_recommended">Recommended: keeps the timer running in the background</string>
     <string name="dashboard_focus_score_pending">After %1$d days of focus</string>
-    <string name="settings_all_configured">All permissions configured</string>
-    <string name="auth_google_logo">Google logo</string>
 </resources>
