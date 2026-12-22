@@ -205,11 +205,13 @@ fun TasksScreen(
                     )
                 }
 
-                // Sort menu
-                SortButton(
-                    selectedSort = uiState.selectedSort,
-                    onSortSelected = viewModel::selectSort,
-                )
+                // Sort menu; Upcoming always goes by date (#1024)
+                if (uiState.selectedFilter != TaskFilter.Upcoming) {
+                    SortButton(
+                        selectedSort = uiState.selectedSort,
+                        onSortSelected = viewModel::selectSort,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -299,8 +301,9 @@ fun TasksScreen(
 
             // ── 3. TASK LIST ──
             val energy = uiState.energyFilter
-            val dragEnabled = uiState.selectedSort == TaskSortOption.Custom &&
-                uiState.selectedFilter != TaskFilter.Completed
+            val manualOrderApplies = uiState.selectedFilter != TaskFilter.Completed &&
+                uiState.selectedFilter != TaskFilter.Upcoming
+            val dragEnabled = uiState.selectedSort == TaskSortOption.Custom && manualOrderApplies
             val lazyListState = rememberLazyListState()
             val reduceMotion = isReduceMotionEnabled()
             val currentVibrationEnabled by rememberUpdatedState(uiState.vibrationEnabled)
@@ -327,7 +330,7 @@ fun TasksScreen(
             }
 
             // #1071 S2: explain why drag-to-reorder is disabled under non-Custom sorts.
-            if (!dragEnabled && uiState.selectedFilter != TaskFilter.Completed && filteredTasks.any { !it.isCompleted }) {
+            if (!dragEnabled && manualOrderApplies && filteredTasks.any { !it.isCompleted }) {
                 val sortLabel = stringResource(uiState.selectedSort.labelRes())
                 Row(
                     modifier = Modifier

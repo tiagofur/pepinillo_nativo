@@ -77,6 +77,28 @@ class TaskPlanFilterTest {
     }
 
     @Test
+    fun upcomingFilter_goesByDateWhateverTheSort() {
+        fun day(offset: Int) = (normalizedToday().clone() as Calendar)
+            .apply { add(Calendar.DAY_OF_YEAR, offset) }.timeInMillis
+        val tasks = listOf(
+            Task(title = "due in 5", dueDate = day(5), sortOrder = 0),
+            Task(title = "planned in 14", plannedDate = day(14), sortOrder = 1),
+            Task(title = "planned in 2, due in 20", plannedDate = day(2), dueDate = day(20), sortOrder = 2),
+            Task(title = "planned in 5, first by hand", plannedDate = day(5), sortOrder = -1),
+        )
+
+        for (sort in TaskSortOption.entries) {
+            val titles = TasksUiState(tasks = tasks, selectedFilter = TaskFilter.Upcoming, selectedSort = sort)
+                .computeFilteredTasks().map { it.title }
+            assertEquals(
+                "$sort",
+                listOf("planned in 2, due in 20", "planned in 5, first by hand", "due in 5", "planned in 14"),
+                titles,
+            )
+        }
+    }
+
+    @Test
     fun todayFilter_includesOverdueTaskDue30DaysAgo() {
         val todayNorm = normalizedToday()
         val overdue30Days = (todayNorm.clone() as Calendar).apply {
