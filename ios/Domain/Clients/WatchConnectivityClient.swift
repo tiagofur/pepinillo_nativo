@@ -245,6 +245,8 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate, @unchecked Se
     private var cachedThemeDict: [String: Any] = [:]
     private var cachedMetricsOptInDict: [String: Any] = [:]
     private var cachedPremiumDict: [String: Any] = [:]
+    /// Tasks pushed before activation; sent once it completes.
+    private var unsentTasksDict: [String: Any]?
     private let contextCacheLock = NSLock()
 
     private override init() {
@@ -433,7 +435,11 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate, @unchecked Se
 
         // Guaranteed delivery: transferUserInfo queues the payload and delivers
         // it in order even when the watch app is not reachable.
-        session.transferUserInfo(dict)
+        if session.activationState == .activated {
+            session.transferUserInfo(dict)
+        } else {
+            _ = updateContextCache { self.unsentTasksDict = dict }
+        }
 
         // Low-latency: also sendMessage when reachable
         if session.isReachable {
@@ -615,8 +621,32 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate, @unchecked Se
             if !ctx.isEmpty {
                 deliverApplicationContext(ctx)
             }
+            #if os(iOS)
+            republishAfterActivation(session)
+            #endif
         }
     }
+
+    #if os(iOS)
+    /// Launch pushes the theme, premium state and tasks before activation ends,
+    /// and WatchConnectivity rejects them: without this the watch kept the old
+    /// ones until something changed on the phone.
+    private func republishAfterActivation(_ session: WCSession) {
+        var tasks: [String: Any]?
+        let context = updateContextCache {
+            tasks = self.unsentTasksDict
+            self.unsentTasksDict = nil
+        }
+        if context.keys.contains(where: { $0 != "sentAt" }) {
+            do {
+                try session.updateApplicationContext(context)
+            } catch {
+                Self.log.error("updateApplicationContext(activation) failed: \(error.localizedDescription)")
+            }
+        }
+        if let tasks { session.transferUserInfo(tasks) }
+    }
+    #endif
 
     func sessionReachabilityDidChange(_ session: WCSession) {
         yield(.connectivityStatus(session.isReachable))
