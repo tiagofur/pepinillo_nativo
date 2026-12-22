@@ -864,7 +864,9 @@ fun FocusScreen(
     }
 
     if (uiState.showJournalSheet) {
+        val journalSessionCompleted by viewModel.journalSessionCompleted.collectAsState()
         SessionJournalSheet(
+            sessionCompleted = journalSessionCompleted,
             onSave = { note, rating -> viewModel.saveJournalEntry(note, rating) },
             onSkip = { viewModel.skipJournal() },
             onDismiss = { viewModel.skipJournal() },

@@ -685,7 +685,7 @@ class FocusEngine @Inject constructor(
 
         // Emit event for work session completion (for journal UI)
         if (s.phase == FocusPhase.Work) {
-            _workSessionCompleted.tryEmit(WorkSessionEnd(sessionId, s.linkedTaskId, wasCompleted))
+            _workSessionCompleted.tryEmit(WorkSessionEnd(sessionId, s.linkedTaskId, wasCompleted, s.elapsedMillis))
         }
 
         // Increment pomodoro count on linked task only after a successful save (consistency).
@@ -784,7 +784,12 @@ data class WorkSessionEnd(
     val sessionId: String,
     val linkedTaskId: String?,
     val wasCompleted: Boolean,
-)
+    val elapsedMillis: Long,
+) {
+    /** Stopped within the first minute: an accidental start, not worth a reflection. */
+    val isAccidental: Boolean
+        get() = !wasCompleted && elapsedMillis < ManualStopRule.MIN_COMPLETED_MILLIS
+}
 
 /** Snapshot of a session whose persistence failed, retained so the UI can offer retry. */
 data class FailedSession(

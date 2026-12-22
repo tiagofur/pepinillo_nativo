@@ -63,6 +63,7 @@ fun SessionJournalSheet(
     onSave: (note: String?, rating: Int?) -> Unit,
     onSkip: () -> Unit,
     onDismiss: () -> Unit,
+    sessionCompleted: Boolean = true,
     streakRecord: Int? = null,
     onRecordShown: () -> Unit = {},
     taskQuestion: (@Composable () -> Unit)? = null,
@@ -90,7 +91,9 @@ fun SessionJournalSheet(
                 StreakRecordHeader(streakDays = streakRecord, onCelebrationShown = onRecordShown)
             } else {
                 Text(
-                    text = stringResource(R.string.journal_session_complete),
+                    text = stringResource(
+                        if (sessionCompleted) R.string.journal_session_complete else R.string.journal_session_ended,
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
