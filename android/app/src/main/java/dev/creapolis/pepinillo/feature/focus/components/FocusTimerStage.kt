@@ -59,6 +59,7 @@ import dev.creapolis.pepinillo.ui.theme.isAppInDarkTheme
 @Composable
 fun FocusTimerStage(
     timerSize: Dp,
+    compact: Boolean,
     ringScale: Float,
     timerContentDescription: String,
     animatedAccentColor: Color,
@@ -79,6 +80,7 @@ fun FocusTimerStage(
     phaseLabel: String,
     breakSuggested: Boolean,
     isWaitingForNext: Boolean,
+    nextPhaseIsBreak: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // #1139: the label sat at the column's start edge, left of the ring —
@@ -92,7 +94,7 @@ fun FocusTimerStage(
         // branch — the phone keeps the 56sp/62sp Hero tokens untouched.
         BoxWithConstraints {
             val basis = minOf(maxWidth, maxHeight)
-            val useProportional = basis >= 480.dp
+            val useProportional = !compact && basis >= 480.dp
             val stageSize: Dp = if (useProportional) {
                 minOf(basis * 0.62f, 480.dp)
             } else {
@@ -160,7 +162,10 @@ fun FocusTimerStage(
                         (if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle)
                             .copy(fontSize = digitSp.sp)
                     } else {
-                        if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle
+                        val hero = if (sessionActive) HeroTimerTextStyleActive else HeroTimerTextStyle
+                        // Short screens: the digits shrink with the ring.
+                        val fullSize = if (sessionActive) 292.dp else 268.dp
+                        if (compact) hero.copy(fontSize = hero.fontSize * (stageSize / fullSize)) else hero
                     },
                     color = MaterialTheme.colorScheme.onSurface,
                     contentKey = counterContentKey,
@@ -246,7 +251,10 @@ fun FocusTimerStage(
             exit = fadeOut(tween(if (reduceMotion) 0 else MotionScheme.DURATION_FADE_FAST)),
         ) {
             Text(
-                text = stringResource(R.string.msg_focus_complete_text),
+                text = stringResource(
+                    if (nextPhaseIsBreak) R.string.msg_focus_complete_text
+                    else R.string.msg_short_break_over_text,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.tertiary,

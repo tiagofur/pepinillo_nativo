@@ -460,7 +460,8 @@ class FocusEngine @Inject constructor(
         // Only allow skip during break phases (matches iOS behavior)
         if (s.phase != FocusPhase.ShortBreak && s.phase != FocusPhase.LongBreak) return
         timerJob?.cancel()
-        scope.launch { onPhaseComplete() }
+        // The user ended the break themselves: announcing "Break is over!" back is noise.
+        scope.launch { onPhaseComplete(announce = false) }
     }
 
     fun stop() {
@@ -560,14 +561,14 @@ class FocusEngine @Inject constructor(
     private fun DurationAdjustment?.minutesFor(settingMinutes: Int): Int =
         this?.takeIf { it.settingMinutes == settingMinutes }?.minutes ?: settingMinutes
 
-    private suspend fun onPhaseComplete() {
+    private suspend fun onPhaseComplete(announce: Boolean = true) {
         if (!phaseCompleteMutex.tryLock()) return
         try {
             blockDurationOverrideMillis = null
             val s = _state.value
 
             // Sound/haptic/notification feedback on phase completion
-            feedbackManager.onPhaseComplete(s.mode, s.phase)
+            if (announce) feedbackManager.onPhaseComplete(s.mode, s.phase)
 
             // Record the completed phase as a session
             val saveSuccessful = recordSession(s, wasCompleted = true)
