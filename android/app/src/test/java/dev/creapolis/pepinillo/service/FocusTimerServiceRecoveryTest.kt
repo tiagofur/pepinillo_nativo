@@ -147,6 +147,42 @@ class FocusTimerServiceRecoveryTest {
         assertNull(FocusTimerService.readRecoveryState(context))
     }
 
+    // #1175: stopping the service cancels the collector that used to clear the snapshot,
+    // so the stopped session came back Running on the next launch.
+    @Test
+    fun `stop clears the snapshot before stopping the service`() {
+        seedActiveRecoveryState()
+        every { context.stopService(any()) } answers {
+            assertNull(FocusTimerService.readRecoveryState(context))
+            true
+        }
+
+        FocusTimerService.stop(context)
+
+        verify(exactly = 1) { context.stopService(any()) }
+        assertNull(FocusTimerService.readRecoveryState(context))
+    }
+
+    @Test
+    fun `a late tick of a stopped session does not bring the snapshot back`() {
+        val staleTick = FocusTimerState(
+            mode = FocusMode.Chrono,
+            status = TimerStatus.Running,
+            elapsedMillis = 4_000L,
+            sessionStartTime = 1_700_000_000_000L,
+        )
+
+        FocusTimerService.saveRecoveryStateIfLive(
+            context, staleTick, liveStatus = TimerStatus.Idle, pauseMetrics = PauseMetrics(),
+        )
+        assertNull(FocusTimerService.readRecoveryState(context))
+
+        FocusTimerService.saveRecoveryStateIfLive(
+            context, staleTick, liveStatus = TimerStatus.Running, pauseMetrics = PauseMetrics(),
+        )
+        assertNotNull(FocusTimerService.readRecoveryState(context))
+    }
+
     // ── D2: restoreOnLaunch must not crash when the FGS start is not allowed ──
     // restoreOnLaunch runs from Application.onCreate / BOOT_COMPLETED, which Android
     // can respawn in the background (e.g. via WorkManager). There, starting a

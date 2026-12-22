@@ -564,8 +564,8 @@ class FocusViewModelTest {
 
     @Test
     fun `FGS start is called only on status transition not on every tick emission`() = runTest {
-        // The init collector has already processed the initial Idle emission (stop called
-        // once). Clear the baseline so verifies below count from this point onward.
+        // The init collector has already processed the initial Idle emission.
+        // Clear the baseline so verifies below count from this point onward.
         runCurrent()
         clearMocks(FocusTimerService)
         every { FocusTimerService.start(any()) } just runs
@@ -593,6 +593,24 @@ class FocusViewModelTest {
         engine.start()
         runCurrent()
         verify(exactly = 2) { FocusTimerService.start(context) }
+    }
+
+    // #1176: the first Idle only means nothing has been restored yet. Stopping the
+    // service there killed the recovery of a Pomodoro that ended with the app closed.
+    @Test
+    fun `opening the screen while idle does not stop the service`() = runTest {
+        runCurrent()
+        verify(exactly = 0) { FocusTimerService.stop(any()) }
+    }
+
+    @Test
+    fun `stopping a session stops the service`() = runTest {
+        runCurrent()
+        engine.start()
+        runCurrent()
+        engine.stop()
+        runCurrent()
+        verify(exactly = 1) { FocusTimerService.stop(context) }
     }
 
     // ───────────── Soundscape lifecycle: fade policy on WaitingForNext (#525) ─────────────
