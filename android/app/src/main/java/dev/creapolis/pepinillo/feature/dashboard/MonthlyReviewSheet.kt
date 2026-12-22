@@ -114,9 +114,9 @@ fun MonthlyReviewSheet(
             ) {
                 MonthlyTrendCard(
                     title = stringResource(R.string.review_focus_time),
-                    value = formatMonthlyMinutes(report.currentMonthMinutes, report.hasFocus),
+                    value = formatMinutes(report.currentMonthMinutes, report.hasFocus),
                     delta = report.minutesDelta,
-                    deltaLabel = stringResource(R.string.review_delta_minutes, abs(report.minutesDelta)),
+                    deltaLabel = formatMinutes(abs(report.minutesDelta)),
                     trend = report.minutesTrend,
                     modifier = Modifier.weight(1f),
                 )
@@ -142,7 +142,7 @@ fun MonthlyReviewSheet(
                         Icons.Rounded.CheckCircle,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
-                        tint = DomainColors.Positive,
+                        tint = if (report.completionRate > 0) DomainColors.Positive else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -152,7 +152,7 @@ fun MonthlyReviewSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "${(report.completionRate * 100).toInt()}%",
+                            text = formatCompletionRate(report.completionRate),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -206,7 +206,7 @@ fun MonthlyReviewSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = "$resolvedLabel \u2014 ${formatMonthlyMinutes(report.bestWeekMinutes)}",
+                                text = "$resolvedLabel \u2014 ${formatMinutes(report.bestWeekMinutes)}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -238,7 +238,7 @@ fun MonthlyReviewSheet(
                                     maxLines = 1,
                                 )
                                 Text(
-                                    text = formatMonthlyMinutes(task.totalMinutes),
+                                    text = formatMinutes(task.totalMinutes),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -302,7 +302,7 @@ fun MonthlyReviewSheet(
                                     )
                                 }
                                 Text(
-                                    text = formatMonthlyMinutes(mode.totalMinutes),
+                                    text = formatMinutes(mode.totalMinutes),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -397,19 +397,6 @@ private fun monthlyModeEmoji(mode: String): String = when (mode) {
     else -> "\uD83C\uDFAF"
 }
 
-@Composable
-private fun formatMonthlyMinutes(totalMinutes: Int, hasFocus: Boolean = false): String {
-    if (totalMinutes == 0 && hasFocus) return stringResource(R.string.duration_under_minute)
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) {
-        pluralStringResource(R.plurals.duration_hours, hours, hours) + " " +
-            pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    } else {
-        pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    }
-}
-
 /** Monthly version of the hero headline — trend only (monthly data has no streak). */
 @Composable
 private fun MonthlyReviewHeadline(
@@ -418,8 +405,8 @@ private fun MonthlyReviewHeadline(
     trend: dev.creapolis.pepinillo.feature.dashboard.model.Trend,
     deltaMinutes: Int,
 ) {
-    val timeStr = formatMonthlyMinutes(minutes, hasFocus)
-    val headlineRes = when (trend) {
+    val timeStr = formatMinutes(minutes, hasFocus)
+    val headlineRes = if (minutes == 0) R.string.review_monthly_headline_empty else when (trend) {
         dev.creapolis.pepinillo.feature.dashboard.model.Trend.Up -> R.string.review_monthly_headline_up
         dev.creapolis.pepinillo.feature.dashboard.model.Trend.Down -> R.string.review_monthly_headline_down
         dev.creapolis.pepinillo.feature.dashboard.model.Trend.Neutral -> R.string.review_monthly_headline_steady
@@ -432,7 +419,7 @@ private fun MonthlyReviewHeadline(
             .padding(16.dp),
     ) {
         Text(
-            text = stringResource(headlineRes, timeStr, "${deltaMinutes}m"),
+            text = stringResource(headlineRes, timeStr, formatMinutes(deltaMinutes)),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onPrimaryContainer,

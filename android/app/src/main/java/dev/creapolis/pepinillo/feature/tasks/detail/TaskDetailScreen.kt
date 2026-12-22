@@ -985,7 +985,7 @@ fun TaskDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(text = stringResource(R.string.task_stat_total_time), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(text = uiState.totalFocusTimeFormatted, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                            Text(text = dev.creapolis.pepinillo.ui.localization.durationText(uiState.totalFocusMinutes), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         }
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 12.dp),

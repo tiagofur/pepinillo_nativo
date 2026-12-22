@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.data.repository.TaskAnalytics
 import dev.creapolis.pepinillo.ui.components.rememberSharedBoundsModifier
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
@@ -156,7 +157,7 @@ fun TaskAnalyticsScreen(
             ) {
                 AnalyticsSummaryCard(
                     title = stringResource(R.string.task_analytics_focus_time),
-                    value = formatMinutes(analytics.totalFocusMinutes),
+                    value = durationText(analytics.totalFocusMinutes),
                     icon = Icons.Rounded.AccessTime,
                     modifier = Modifier.weight(1f),
                 )
@@ -213,7 +214,7 @@ fun TaskAnalyticsScreen(
                 )
                 AnalyticsPatternCard(
                     title = stringResource(R.string.task_analytics_avg_duration),
-                    value = if (analytics.totalSessions > 0) formatMinutes(analytics.avgSessionMinutes) else "\u2013",
+                    value = if (analytics.totalSessions > 0) durationText(analytics.avgSessionMinutes) else "\u2013",
                     icon = Icons.Rounded.AccessTime,
                     modifier = Modifier.weight(1f),
                 )
@@ -332,10 +333,10 @@ fun TaskAnalyticsScreen(
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        "${minutes}m",
+                                        durationText(minutes),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.width(36.dp),
+                                        modifier = Modifier.width(72.dp),
                                     )
                                     Text(
                                         "$pct%",
@@ -520,12 +521,6 @@ private fun AnalyticsCard(content: @Composable () -> Unit) {
     ) {
         content()
     }
-}
-
-private fun formatMinutes(totalMinutes: Int): String {
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
 private fun formatPeakHour(hour: Int): String {

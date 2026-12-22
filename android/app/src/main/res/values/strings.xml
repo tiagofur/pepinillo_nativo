@@ -196,7 +196,7 @@
     <string name="report_insight_completion_drop">Your completion rate dropped this %1$s. Try shorter sessions to rebuild consistency</string>
     <string name="report_rec_peak_hours">Schedule your hardest tasks during your %1$s peak window</string>
     <string name="report_rec_dnd">Try enabling Do Not Disturb or using shorter 15-minute sessions</string>
-    <string name="report_rec_top_task">Your top task consumed %1$dm of focus — consider breaking it into subtasks</string>
+    <string name="report_rec_top_task">Your top task took %1$s of focus — consider breaking it into subtasks</string>
     <plurals name="report_rec_match_pace">
         <item quantity="one">Aim for at least %1$d session next %2$s to match your previous pace</item>
         <item quantity="other">Aim for at least %1$d sessions next %2$s to match your previous pace</item>
@@ -532,10 +532,10 @@
     <string name="review_mode_distribution">Mode Distribution</string>
     <string name="review_current_streak">Current Streak</string>
     <string name="review_top_tasks">Top Tasks</string>
-    <string name="review_delta_minutes">%1$dm</string>
     <string name="review_headline_up">You focused %1$s this week — up %2$s from last week!</string>
     <string name="review_headline_down">You focused %1$s this week — down %2$s from last week.</string>
     <string name="review_headline_steady">You focused %1$s this week, holding steady.</string>
+    <string name="review_headline_empty">One session is enough to get this week going.</string>
     <plurals name="review_headline_streak">
         <item quantity="one">🔥 %1$d-day streak and counting!</item>
         <item quantity="other">🔥 %1$d-day streak and counting!</item>
@@ -543,6 +543,7 @@
     <string name="review_monthly_headline_up">You focused %1$s this month — up %2$s!</string>
     <string name="review_monthly_headline_down">You focused %1$s this month — down %2$s.</string>
     <string name="review_monthly_headline_steady">You focused %1$s this month, holding steady.</string>
+    <string name="review_monthly_headline_empty">One session is enough to get this month going.</string>
 
     <!-- Dashboard Content -->
     <string name="dashboard_title">Dashboard</string>
@@ -862,8 +863,8 @@
     <string name="widget_preview_task_3">Reply to emails</string>
 
     <!-- Reflection & Quick Add -->
-    <string name="dashboard_weekly_review_subtitle">Data &amp; AI insights for your week</string>
-    <string name="dashboard_monthly_review_subtitle">Data &amp; AI insights for your month</string>
+    <string name="dashboard_weekly_review_subtitle">Your week in numbers</string>
+    <string name="dashboard_monthly_review_subtitle">Your month in numbers</string>
     <plurals name="dashboard_weekly_review_preview">
         <item quantity="one">%1$s focused in %2$d session this week</item>
         <item quantity="other">%1$s focused in %2$d sessions this week</item>
@@ -962,7 +963,7 @@
     <string name="cd_mode_locked">Locked</string>
     <string name="cd_calendar_today">Today</string>
     <string name="cd_calendar_day_has_activity">Has activity</string>
-    <string name="chart_minutes_compact">%1$dm</string>
+    <string name="chart_minutes_compact">%1$d min</string>
     <string name="duration_under_minute">&lt; 1 min</string>
     <string name="dashboard_stats_unavailable_title">Couldn\'t load your stats</string>
     <string name="dashboard_stats_unavailable_desc">Your history is safe. Check your connection and try again.</string>
@@ -983,7 +984,7 @@
     <string name="celebration_sessions_10_subtitle">Every session counts. Keep stacking them.</string>
     <string name="celebration_sessions_50_subtitle">Half a century of focus!</string>
     <string name="celebration_sessions_100_subtitle">You\'re a deep work master.</string>
-    <string name="celebration_best_title">Personal best: %dm</string>
+    <string name="celebration_best_title">Personal best: %1$s</string>
     <string name="celebration_best_subtitle">%d minutes of uninterrupted focus. Impressive!</string>
 
     <!-- AppFunctions agent capability summary, shown to the user (issue #912/#918) -->
@@ -1026,6 +1027,7 @@
     <string name="focus_gaps_line">See where focus fits today</string>
     <string name="focus_gaps_connect">Connect calendar</string>
     <string name="focus_gaps_error">Couldn\'t read your calendar.</string>
+    <string name="focus_gaps_connected_none">Calendar connected. There are no gaps between events today.</string>
     <string name="focus_gaps_retry">Retry</string>
     <string name="focus_gaps_see_more">See more in Plan</string>
     <string name="focus_gaps_sheet_title">Start a block (%1$s, %2$s) with:</string>

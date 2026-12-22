@@ -3,6 +3,7 @@ package dev.creapolis.pepinillo.domain.report
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.core.network.AIReportResponse
 import dev.creapolis.pepinillo.core.network.ReportInsight
 import java.util.Locale
@@ -150,7 +151,7 @@ class TemplateReportGenerator @Inject constructor(
         // Top task recommendation
         val topTask = payload.taskBreakdown.firstOrNull()
         if (topTask != null) {
-            recommendations += context.getString(R.string.report_rec_top_task, topTask.totalMinutes)
+            recommendations += context.getString(R.string.report_rec_top_task, context.resources.durationText(topTask.totalMinutes))
         }
 
         // Declining trends recommendation

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.creapolis.pepinillo.feature.dashboard.model.ModeUsage
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.ui.localization.localizedModeName
 import dev.creapolis.pepinillo.ui.theme.ModeColors
 
@@ -82,7 +83,7 @@ private fun ModeRow(mode: ModeUsage) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${mode.totalMinutes}m",
+                        text = durationText(mode.totalMinutes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

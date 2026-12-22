@@ -197,7 +197,7 @@
     <string name="report_insight_completion_drop">Tu tasa de completado baj\u00f3 esta %1$s. Prueba sesiones m\u00e1s cortas para reconstruir la consistencia</string>
     <string name="report_rec_peak_hours">Programa tus tareas m\u00e1s dif\u00edciles durante tu ventana pico de %1$s</string>
     <string name="report_rec_dnd">Prueba activar No Molestar o usar sesiones m\u00e1s cortas de 15 minutos</string>
-    <string name="report_rec_top_task">Tu tarea principal consumi\u00f3 %1$dm de enfoque — considera dividirla en subtareas</string>
+    <string name="report_rec_top_task">Tu tarea principal se llevó %1$s de enfoque — considera dividirla en subtareas</string>
     <plurals name="report_rec_match_pace">
         <item quantity="one">Intenta al menos %1$d sesión la próxima %2$s para igualar tu ritmo anterior</item>
         <item quantity="many">Intenta al menos %1$d sesiones la próxima %2$s para igualar tu ritmo anterior</item>
@@ -275,17 +275,17 @@
     <!-- Streak record celebration (#729) -->
     <string name="cd_streak_record">Nuevo récord de racha: %1$d días, tu racha más larga hasta ahora.</string>
     <plurals name="streak_record_body">
-        <item quantity="one">%1$d día de foco seguido: tu racha más larga hasta ahora. Sigue así.</item>
-        <item quantity="other">%1$d días de foco seguidos: tu racha más larga hasta ahora. Sigue así.</item>
+        <item quantity="one">%1$d día de enfoque seguido: tu racha más larga hasta ahora. Sigue así.</item>
+        <item quantity="other">%1$d días de enfoque seguidos: tu racha más larga hasta ahora. Sigue así.</item>
     </plurals>
     <string name="settings_celebrate_records">Celebrar nuevos récords</string>
     <string name="settings_celebrate_records_sub">Muestra una peque\u00f1a celebraci\u00f3n al superar tu mejor racha</string>
 
     <!-- Weekly recap (#730) -->
     <string name="weekly_recap_channel_name">Resumen semanal</string>
-    <string name="weekly_recap_channel_desc">Un resumen dominical de tu tiempo de foco de la semana</string>
+    <string name="weekly_recap_channel_desc">Un resumen dominical de tu tiempo de enfoque de la semana</string>
     <string name="weekly_recap_title">Tu semana en Pepinillo</string>
-    <string name="weekly_recap_text">%1$s de foco en %2$s esta semana. Toca para ver el detalle.</string>
+    <string name="weekly_recap_text">%1$s de enfoque en %2$s esta semana. Toca para ver el detalle.</string>
     <string name="weekly_recap_text_empty">Sin sesiones esta semana. Tu pr\u00f3ximo enfoque est\u00e1 a un toque.</string>
     <string name="settings_weekly_recap">Resumen semanal</string>
     <string name="settings_weekly_recap_sub">Resumen de tu semana, domingos a las %1$s</string>
@@ -354,7 +354,7 @@
     <string name="export_btn_csv">Exportar CSV</string>
     <string name="export_premium_title">Exportar es una funci\u00f3n de Pepinillo+</string>
     <string name="export_premium_desc">Mejora tu plan a Pepinillo+ para exportar tus sesiones de enfoque y tareas.</string>
-    <string name="export_desc_csv">Sesiones, Tareas y Anal\u00edticas</string>
+    <string name="export_desc_csv">Sesiones, tareas y analíticas</string>
 
     <!-- Support & About -->
     <string name="support_title">Ayuda y soporte</string>
@@ -444,13 +444,13 @@
     <string name="review_dominant_mode">Modo dominante</string>
     <string name="review_best_day">Mejor d\u00eda</string>
     <string name="review_best_week">Mejor semana</string>
-    <string name="review_mode_distribution">Distribuci\u00f3n por Modo</string>
+    <string name="review_mode_distribution">Distribución por modo</string>
     <string name="review_current_streak">Racha actual</string>
     <string name="review_top_tasks">Tareas principales</string>
-    <string name="review_delta_minutes">%1$dm</string>
     <string name="review_headline_up">Enfocaste %1$s esta semana — ¡%2$s más que la semana pasada!</string>
     <string name="review_headline_down">Enfocaste %1$s esta semana — %2$s menos que la semana pasada.</string>
     <string name="review_headline_steady">Enfocaste %1$s esta semana, manteniéndote estable.</string>
+    <string name="review_headline_empty">Con una sesión basta para poner en marcha la semana.</string>
     <plurals name="review_headline_streak">
         <item quantity="one">🔥 ¡Racha de %1$d día y contando!</item>
         <item quantity="many">🔥 ¡Racha de %1$d días y contando!</item>
@@ -459,6 +459,7 @@
     <string name="review_monthly_headline_up">Enfocaste %1$s este mes — ¡%2$s más!</string>
     <string name="review_monthly_headline_down">Enfocaste %1$s este mes — %2$s menos.</string>
     <string name="review_monthly_headline_steady">Enfocaste %1$s este mes, manteniéndote estable.</string>
+    <string name="review_monthly_headline_empty">Con una sesión basta para poner en marcha el mes.</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Eleva tu enfoque</string>
@@ -867,8 +868,8 @@
     <string name="widget_preview_task_3">Responder correos</string>
 
     <!-- Reflection & Quick Add -->
-    <string name="dashboard_weekly_review_subtitle">Datos e IA para tu semana</string>
-    <string name="dashboard_monthly_review_subtitle">Datos e IA para tu mes</string>
+    <string name="dashboard_weekly_review_subtitle">Tu semana en números</string>
+    <string name="dashboard_monthly_review_subtitle">Tu mes en números</string>
     <plurals name="dashboard_weekly_review_preview">
         <item quantity="one">%1$s enfocado en %2$d sesión esta semana</item>
         <item quantity="many">%1$s enfocado en %2$d sesiones esta semana</item>
@@ -984,14 +985,14 @@
     <string name="celebration_first_subtitle">Lo más difícil es empezar. ¡Lo lograste!</string>
     <string name="celebration_streak_title">¡Racha de %d días!</string>
     <string name="celebration_streak_7_subtitle">¡Una semana completa! La constancia es tu superpoder.</string>
-    <string name="celebration_streak_14_subtitle">Dos semanas fuertes. Tu músculo de foco crece.</string>
+    <string name="celebration_streak_14_subtitle">Dos semanas fuertes. Tu músculo de enfoque crece.</string>
     <string name="celebration_streak_30_subtitle">Un mes completo de trabajo profundo. Eres imparable.</string>
     <string name="celebration_sessions_title">¡%d sesiones!</string>
     <string name="celebration_sessions_10_subtitle">Cada sesión cuenta. Sigue sumando.</string>
-    <string name="celebration_sessions_50_subtitle">¡Medio centenar de foco!</string>
+    <string name="celebration_sessions_50_subtitle">¡Medio centenar de sesiones!</string>
     <string name="celebration_sessions_100_subtitle">Eres maestro del trabajo profundo.</string>
-    <string name="celebration_best_title">Récord personal: %dm</string>
-    <string name="celebration_best_subtitle">¡%d minutos de foco ininterrumpido. Impresionante!</string>
+    <string name="celebration_best_title">Récord personal: %1$s</string>
+    <string name="celebration_best_subtitle">%d minutos de enfoque sin interrupciones. ¡Impresionante!</string>
 
     <!-- AppFunctions agent capability summary, shown to the user (issue #912/#918) -->
     <string name="appfunctions_display_description">Permite que asistentes de IA como Gemini creen tareas en tu plan de Pepinillo por ti.</string>
@@ -1029,17 +1030,18 @@
     <string name="quick_capture_save_failed">Pepinillo no pudo guardar la tarea. Inténtalo de nuevo.</string>
     <string name="quick_capture_cd_date_on">Fecha sugerida: %s. Toca para quitarla.</string>
     <string name="quick_capture_cd_date_off">Sugerencia de fecha quitada. Toca para añadir %s.</string>
-    <string name="focus_gaps_header">Dónde cabe foco hoy</string>
-    <string name="focus_gaps_line">Mira dónde cabe foco hoy</string>
+    <string name="focus_gaps_header">Huecos para enfocarte hoy</string>
+    <string name="focus_gaps_line">Mira cuándo puedes enfocarte hoy</string>
     <string name="focus_gaps_connect">Conectar calendario</string>
     <string name="focus_gaps_error">No se pudo leer tu calendario.</string>
+    <string name="focus_gaps_connected_none">Calendario conectado. Hoy no hay huecos entre eventos.</string>
     <string name="focus_gaps_retry">Reintentar</string>
     <string name="focus_gaps_see_more">Ver más en Plan</string>
     <string name="focus_gaps_sheet_title">Iniciar un bloque (%1$s, %2$s) con:</string>
     <string name="focus_gaps_chip_label">%1$s · %2$s</string>
     <string name="focus_gaps_chip_cd">Hueco libre de %1$s a %2$s, %3$s minutos. Doble toque para elegir tarea.</string>
     <string name="focus_gaps_disclosure_title">Tu calendario, solo para enfocar</string>
-    <string name="focus_gaps_disclosure_body">Pepinillo lee los eventos de hoy de tu calendario para encontrar huecos de foco. La lectura es local en tu dispositivo: tus eventos nunca se suben a ningún servidor ni se comparten, y Pepinillo nunca escribe en tu calendario.</string>
+    <string name="focus_gaps_disclosure_body">Pepinillo lee los eventos de hoy de tu calendario para encontrar huecos para enfocarte. La lectura es local en tu dispositivo: tus eventos nunca se suben a ningún servidor ni se comparten, y Pepinillo nunca escribe en tu calendario.</string>
     <string name="focus_gaps_disclosure_continue">Continuar</string>
     <string name="focus_gaps_disclosure_decline">Ahora no</string>
     <plurals name="calendar_sessions_label">

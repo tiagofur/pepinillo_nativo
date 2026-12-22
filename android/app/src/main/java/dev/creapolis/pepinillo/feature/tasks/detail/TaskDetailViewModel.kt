@@ -54,13 +54,8 @@ data class TaskDetailUiState(
     val totalFocusTimeMillis: Long
         get() = focusSessions.filter { it.phase == null || it.phase == "Work" }.sumOf { it.durationMillis }
 
-    val totalFocusTimeFormatted: String
-        get() {
-            val totalMinutes = totalFocusTimeMillis / 60_000
-            val hours = totalMinutes / 60
-            val minutes = totalMinutes % 60
-            return if (hours > 0) "${hours}h ${minutes}m" else "${minutes} min"
-        }
+    val totalFocusMinutes: Int
+        get() = (totalFocusTimeMillis / 60_000).toInt()
 
     val focusPomodoroCount: Int
         get() = focusSessions.count { it.mode.equals("Pomodoro", ignoreCase = true) && (it.phase == null || it.phase == "Work") }

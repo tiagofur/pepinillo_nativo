@@ -153,6 +153,20 @@ class FocusGapsViewModelTest {
     }
 
     @Test
+    fun `granting access on a day without gaps says it is connected`() = runTest {
+        givenPro(pro = true)
+        every { calendarReader.hasReadPermission() } returns false andThen true
+        every { calendarReader.readDayEvents(any()) } returns emptyList()
+        viewModel = buildViewModel()
+
+        viewModel.onPermissionResult(granted = true)
+        assertEquals(FocusGapsViewModel.State.ConnectedNoGaps, viewModel.state.value)
+
+        viewModel.refresh()
+        assertEquals(FocusGapsViewModel.State.Hidden, viewModel.state.value)
+    }
+
+    @Test
     fun `permission denial keeps asking next time without reading`() = runTest {
         givenPro(pro = true)
         every { calendarReader.hasReadPermission() } returns false

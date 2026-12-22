@@ -68,6 +68,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.localization.localizedDateFormat
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.RecurrenceOption
 import dev.creapolis.pepinillo.feature.tasks.model.Task
@@ -368,7 +369,7 @@ private fun MetadataRow(
     val dateFormatter = remember {
         // due_date is stored as local midnight — format in the local zone so the badge
         // shows the picked calendar day, not the day shifted by the UTC offset (C1).
-        SimpleDateFormat("MMM d", Locale.getDefault())
+        localizedDateFormat("MMMd")
     }
     val todayNorm = remember { DueDateEncoding.normalizedLocalDate(System.currentTimeMillis()) }
     val metadataItems = mutableListOf<@Composable () -> Unit>()
