@@ -857,14 +857,14 @@ struct FocusFeature {
                 // Flow stop of a minute or more arrives here marked completed (#1112).
                 let prompt = state.pendingTaskPrompt
                 state.pendingTaskPrompt = nil
-                guard !result.isHoldStop else { return .none }
+                guard let record = result.focusRecord else { return .none }
                 if result.wasCompleted { state.taskPrompt = prompt }
                 return .run { [persistence] send in
                     do {
-                        try await persistence.saveSession(result)
+                        try await persistence.saveSession(record)
                         await send(.delegate(.sessionPersisted))
                     } catch {
-                        await send(.delegate(.sessionSaveFailed(result, error.localizedDescription)))
+                        await send(.delegate(.sessionSaveFailed(record, error.localizedDescription)))
                     }
                 }
 
@@ -1095,18 +1095,18 @@ struct FocusFeature {
                         persistEffect = .none
                     }
                 default:
-                    if result.isHoldStop {
-                        // S4: stop during a hold carries no new interval — never persist.
-                        persistEffect = .none
-                    } else {
-                        persistEffect = .run { [persistence, sessionTotal] send in
+                    // S4: a stop during a hold carries no new interval — nothing to save.
+                    if let record = result.focusRecord {
+                        persistEffect = .run { [persistence] send in
                             do {
-                                try await persistence.saveSession(result.withActualDuration(sessionTotal))
+                                try await persistence.saveSession(record)
                                 await send(.delegate(.sessionPersisted))
                             } catch {
-                                await send(.delegate(.sessionSaveFailed(result.withActualDuration(sessionTotal), error.localizedDescription)))
+                                await send(.delegate(.sessionSaveFailed(record, error.localizedDescription)))
                             }
                         }
+                    } else {
+                        persistEffect = .none
                     }
                 }
 
