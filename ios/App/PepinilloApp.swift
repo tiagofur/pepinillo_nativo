@@ -24,21 +24,20 @@ private enum AppBootstrapTiming {
     // the app must fail open into a stable recovery store instead of sitting on
     // the splash/loading screen.
     //
-    // Adaptive timeout: if the WAL file is large (> 512 KB) the SQLite open
-    // must replay those frames before returning, which takes several seconds on
-    // a warm simulator and more on a cold device. We detect this at launch and
-    // give the open up to 12 s instead of the standard 3 s cliff.
-    // Once the WAL is checkpointed (which we now do before opening), subsequent
-    // cold launches will hit the 3 s baseline again.
+    // The open runs off the main thread behind the loading screen, so a slow one
+    // is worth waiting for: giving up at 3 s showed the user an empty app, and
+    // what they recorded there never reached their real store. A corrupt store
+    // throws at once; this limit is only for one that hangs. A large WAL
+    // (> 512 KB) must be replayed first and gets longer.
     static let walCheckpointThresholdBytes: Int = 512 * 1_024    // 512 KB
-    static let sharedStoreOpenTimeoutSecondsNormal: TimeInterval = 3
-    static let sharedStoreOpenTimeoutSecondsLargeWAL: TimeInterval = 12
+    static let sharedStoreOpenTimeoutSecondsNormal: TimeInterval = 20
+    static let sharedStoreOpenTimeoutSecondsLargeWAL: TimeInterval = 30
     static let recoveryStoreOpenTimeoutSeconds: TimeInterval = 3
     static let inMemoryStoreOpenTimeoutSeconds: TimeInterval = 1.5
 
     /// Returns the timeout appropriate for the current WAL state of the shared store.
     /// After the first successful open+checkpoint the WAL will be small and this will
-    /// return the normal 3 s limit.
+    /// return the normal limit.
     static var sharedStoreOpenTimeoutSeconds: TimeInterval {
         let walBytes = walFileSizeBytes(for: AppGroup.storeURL)
         if walBytes > walCheckpointThresholdBytes {
