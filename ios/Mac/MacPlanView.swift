@@ -335,22 +335,31 @@ struct MacPlanView: View {
             .width(min: 80, ideal: 110)
         } rows: {
             ForEach(tasks) { task in
-                TableRow(task)
-                    .draggable(task.id.uuidString)
-                    .dropDestination(for: String.self) { items in
-                        guard let targetIndex = tasks.firstIndex(where: { $0.id == task.id }) else {
-                            return
+                if filter == .upcoming {
+                    // Upcoming goes by date (#1024): rows still drag onto Focus,
+                    // but they are no landing spot, so a task dropped here goes
+                    // back instead of seeming to move. Text dropped from another
+                    // app falls through to the stage and creates a task.
+                    TableRow(task)
+                        .draggable(task.id.uuidString)
+                } else {
+                    TableRow(task)
+                        .draggable(task.id.uuidString)
+                        .dropDestination(for: String.self) { items in
+                            guard let targetIndex = tasks.firstIndex(where: { $0.id == task.id }) else {
+                                return
+                            }
+                            // UUID payloads reorder; anything else (text dragged
+                            // from another app) creates a task — the same gesture
+                            // must not silently fail just because it landed on a
+                            // row instead of the space between rows.
+                            if items.contains(where: { UUID(uuidString: $0) != nil }) {
+                                reorder(items, at: targetIndex, tasks: tasks)
+                            } else {
+                                _ = createTaskFromDroppedText(items)
+                            }
                         }
-                        // UUID payloads reorder; anything else (text dragged
-                        // from another app) creates a task — the same gesture
-                        // must not silently fail just because it landed on a
-                        // row instead of the space between rows.
-                        if items.contains(where: { UUID(uuidString: $0) != nil }) {
-                            reorder(items, at: targetIndex, tasks: tasks)
-                        } else {
-                            _ = createTaskFromDroppedText(items)
-                        }
-                    }
+                }
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
@@ -983,8 +992,7 @@ struct MacPlanView: View {
         tasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>
     ) {
         let movingIDs = items.compactMap(UUID.init(uuidString:))
-        // Upcoming goes by date: a manual order would not show (#1024).
-        guard !movingIDs.isEmpty, filter != .upcoming else { return }
+        guard !movingIDs.isEmpty else { return }
 
         let movingSet = Set(movingIDs)
         let source = tasks.map(\.id)
