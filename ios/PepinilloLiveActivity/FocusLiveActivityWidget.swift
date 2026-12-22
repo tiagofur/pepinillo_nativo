@@ -58,10 +58,6 @@ struct FocusLiveActivityWidget: Widget {
                     FocusDynamicIslandCompactLeading(state: context.state)
                         .padding(.leading, 4)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    FocusDynamicIslandCompactTrailing(state: context.state)
-                        .padding(.trailing, 4)
-                }
                 DynamicIslandExpandedRegion(.center) {
                     FocusDynamicIslandExpanded(
                         attributes: context.attributes,
