@@ -1774,6 +1774,31 @@ struct TaskListFeatureTests {
         #expect(sorted.map(\.title) == fixture.expected)
     }
 
+    @Test("A row shows a future deadline, as on Mac and Android (#1024)")
+    @MainActor
+    func rowShowsFutureDeadline() {
+        func day(_ offset: Int) -> Date {
+            TaskPlanning.plannedDay(Calendar.current.date(byAdding: .day, value: offset, to: Date())!)
+        }
+        func chip(planned: Date? = nil, due: Date? = nil, today: Bool = false, completed: Bool = false) -> String? {
+            let task = makeTask(
+                id: UUID(0), title: "Report", scheduledForToday: today, isCompleted: completed,
+                sortOrder: 0, dueDate: due, plannedDate: planned
+            )
+            return TaskRow(task: task, onTap: {}, onComplete: {}, onStartFocus: {}).chipData?.0
+        }
+        let deadline = taskDueValueText(day(5))
+
+        #expect(chip(due: day(5)) == deadline)
+        #expect(chip(planned: day(5), due: day(5)) == deadline, "same day: one date, the deadline")
+        #expect(chip(planned: day(0), due: day(5), today: true) == deadline, "in Today")
+        #expect(chip(planned: day(2), due: day(5))?.hasSuffix("· \(deadline)") == true, "plan first")
+        #expect(chip(planned: day(5))?.contains(deadline) == false)
+        #expect(chip(due: day(0)) == String(localized: "Due today"))
+        #expect(chip(due: day(-1)) == String(localized: "Overdue"))
+        #expect(chip(due: day(5), completed: true) == EnergyLevel.deep.displayName)
+    }
+
     @Test("addTask save failure rolls back optimistic row (#189)")
     func addTaskSaveFailureRollsBack() async {
         struct TestError: Error {}
