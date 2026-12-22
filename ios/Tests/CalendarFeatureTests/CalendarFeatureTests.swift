@@ -52,6 +52,7 @@ struct CalendarFeatureTests {
         title: String = "Test Task",
         isCompleted: Bool = false,
         dueDate: Date? = nil,
+        plannedDate: Date? = nil,
         completedAt: Date? = nil
     ) -> TaskItemDTO {
         TaskItemDTO(
@@ -59,6 +60,7 @@ struct CalendarFeatureTests {
             title: title,
             isCompleted: isCompleted,
             dueDate: dueDate,
+            plannedDate: plannedDate,
             completedAt: completedAt
         )
     }
@@ -72,6 +74,47 @@ struct CalendarFeatureTests {
         #expect(state.isLoading == false)
         #expect(state.activityDays.isEmpty)
         #expect(state.selectedDayDetail == nil)
+    }
+
+    /// #1189: Plan saves `plannedDate`, not `dueDate`.
+    @Test("Planned and due tasks appear once on their day")
+    func testPlannedTasksAppear() async {
+        let day = date(year: 2026, month: 3, day: 10)
+        let otherDay = date(year: 2026, month: 3, day: 12)
+        let tasks = [
+            makeTask(title: "Planned", plannedDate: day),
+            makeTask(title: "Both", dueDate: day, plannedDate: day),
+            makeTask(title: "Due", dueDate: day),
+            makeTask(title: "Other", plannedDate: otherDay),
+        ]
+        let store = TestStore(initialState: CalendarFeature.State()) {
+            CalendarFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchTasks = { tasks }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.daySelected(day))
+        await store.receive(\.dayDetailLoaded)
+        let shown = store.state.selectedDayDetail?.tasks ?? []
+        #expect(shown.map(\.title) == ["Planned", "Both", "Due"])
+        #expect(shown.map(\.isDue) == [false, true, true])
+
+        await store.send(.monthChanged(date(year: 2026, month: 3, day: 1)))
+        await store.receive(\.monthDataLoaded)
+        #expect(store.state.activityDays.compactMap(\.day).sorted() == [10, 12])
+    }
+
+    /// #1194: the Dashboard button opens the calendar.
+    @Test("The Dashboard opens the calendar")
+    func testDashboardOpensCalendar() async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        }
+        store.exhaustivity = .off
+        await store.send(.analytics(.calendarTapped))
+        #expect(store.state.calendar != nil)
     }
 
     // MARK: - onAppear

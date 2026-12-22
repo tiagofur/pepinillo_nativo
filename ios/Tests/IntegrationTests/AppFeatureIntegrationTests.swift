@@ -777,6 +777,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.liveActivityClient.end = { _ in liveActivityEnded.withValue { $0 = true } }
             $0.notificationClient.clearActiveSession = { notificationsCleared.withValue { $0 = true } }
+            $0.notificationClient.cancelBreakEnd = {}
         }
 
         store.exhaustivity = .off
@@ -1974,6 +1975,7 @@ struct AppFeatureIntegrationTests {
 
     @Test func ghostDiscardTappedPersistsAbandonAndClearsOffer() async {
         let savedSessions = LockIsolated<[FocusSessionResult]>([])
+        let reminderCancelled = LockIsolated(false)
         let spec = FocusEngine.GhostResumeSpec(
             mode: .pomodoro,
             phase: .work(number: 1, total: 4),
@@ -2002,6 +2004,7 @@ struct AppFeatureIntegrationTests {
             $0.syncClient.syncAll = { }
             $0.webSocketClient.connect = { }
             $0.webSocketClient.disconnect = { }
+            $0.notificationClient.cancelBreakEnd = { reminderCancelled.setValue(true) }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -2011,7 +2014,9 @@ struct AppFeatureIntegrationTests {
         await store.send(.ghostDiscardTapped) {
             $0.pendingGhostOffer = nil
         }
+        await store.finish()
 
         #expect(savedSessions.value.count == 1)
+        #expect(reminderCancelled.value)
     }
 }

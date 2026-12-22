@@ -629,7 +629,10 @@ struct FocusFeature {
                     },
                     .run { [liveActivity] _ in await liveActivity.end(false) },
                     .run { [soundscapeClient] _ in await soundscapeClient.fadeOut() },
-                    .run { [notificationClient] _ in await notificationClient.clearActiveSession() },
+                    .run { [notificationClient] _ in
+                        await notificationClient.clearActiveSession()
+                        await notificationClient.cancelBreakEnd()
+                    },
                     .run { _ in
                         WidgetSurfaceReload.reloadFocusTasksAndControlCenter()
                     }
@@ -641,7 +644,13 @@ struct FocusFeature {
                 if state.phase == .flow, let prompt = state.currentTaskPrompt {
                     state.taskPrompt = prompt
                 }
-                return .run { _ in await focusClient.skipPhase() }
+                // Only a skip cancels the reminder: a break that ends by itself
+                // reaches the next phase just before the reminder is due (#1195).
+                let skipsBreak = state.phase.isBreak
+                return .run { [focusClient, notificationClient] _ in
+                    if skipsBreak { await notificationClient.cancelBreakEnd() }
+                    await focusClient.skipPhase()
+                }
 
             // MARK: Task Linking
 

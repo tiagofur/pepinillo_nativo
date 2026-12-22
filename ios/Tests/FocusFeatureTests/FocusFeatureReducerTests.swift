@@ -371,6 +371,7 @@ struct FocusFeatureReducerTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
+            $0.notificationClient.cancelBreakEnd = {}
         }
 
         store.exhaustivity = .off
@@ -868,6 +869,7 @@ struct FocusFeatureReducerTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
+            $0.notificationClient.cancelBreakEnd = {}
         }
 
         store.exhaustivity = .off
@@ -1022,6 +1024,7 @@ struct FocusGhostAdoptTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
+            $0.notificationClient.cancelBreakEnd = {}
             $0.healthClient.isAuthorized = { false }
         }
 
@@ -1299,6 +1302,65 @@ struct FocusGhostAdoptTests {
         }
 
         #expect(scheduledMinutes.value == 5)
+    }
+
+    /// #1195: a stopped or skipped break must not announce its end later.
+    @Test(arguments: [FocusPhase.shortBreak, .longBreak], [true, false])
+    func leavingABreakCancelsItsReminder(phase: FocusPhase, stops: Bool) async {
+        let cancelled = LockIsolated(false)
+        let store = breakReminderStore(phase: phase, cancelled: cancelled)
+        await store.send(stops ? .stopTapped : .skipPhaseTapped)
+        await store.finish()
+        #expect(cancelled.value)
+    }
+
+    @Test func skippingWorkKeepsTheBreakReminder() async {
+        let cancelled = LockIsolated(false)
+        let store = breakReminderStore(phase: .work(number: 1, total: 4), cancelled: cancelled)
+        await store.send(.skipPhaseTapped)
+        await store.finish()
+        #expect(!cancelled.value)
+    }
+
+    @Test func breakThatEndsByItselfKeepsItsReminder() async {
+        let cancelled = LockIsolated(false)
+        let store = breakReminderStore(phase: .shortBreak, cancelled: cancelled)
+        await store.send(.phaseCompleted(.shortBreak))
+        await store.send(.timerTicked(FocusSessionState(
+            id: UUID(),
+            mode: .pomodoro,
+            phase: .work(number: 2, total: 4),
+            startedAt: .now,
+            elapsedSeconds: 0,
+            targetDuration: 1500,
+            remainingSeconds: 1500,
+            progress: 0
+        )))
+        await store.finish()
+        #expect(!cancelled.value)
+    }
+
+    private func breakReminderStore(
+        phase: FocusPhase, cancelled: LockIsolated<Bool>
+    ) -> TestStoreOf<FocusFeature> {
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.phase = phase
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.focusClient.abandonSession = { nil }
+            $0.focusClient.skipPhase = {}
+            $0.liveActivityClient.end = { _ in }
+            $0.liveActivityClient.update = { _, _ in }
+            $0.soundscapeClient.fadeOut = {}
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.notificationClient.clearActiveSession = {}
+            $0.notificationClient.cancelBreakEnd = { cancelled.setValue(true) }
+        }
+        store.exhaustivity = .off
+        return store
     }
 
     @Test func extendSessionTappedRunsFiveMoreMinutesFromHold() async {
@@ -1839,6 +1901,7 @@ struct FocusCalendarCleanupTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
+            $0.notificationClient.cancelBreakEnd = {}
             $0.calendarClient.removeFocusEvent = { id in
                 removedIDs.withValue { $0.append(id) }
             }

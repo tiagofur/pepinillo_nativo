@@ -750,10 +750,18 @@ struct AppFeature {
                 // pending state must always resolve, never linger.
                 guard let offer = state.pendingGhostOffer else { return .none }
                 state.pendingGhostOffer = nil
-                guard let record = offer.snapshot.focusRecord else { return .none }
-                return .run { [persistence] _ in
-                    try? await persistence.saveSession(record)
-                }
+                // The dead session may have left its break reminder pending (#1195).
+                // With a new session running, the pending one is not ours to cancel.
+                let cancelBreakEnd: Effect<Action> = state.focus.isRunning
+                    ? .none
+                    : .run { [notificationClient] _ in await notificationClient.cancelBreakEnd() }
+                guard let record = offer.snapshot.focusRecord else { return cancelBreakEnd }
+                return .merge(
+                    cancelBreakEnd,
+                    .run { [persistence] _ in
+                        try? await persistence.saveSession(record)
+                    }
+                )
 
             case .consumeExternalCommands:
                 AppGroupDefaults.discardStaleExternalCommandsIfNeeded()
@@ -766,6 +774,7 @@ struct AppFeature {
                         .run { _ in
                             await liveActivityClient.end(false)
                             await notificationClient.clearActiveSession()
+                            await notificationClient.cancelBreakEnd()
                         }
                     )
                 }
@@ -948,7 +957,7 @@ struct AppFeature {
 
             // MARK: - Calendar & Weekly Review
 
-            case .calendarTapped:
+            case .calendarTapped, .analytics(.calendarTapped):
                 state.calendar = CalendarFeature.State()
                 return .none
 

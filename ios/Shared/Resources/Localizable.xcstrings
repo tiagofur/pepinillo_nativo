@@ -20280,6 +20280,54 @@
         }
       }
     },
+    "sessionjournal.rating.good" : {
+      "comment" : "SessionJournalView — rating 4 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muy bien"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom"
+          }
+        }
+      }
+    },
+    "sessionjournal.rating.great" : {
+      "comment" : "SessionJournalView — rating 5 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Great"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excelente"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ótimo"
+          }
+        }
+      }
+    },
     "sessionjournal.rating.heading" : {
       "comment" : "SessionJournalView — rating section heading",
       "extractionState" : "manual",

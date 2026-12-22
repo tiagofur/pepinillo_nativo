@@ -27,6 +27,9 @@ struct NotificationClient: Sendable {
     /// Schedule a break-end reminder after `minutes` minutes.
     var scheduleBreakEnd: @Sendable (_ minutes: Int) async -> Void = { _ in }
 
+    /// Cancel the pending break-end reminder: the break was stopped or skipped.
+    var cancelBreakEnd: @Sendable () async -> Void = {}
+
     /// Replace the pending daily reminders with `occurrences` (#1119). iOS
     /// notifications carry fixed content, so the app re-plans this window
     /// (`DailyReminderPlanner`) whenever tasks, focus or settings change.
@@ -167,6 +170,10 @@ extension NotificationClient {
                 // Remove any existing break-end notification first
                 center().removePendingNotificationRequests(withIdentifiers: ["break-end"])
                 try? await center().add(request)
+            },
+
+            cancelBreakEnd: {
+                center().removePendingNotificationRequests(withIdentifiers: ["break-end"])
             },
 
             scheduleDailyReminders: { occurrences in
