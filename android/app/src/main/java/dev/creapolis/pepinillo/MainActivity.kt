@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo
 
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import android.os.Bundle
 import android.util.Log
@@ -71,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -561,6 +563,11 @@ fun PepinilloApp(
                     // across all form factors and edge-to-edge configurations (#490).
                     modifier = Modifier
                         .fillMaxSize()
+                        // Onboarding is full-bleed: its color also fills the system bars.
+                        .background(
+                            if (currentRoute == "onboarding") MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent,
+                        )
                         .safeDrawingPadding(),
                 ) {
                     // Offline banner — surfaces connectivity state that previously only lived in Settings.
@@ -943,8 +950,11 @@ fun PepinilloApp(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    // With the keyboard open, sit above it and above the quick-add field:
+                    // «planned for tomorrow · Remove date» used to be hidden behind it.
+                    .imePadding()
                     .padding(
-                        bottom = if (navLayoutType == NavigationSuiteType.NavigationBar) {
+                        bottom = if (navLayoutType == NavigationSuiteType.NavigationBar || isImeVisible) {
                             BOTTOM_NAV_BAR_HEIGHT
                         } else {
                             0.dp
