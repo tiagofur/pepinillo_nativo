@@ -392,8 +392,14 @@ fun TasksScreen(
                             confirmValueChange = { value ->
                                 when (value) {
                                     SwipeToDismissBoxValue.EndToStart -> {
-                                        viewModel.deleteTask(task.id)
-                                        true
+                                        // Never settle as dismissed: that state is saved per row
+                                        // key, so a task brought back with Undo was deleted again
+                                        // on the next relayout. The row leaves with its data.
+                                        if (swipeToggleArmed) {
+                                            swipeToggleArmed = false
+                                            viewModel.deleteTask(task.id)
+                                        }
+                                        false
                                     }
                                     SwipeToDismissBoxValue.StartToEnd -> {
                                         // #1065 S5: only completing celebrates; un-completing
