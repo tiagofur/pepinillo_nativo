@@ -15,12 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -192,7 +193,8 @@ private fun QuickCaptureDialog(
                 )
 
                 if (suggestedDate != null && dateText != null) {
-                    AssistChip(
+                    InputChip(
+                        selected = includeDate,
                         onClick = { includeDate = !includeDate },
                         leadingIcon = {
                             Icon(
@@ -209,6 +211,17 @@ private fun QuickCaptureDialog(
                                     stringResource(R.string.quick_capture_date_off, dateText)
                                 },
                             )
+                        },
+                        trailingIcon = if (includeDate) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.height(18.dp).width(18.dp),
+                                )
+                            }
+                        } else {
+                            null
                         },
                         modifier = Modifier.semantics {
                             chipDescription?.let { contentDescription = it }

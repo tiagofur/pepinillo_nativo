@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -174,7 +175,11 @@ class TasksViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _selectedFilter = MutableStateFlow(TaskFilter.Today)
-    private val _selectedSort = MutableStateFlow(TaskSortOption.Newest)
+    /** Sort picked on this visit; null until then, so the saved one applies. */
+    private val _selectedSort = MutableStateFlow<TaskSortOption?>(null)
+    private val sort = combine(_selectedSort, userPreferencesRepository.preferences) { picked, prefs ->
+        picked ?: TaskSortOption.entries.find { it.name == prefs.taskSort } ?: TaskSortOption.Newest
+    }.distinctUntilChanged()
     private val _energyFilter = MutableStateFlow<EnergyLevel?>(null)
     private val _showPaywall = MutableStateFlow(false)
     val showPaywall: StateFlow<Boolean> = _showPaywall.asStateFlow()
@@ -245,7 +250,7 @@ class TasksViewModel @Inject constructor(
     val uiState: StateFlow<TasksUiState> = combine(
         tasksWithSubtasks,
         filterWithTicker,
-        _selectedSort,
+        sort,
         _energyFilter,
         screenFlags,
     ) { (tasks, subtaskProgressMap), (filter, celebrating), sort, energy, (isPro, vibrationEnabled) ->
@@ -273,6 +278,7 @@ class TasksViewModel @Inject constructor(
 
     fun selectSort(sort: TaskSortOption) {
         _selectedSort.value = sort
+        viewModelScope.launch { userPreferencesRepository.updateTaskSort(sort.name) }
     }
 
     fun selectEnergyFilter(energy: EnergyLevel?) {
@@ -498,12 +504,12 @@ class TasksViewModel @Inject constructor(
      * drag can never move the wrong row.
      */
     fun reorderTasks(orderedTaskIds: List<String>) {
-        if (_selectedSort.value != TaskSortOption.Custom || _selectedFilter.value == TaskFilter.Completed) {
-            return
-        }
+        if (_selectedFilter.value == TaskFilter.Completed) return
         val distinctIds = orderedTaskIds.distinct()
         if (distinctIds.size < 2) return
         viewModelScope.launch {
+            // The effective sort: it may come from the saved preference.
+            if (sort.first() != TaskSortOption.Custom) return@launch
             reorderMutex.withLock {
                 val activeById = taskRepository.getAllTasks().first()
                     .filter { !it.isCompleted }

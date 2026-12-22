@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +27,9 @@ class SnackbarController internal constructor(
     private val scope: CoroutineScope,
     val hostState: SnackbarHostState,
 ) {
+    private var plainJob: Job? = null
+    private var actionJob: Job? = null
+
     fun show(
         message: Any,
         vararg formatArgs: Any,
@@ -33,7 +37,12 @@ class SnackbarController internal constructor(
         actionLabel: Any? = null,
         onAction: (() -> Unit)? = null,
     ) {
-        scope.launch {
+        // A newer message replaces the older one instead of queueing behind it: a burst of
+        // quick adds used to keep "Task added" on screen for seconds, even over the paywall.
+        // A message with an action (Undo) only yields to another message with an action.
+        plainJob?.cancel()
+        if (actionLabel != null) actionJob?.cancel()
+        val job = scope.launch {
             val text = resolve(message, formatArgs)
             val actionText = actionLabel?.let { resolve(it, emptyArray()) }
             val result = if (actionText != null) {
@@ -49,6 +58,7 @@ class SnackbarController internal constructor(
                 onAction?.invoke()
             }
         }
+        if (actionLabel != null) actionJob = job else plainJob = job
     }
 
     private fun resolve(value: Any, formatArgs: Array<out Any>): String = when (value) {

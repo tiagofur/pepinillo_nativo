@@ -89,6 +89,8 @@ data class UserPreferences(
     val weeklyRecapMinute: Int = 0,
     /** Last weekly-recap dispatch (epoch millis); guards against WorkManager retries. */
     val weeklyRecapLastSentAt: Long = 0,
+    /** Last sort chosen in Plan (`TaskSortOption` name). Device-local. */
+    val taskSort: String? = null,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
@@ -111,6 +113,7 @@ class UserPreferencesRepository @Inject constructor(
         val AUTO_START_NEXT_POMODORO = booleanPreferencesKey("auto_start_next_pomodoro")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
+        val TASK_SORT = stringPreferencesKey("task_sort")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
@@ -184,6 +187,7 @@ class UserPreferencesRepository @Inject constructor(
             weeklyRecapHour = prefs[Keys.WEEKLY_RECAP_HOUR] ?: 18,
             weeklyRecapMinute = prefs[Keys.WEEKLY_RECAP_MINUTE] ?: 0,
             weeklyRecapLastSentAt = prefs[Keys.WEEKLY_RECAP_LAST_SENT_AT] ?: 0L,
+            taskSort = prefs[Keys.TASK_SORT],
         )
     }
 
@@ -226,6 +230,7 @@ class UserPreferencesRepository @Inject constructor(
     }
     suspend fun updateSoundscapeVolume(volume: Float) = update { it[Keys.SOUNDSCAPE_VOLUME] = volume }
     suspend fun updateHapticTimerTickEnabled(value: Boolean) = update { it[Keys.HAPTIC_TIMER_TICK_ENABLED] = value }
+    suspend fun updateTaskSort(name: String) = update { it[Keys.TASK_SORT] = name }
     suspend fun markReviewPrompted() = update { it[Keys.HAS_PROMPTED_FOR_REVIEW] = true }
     suspend fun updateCelebrateStreakRecords(value: Boolean) = update { it[Keys.CELEBRATE_STREAK_RECORDS] = value }
     suspend fun updateStreakRecordCelebrated(value: Int) = update { it[Keys.STREAK_RECORD_CELEBRATED] = value }

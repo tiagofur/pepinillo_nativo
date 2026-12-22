@@ -335,37 +335,14 @@ class FocusViewModelTest {
     }
 
     @Test
-    fun `onStartStopClick when Idle and battery optimization active shows dialog`() = runTest {
-        collectUiState()
-        val powerManager = mockk<PowerManager>(relaxed = true) {
-            every { isIgnoringBatteryOptimizations(any()) } returns false
-        }
-        val contextWithOptimization = mockk<Context>(relaxed = true) {
-            every { getSystemService(Context.POWER_SERVICE) } returns powerManager
-            every { packageName } returns "dev.creapolis.pepinillo"
-        }
-        val localViewModel = FocusViewModel(
-            context = contextWithOptimization,
-            focusEngine = engine,
-            sessionRepository = sessionRepository,
-            taskRepository = taskRepository,
-            prefsRepo = prefsRepo,
-            featureGate = featureGate,
-            soundscapeManager = soundscapeManager,
-            feedbackManager = feedbackManager,
-            inAppReviewManager = inAppReviewManager,
-            soundscapeSelection = soundscapeSelection,
-        )
-        backgroundScope.launch { localViewModel.uiState.collect {} }
-        
-        assertEquals(TimerStatus.Idle, engine.state.value.status)
-        assertFalse(localViewModel.uiState.value.showBatteryWarningDialog)
-        
-        localViewModel.onStartStopClick()
-        runAfterSampleWindow()
-        
-        assertTrue(localViewModel.uiState.value.showBatteryWarningDialog)
-        assertEquals(TimerStatus.Idle, engine.state.value.status)
+    fun `onStartStopClick when Idle starts even with battery optimization active`() = runTest {
+        every {
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(any())
+        } returns false
+
+        viewModel.onStartStopClick()
+
+        assertEquals(TimerStatus.Running, engine.state.value.status)
     }
 
     @Test

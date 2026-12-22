@@ -401,7 +401,7 @@ fun TaskDetailScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lock,
-                                    contentDescription = stringResource(R.string.cd_lock),
+                                    contentDescription = stringResource(R.string.cd_pro_feature),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -908,7 +908,7 @@ fun TaskDetailScreen(
                             }
                             Icon(
                                 imageVector = Icons.Rounded.Lock,
-                                contentDescription = stringResource(R.string.cd_lock),
+                                contentDescription = stringResource(R.string.cd_pro_feature),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(18.dp)
                             )

@@ -54,13 +54,13 @@ internal fun StreakHeroCard(
     todayHasFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val streakColor = MaterialTheme.colorScheme.tertiary
+    val streakColor = MaterialTheme.colorScheme.onTertiaryContainer
     val streakContainerColor = MaterialTheme.colorScheme.tertiaryContainer
 
     Column(
         modifier = modifier
             .clip(PepinilloShapeTokens.card)
-            .background(streakContainerColor.copy(alpha = 0.7f))
+            .background(streakContainerColor)
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Row(
@@ -90,7 +90,7 @@ internal fun StreakHeroCard(
                     Text(
                         text = pluralStringResource(R.plurals.streak_days_label, currentStreak),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -113,7 +113,7 @@ internal fun StreakHeroCard(
                     Text(
                         text = stringResource(R.string.dashboard_best),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -149,7 +149,7 @@ internal fun StreakHeroCard(
                 Icon(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))

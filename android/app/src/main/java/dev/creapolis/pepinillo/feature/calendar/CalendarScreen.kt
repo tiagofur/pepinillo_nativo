@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Circle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -94,6 +95,7 @@ fun CalendarScreen(
     val calendarReduceMotion = isReduceMotionEnabled()
     val selectedDate by viewModel.selectedDate.collectAsState()
     val activityDays by viewModel.activityDays.collectAsState()
+    val plannedDays by viewModel.plannedDays.collectAsState()
     val dayDetail by viewModel.dayDetail.collectAsState()
 
     val calendar = remember { Calendar.getInstance() }
@@ -219,6 +221,8 @@ fun CalendarScreen(
                                 val isSelected = selectedDate == dayMillis
                                 val hasActivity = activityDays.contains(dayMillis)
                                 val isFuture = dayData.isFuture
+                                val hasPlans = plannedDays.contains(dayMillis)
+                                val plansState = stringResource(R.string.cd_calendar_day_has_plans)
                                 val todayState = stringResource(R.string.cd_calendar_today)
                                 val activityState = stringResource(R.string.cd_calendar_day_has_activity)
 
@@ -226,7 +230,7 @@ fun CalendarScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
-                                        .clickable(enabled = !isFuture) {
+                                        .clickable {
                                             PepinilloHaptics.onControlTap(haptic, vibrationEnabled, light = true)
                                             viewModel.selectDay(dayMillis)
                                         }
@@ -238,6 +242,7 @@ fun CalendarScreen(
                                             val parts = buildList {
                                                 if (isToday) add(todayState)
                                                 if (hasActivity) add(activityState)
+                                                if (hasPlans) add(plansState)
                                             }
                                             if (parts.isNotEmpty()) {
                                                 stateDescription = parts.joinToString(", ")
@@ -277,7 +282,7 @@ fun CalendarScreen(
                                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                                                 color = when {
                                                     isSelected -> MaterialTheme.colorScheme.onPrimary
-                                                    isFuture -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                                                    isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                                                     isToday -> MaterialTheme.colorScheme.primary
                                                     else -> MaterialTheme.colorScheme.onSurface
                                                 },
@@ -289,8 +294,12 @@ fun CalendarScreen(
                                                 .size(5.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (hasActivity && !isSelected) MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.surface // invisible
+                                                    when {
+                                                        isSelected -> Color.Transparent
+                                                        hasActivity -> MaterialTheme.colorScheme.primary
+                                                        hasPlans -> MaterialTheme.colorScheme.outline
+                                                        else -> Color.Transparent
+                                                    },
                                                 ),
                                         )
                                     }
@@ -315,8 +324,7 @@ fun CalendarScreen(
             exit = MotionScheme.fadeExit(),
         ) {
             dayDetail?.let { detail ->
-                Spacer(modifier = Modifier.height(24.dp))
-                DayDetailCard(detail)
+                DayDetailCard(detail, modifier = Modifier.padding(top = 16.dp))
             }
         }
 
@@ -325,9 +333,9 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun DayDetailCard(detail: DayDetail) {
+private fun DayDetailCard(detail: DayDetail, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(PepinilloShapeTokens.card)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, PepinilloShapeTokens.card)
@@ -348,8 +356,8 @@ private fun DayDetailCard(detail: DayDetail) {
                 // Time was logged, but less than a minute of it.
                 val underMinute = detail.totalMinutes == 0 && detail.sessions.isNotEmpty()
                 SummaryItem(value = if (underMinute) "< 1" else "${detail.totalMinutes}", label = stringResource(R.string.calendar_stat_min))
-                SummaryItem(value = "${detail.sessionsCompleted}", label = stringResource(R.string.calendar_stat_sessions))
-                SummaryItem(value = "${detail.taskCount}", label = stringResource(R.string.calendar_stat_tasks))
+                SummaryItem(value = "${detail.sessionsCompleted}", label = pluralStringResource(R.plurals.calendar_sessions_label, detail.sessionsCompleted))
+                SummaryItem(value = "${detail.taskCount}", label = pluralStringResource(R.plurals.calendar_tasks_label, detail.taskCount))
             }
         }
 
@@ -395,7 +403,7 @@ private fun DayDetailCard(detail: DayDetail) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.calendar_no_activity),
+                    text = stringResource(if (detail.isFuture) R.string.calendar_no_plans else R.string.calendar_no_activity),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -466,7 +474,7 @@ private fun TaskRow(task: TaskSummary) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = if (task.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.Circle,
+            imageVector = if (task.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

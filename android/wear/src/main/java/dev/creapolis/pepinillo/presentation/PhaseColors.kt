@@ -1,6 +1,7 @@
 package dev.creapolis.pepinillo.presentation
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import kotlin.math.max
 import kotlin.math.min
 
@@ -68,4 +69,10 @@ fun Color.longBreakVariant(): Color {
         s = s * 0.60f,
         l = min(l + 0.20f, 0.85f),
     )
+}
+
+/** White, unless this fill is too light for it (break phases are pastel): then near-black. */
+fun Color.readableContentColor(): Color {
+    val contrastWithWhite = 1.05f / (luminance() + 0.05f)
+    return if (contrastWithWhite >= 3f) Color.White else Color(0xFF1A1C1A)
 }

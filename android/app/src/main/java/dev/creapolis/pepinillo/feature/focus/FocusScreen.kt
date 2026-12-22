@@ -34,6 +34,7 @@ import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,10 +42,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -345,25 +348,23 @@ fun FocusScreen(
         onNavigateToPaywall()
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (isPipMode) 16.dp else 24.dp)
-                .padding(top = if (isPipMode) 8.dp else 18.dp, bottom = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    // The same pieces are stacked in portrait and split in two panes on a short
+    // screen (phone in landscape), where a single column hid the controls.
+    val modeRow: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = !sessionActive,
+            enter = fadeIn(tween(MotionScheme.DURATION_FADE)) + slideInVertically { -it / 3 },
+            exit = fadeOut(tween(MotionScheme.DURATION_FADE_FAST)) + slideOutVertically { -it / 3 },
         ) {
-            AnimatedVisibility(
-                visible = !isPipMode && !sessionActive,
-                enter = fadeIn(tween(MotionScheme.DURATION_FADE)) + slideInVertically { -it / 3 },
-                exit = fadeOut(tween(MotionScheme.DURATION_FADE_FAST)) + slideOutVertically { -it / 3 },
-            ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                // All modes fit at once: Chrono, the other free one, used to sit
+                // off-screen on a 360 dp phone with nothing hinting at it.
+                val chipWidth = ((maxWidth - 24.dp) / 4).coerceIn(70.dp, 88.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
                     FocusMode.entries.forEach { mode ->
                         ModeChip(
@@ -371,376 +372,458 @@ fun FocusScreen(
                             isSelected = mode == uiState.selectedMode,
                             onClick = { viewModel.selectMode(mode) },
                             isLocked = !mode.isFreeTier && !uiState.isPro,
-                            modifier = Modifier.width(88.dp)
+                            modifier = Modifier.width(chipWidth)
                         )
                     }
                 }
             }
+        }
 
-            if (!isPipMode && !sessionActive) {
-                Spacer(modifier = Modifier.height(22.dp))
-            }
+    }
 
-            Spacer(modifier = Modifier.weight(if (sessionActive) 0.55f else 0.28f))
+    val timerStage: @Composable (Dp, Boolean) -> Unit = { stageSize, compact ->
+        // Cycle position is expressed ONCE by the pips below (#776 Batch A —
+        // the numbered label next to them duplicated it, same dedupe as iOS #789).
+        // TalkBack still reads "Session N of M" from the pips' contentDescription.
+        val phaseLabel = stringResource(uiState.phaseLabelRes)
 
-            // Cycle position is expressed ONCE by the pips below (#776 Batch A —
-            // the numbered label next to them duplicated it, same dedupe as iOS #789).
-            // TalkBack still reads "Session N of M" from the pips' contentDescription.
-            val phaseLabel = stringResource(uiState.phaseLabelRes)
+        // Single merged, live-region description for the whole timer node (super-review F1):
+        // minute-granular time + phase + mode from the low-frequency a11yState, so TalkBack
+        // announces once per minute and on phase changes instead of every 250ms tick, and the
+        // inner digits/pips are no longer separately focusable (no double announcement).
+        val timerContentDescription = stringResource(
+            R.string.cd_focus_timer,
+            stringResource(a11yState.phaseLabelRes),
+            stringResource(R.string.minutes_format, a11yState.minutes),
+            stringResource(a11yState.mode.labelRes),
+        )
 
-            // Single merged, live-region description for the whole timer node (super-review F1):
-            // minute-granular time + phase + mode from the low-frequency a11yState, so TalkBack
-            // announces once per minute and on phase changes instead of every 250ms tick, and the
-            // inner digits/pips are no longer separately focusable (no double announcement).
-            val timerContentDescription = stringResource(
-                R.string.cd_focus_timer,
-                stringResource(a11yState.phaseLabelRes),
-                stringResource(R.string.minutes_format, a11yState.minutes),
-                stringResource(a11yState.mode.labelRes),
-            )
+        FocusTimerStage(
+            timerSize = stageSize,
+            compact = compact,
+            ringScale = ringScale,
+            timerContentDescription = timerContentDescription,
+            animatedAccentColor = animatedAccentColor,
+            animatedProgress = animatedProgress,
+            isRunning = uiState.isRunning,
+            showDashedOverlay = !uiState.isRunning && uiState.selectedMode.defaultTotalSeconds == null,
+            morphProgress = morphProgress,
+            breatheScale = breatheScale,
+            modeIcon = uiState.selectedMode.icon,
+            displayTime = ringState.displayTime,
+            sessionActive = sessionActive,
+            // #1066 S1: only a minute/phase change rolls the digits — seconds swap dry.
+            counterContentKey = { text -> "$phaseLabel|${text.substringBefore(':')}" },
+            showMidpoint = showMidpoint,
+            reduceMotion = reduceMotion,
+            showPips = uiState.selectedMode == FocusMode.Pomodoro && sessionActive,
+            completedSessions = uiState.completedSessions,
+            sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
+            phaseLabel = phaseLabel,
+            breakSuggested = uiState.breakSuggested,
+            isWaitingForNext = uiState.isWaitingForNext,
+            nextPhaseIsBreak = uiState.currentPhase == FocusPhase.ShortBreak ||
+                uiState.currentPhase == FocusPhase.LongBreak,
+        )
+    }
 
-            FocusTimerStage(
-                timerSize = timerSize.dp,
-                ringScale = ringScale,
-                timerContentDescription = timerContentDescription,
-                animatedAccentColor = animatedAccentColor,
-                animatedProgress = animatedProgress,
-                isRunning = uiState.isRunning,
-                showDashedOverlay = !uiState.isRunning && uiState.selectedMode.defaultTotalSeconds == null,
-                morphProgress = morphProgress,
-                breatheScale = breatheScale,
-                modeIcon = uiState.selectedMode.icon,
-                displayTime = ringState.displayTime,
-                sessionActive = sessionActive,
-                // #1066 S1: only a minute/phase change rolls the digits — seconds swap dry.
-                counterContentKey = { text -> "$phaseLabel|${text.substringBefore(':')}" },
-                showMidpoint = showMidpoint,
-                reduceMotion = reduceMotion,
-                showPips = uiState.selectedMode == FocusMode.Pomodoro && sessionActive,
-                completedSessions = uiState.completedSessions,
-                sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
-                phaseLabel = phaseLabel,
-                breakSuggested = uiState.breakSuggested,
-                isWaitingForNext = uiState.isWaitingForNext,
-                modifier = Modifier.padding(top = 0.dp),
-            )
-
-            Row(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CompactFocusChip(
-                    text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Link,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    onClick = { viewModel.onTaskLinkClick() },
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                // #1137: finish the task without leaving Focus or stopping the timer.
-                uiState.linkedTaskName?.takeIf { sessionActive }?.let { taskName ->
-                    IconButton(onClick = { viewModel.completeLinkedTask() }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.cd_complete_named_task, taskName),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))
-
-            // #1066 S5: idle → live controls enter as one coordinated group (fade + rise),
-            // instead of the stop button popping in beside a static start pill.
-            val controlsFade = if (reduceMotion) 0 else MotionScheme.DURATION_FADE
-            AnimatedContent(
-                targetState = sessionActive,
-                transitionSpec = {
-                    fadeIn(tween(controlsFade)) togetherWith fadeOut(tween(controlsFade))
-                },
-                label = "controls",
-            ) { active ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (active) {
-                    Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
-                } else {
-                    Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val sessionActive = active
-                // #1158: −/+ 5 min flank Start, as on iPhone and Mac.
-                if (!sessionActive) {
-                    durationSteps?.let { steps ->
-                        DurationStepButton(
-                            icon = Icons.Rounded.Remove,
-                            contentDescription = stringResource(R.string.cd_decrease_duration),
-                            enabled = steps.canDecrease,
-                            onClick = {
-                                PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
-                                viewModel.decreaseDuration()
-                            },
-                        )
-                    }
-                }
-                if (sessionActive) {
-                    CircleControlButton(
-                        onClick = {
-                            PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled)
-                            viewModel.onStopClick()
-                        },
-                        containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Stop,
-                            contentDescription = stringResource(R.string.btn_stop),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        // Pause uses a lighter tap than start/resume for tactile contrast.
-                        PepinilloHaptics.onControlTap(
-                            haptic = haptic,
-                            enabled = uiState.vibrationEnabled,
-                            light = uiState.isRunning,
-                        )
-                        // On the first session start (idle state), request POST_NOTIFICATIONS
-                        // on Android 13+. The session starts regardless of the user's choice.
-                        if (!uiState.isRunning && !uiState.isPaused && !uiState.isWaitingForNext &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.POST_NOTIFICATIONS,
-                            ) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                        viewModel.onStartStopClick()
-                    },
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .size(width = buttonWidth, height = buttonHeight),
-                    shape = RoundedCornerShape(buttonCornerRadius),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = animatedAccentColor,
-                        contentColor = animatedOnAccentColor,
-                    ),
-                    contentPadding = if (primaryTimerActionVisual == PrimaryTimerActionVisual.StartExpanded) {
-                        // Slim, so the label fits between −/+ on a 360 dp phone.
-                        PaddingValues(horizontal = 8.dp)
-                    } else {
-                        PaddingValues(0.dp)
-                    },
-                ) {
-                    AnimatedContent(
-                        targetState = primaryTimerActionVisual,
-                        transitionSpec = {
-                            // Reduce motion: swap instantly instead of cross-fading (P2m).
-                            if (reduceMotion) {
-                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                            } else {
-                                fadeIn(tween(NavigationTransitions.DURATION_DETAIL)) togetherWith
-                                    fadeOut(tween(NavigationTransitions.DURATION_DETAIL))
-                            }
-                        },
-                        label = "startStop",
-                    ) { visual ->
-                        when (visual) {
-                            PrimaryTimerActionVisual.Pause -> {
-                                Icon(
-                                    imageVector = Icons.Rounded.Pause,
-                                    contentDescription = stringResource(R.string.btn_pause),
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
-
-                            PrimaryTimerActionVisual.PlayCompact -> {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = if (uiState.isPaused) {
-                                        stringResource(R.string.btn_resume)
-                                    } else {
-                                        stringResource(R.string.cd_start_timer)
-                                    },
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
-
-                            PrimaryTimerActionVisual.StartExpanded -> {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = null,
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    // The tab above shows the mode; TalkBack still names it.
-                                    val startLabel = stringResource(
-                                        R.string.cd_start_mode,
-                                        stringResource(uiState.selectedMode.labelRes),
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.btn_start),
-                                        modifier = Modifier.semantics { contentDescription = startLabel },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (!sessionActive) {
-                    durationSteps?.let { steps ->
-                        DurationStepButton(
-                            icon = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.cd_increase_duration),
-                            enabled = steps.canIncrease,
-                            onClick = {
-                                PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
-                                viewModel.increaseDuration()
-                            },
-                        )
-                    }
-                }
-
-                if (uiState.canSkip) {
-                    CircleControlButton(
-                        onClick = {
-                            PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
-                            viewModel.onSkipClick()
-                        },
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipNext,
-                            contentDescription = stringResource(R.string.cd_skip_phase),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                }
-            }
-            } // AnimatedContent (S5 coordinated controls)
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+    val taskLink: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             CompactFocusChip(
-                text = if (uiState.selectedSoundscape != null) {
-                    stringResource(uiState.selectedSoundscape!!.displayNameRes)
-                } else {
-                    stringResource(R.string.soundscape_choose)
-                },
+                text = uiState.linkedTaskName ?: stringResource(R.string.tap_to_link_task),
                 leadingIcon = {
-                    val soundscape = uiState.selectedSoundscape
-                    if (soundscape != null) {
-                        Text(
-                            text = soundscape.emoji,
-                            style = MaterialTheme.typography.titleMedium,
-                            // The chip text already names the soundscape.
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
-                    } else {
-                        // #1139: a Material icon, not the 🔇 emoji TalkBack read aloud.
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                },
-                trailingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.MusicNote,
+                        imageVector = Icons.Rounded.Link,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                 },
-                onClick = { viewModel.onSoundscapePickerClick() },
+                onClick = { viewModel.onTaskLinkClick() },
+                modifier = Modifier.weight(1f, fill = false),
             )
-
-            // Milestone celebration overlay (#776 Batch D) — full-screen, one
-            // celebration at a time; consumes the record banner's slot.
-            milestoneCelebration?.let { milestone ->
-                MilestoneCelebrationOverlay(
-                    milestone = milestone,
-                    onDismiss = { viewModel.consumeMilestoneCelebration() },
-                )
+            // #1137: finish the task without leaving Focus or stopping the timer.
+            uiState.linkedTaskName?.takeIf { sessionActive }?.let { taskName ->
+                IconButton(onClick = { viewModel.completeLinkedTask() }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = stringResource(R.string.cd_complete_named_task, taskName),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
+        }
 
-            // No journal to carry the question: a card on the screen (#1137).
-            taskPrompt?.takeUnless { uiState.showJournalSheet }?.let { prompt ->
-                Spacer(modifier = Modifier.height(12.dp))
-                LinkedTaskPromptCard(
-                    prompt = prompt,
-                    onComplete = { viewModel.completePromptedTask() },
-                    onKeepGoing = { viewModel.dismissTaskPrompt() },
-                    onUndo = { viewModel.undoTaskCompletion() },
-                )
+    }
+
+    val controls: @Composable () -> Unit = {
+        // #1066 S5: idle → live controls enter as one coordinated group (fade + rise),
+        // instead of the stop button popping in beside a static start pill.
+        val controlsFade = if (reduceMotion) 0 else MotionScheme.DURATION_FADE
+        AnimatedContent(
+            targetState = sessionActive,
+            transitionSpec = {
+                fadeIn(tween(controlsFade)) togetherWith fadeOut(tween(controlsFade))
+            },
+            label = "controls",
+        ) { active ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (active) {
+                Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
+            } else {
+                Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val sessionActive = active
+            // #1158: −/+ 5 min flank Start, as on iPhone and Mac.
+            if (!sessionActive) {
+                durationSteps?.let { steps ->
+                    DurationStepButton(
+                        icon = Icons.Rounded.Remove,
+                        contentDescription = stringResource(R.string.cd_decrease_duration),
+                        enabled = steps.canDecrease,
+                        onClick = {
+                            PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
+                            viewModel.decreaseDuration()
+                        },
+                    )
+                }
             }
-
-            // Journal-disabled path: quiet record banner below the controls (#729).
-            streakRecordCelebration?.let { record ->
-                Spacer(modifier = Modifier.height(12.dp))
-                StreakRecordBanner(
-                    streakDays = record,
-                    onCelebrationShown = { viewModel.onStreakRecordShown() },
-                )
-            }
-
-            AnimatedVisibility(
-                visible = uiState.selectedSoundscape != null && !sessionActive,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            if (sessionActive) {
+                CircleControlButton(
+                    onClick = {
+                        PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled)
+                        viewModel.onStopClick()
+                    },
+                    containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
+                    contentColor = MaterialTheme.colorScheme.error,
                 ) {
-                    val volControlCd = stringResource(R.string.cd_volume_control)
-                    // Material icons instead of emoji Texts (super-review P2f): decorative
-                    // (null contentDescription) so they fold into the row semantics and only the
-                    // slider below is focusable/adjustable.
                     Icon(
-                        imageVector = Icons.Rounded.VolumeDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        imageVector = Icons.Rounded.Stop,
+                        contentDescription = stringResource(R.string.btn_stop),
+                        modifier = Modifier.size(28.dp),
                     )
-                    Slider(
-                        value = uiState.soundscapeVolume,
-                        onValueChange = { viewModel.setSoundscapeVolume(it) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp)
-                            .semantics {
-                                contentDescription = volControlCd
-                            },
-                        colors = SliderDefaults.colors(
-                            thumbColor = animatedAccentColor,
-                            activeTrackColor = animatedAccentColor,
-                        ),
+                }
+            }
+
+            Button(
+                onClick = {
+                    // Pause uses a lighter tap than start/resume for tactile contrast.
+                    PepinilloHaptics.onControlTap(
+                        haptic = haptic,
+                        enabled = uiState.vibrationEnabled,
+                        light = uiState.isRunning,
                     )
+                    // On the first session start (idle state), request POST_NOTIFICATIONS
+                    // on Android 13+. The session starts regardless of the user's choice.
+                    if (!uiState.isRunning && !uiState.isPaused && !uiState.isWaitingForNext &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.POST_NOTIFICATIONS,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    viewModel.onStartStopClick()
+                },
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .size(width = buttonWidth, height = buttonHeight),
+                shape = RoundedCornerShape(buttonCornerRadius),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = animatedAccentColor,
+                    contentColor = animatedOnAccentColor,
+                ),
+                contentPadding = if (primaryTimerActionVisual == PrimaryTimerActionVisual.StartExpanded) {
+                    // Slim, so the label fits between −/+ on a 360 dp phone.
+                    PaddingValues(horizontal = 8.dp)
+                } else {
+                    PaddingValues(0.dp)
+                },
+            ) {
+                AnimatedContent(
+                    targetState = primaryTimerActionVisual,
+                    transitionSpec = {
+                        // Reduce motion: swap instantly instead of cross-fading (P2m).
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            fadeIn(tween(NavigationTransitions.DURATION_DETAIL)) togetherWith
+                                fadeOut(tween(NavigationTransitions.DURATION_DETAIL))
+                        }
+                    },
+                    label = "startStop",
+                ) { visual ->
+                    when (visual) {
+                        PrimaryTimerActionVisual.Pause -> {
+                            Icon(
+                                imageVector = Icons.Rounded.Pause,
+                                contentDescription = stringResource(R.string.btn_pause),
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+
+                        PrimaryTimerActionVisual.PlayCompact -> {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = if (uiState.isPaused) {
+                                    stringResource(R.string.btn_resume)
+                                } else {
+                                    stringResource(R.string.cd_start_timer)
+                                },
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+
+                        PrimaryTimerActionVisual.StartExpanded -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                // The tab above shows the mode; TalkBack still names it.
+                                val startLabel = stringResource(
+                                    R.string.cd_start_mode,
+                                    stringResource(uiState.selectedMode.labelRes),
+                                )
+                                Text(
+                                    text = stringResource(R.string.btn_start),
+                                    modifier = Modifier.semantics { contentDescription = startLabel },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!sessionActive) {
+                durationSteps?.let { steps ->
+                    DurationStepButton(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.cd_increase_duration),
+                        enabled = steps.canIncrease,
+                        onClick = {
+                            PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
+                            viewModel.increaseDuration()
+                        },
+                    )
+                }
+            }
+
+            if (uiState.canSkip) {
+                CircleControlButton(
+                    onClick = {
+                        PepinilloHaptics.onControlTap(haptic, uiState.vibrationEnabled, light = true)
+                        viewModel.onSkipClick()
+                    },
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
                     Icon(
-                        imageVector = Icons.Rounded.VolumeUp,
+                        imageVector = Icons.Rounded.SkipNext,
+                        contentDescription = stringResource(R.string.cd_skip_phase),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+        }
+        } // AnimatedContent (S5 coordinated controls)
+    }
+
+    val soundAndPrompts: @Composable () -> Unit = {
+
+        CompactFocusChip(
+            text = if (uiState.selectedSoundscape != null) {
+                stringResource(uiState.selectedSoundscape!!.displayNameRes)
+            } else {
+                stringResource(R.string.soundscape_choose)
+            },
+            leadingIcon = {
+                val soundscape = uiState.selectedSoundscape
+                if (soundscape != null) {
+                    Text(
+                        text = soundscape.emoji,
+                        style = MaterialTheme.typography.titleMedium,
+                        // The chip text already names the soundscape.
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                } else {
+                    // #1139: a Material icon, not the 🔇 emoji TalkBack read aloud.
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
+            },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            onClick = { viewModel.onSoundscapePickerClick() },
+        )
+
+        // Milestone celebration overlay (#776 Batch D) — full-screen, one
+        // celebration at a time; consumes the record banner's slot.
+        milestoneCelebration?.let { milestone ->
+            MilestoneCelebrationOverlay(
+                milestone = milestone,
+                onDismiss = { viewModel.consumeMilestoneCelebration() },
+            )
+        }
+
+        // No journal to carry the question: a card on the screen (#1137).
+        taskPrompt?.takeUnless { uiState.showJournalSheet }?.let { prompt ->
+            Spacer(modifier = Modifier.height(12.dp))
+            LinkedTaskPromptCard(
+                prompt = prompt,
+                onComplete = { viewModel.completePromptedTask() },
+                onKeepGoing = { viewModel.dismissTaskPrompt() },
+                onUndo = { viewModel.undoTaskCompletion() },
+            )
+        }
+
+        // Journal-disabled path: quiet record banner below the controls (#729).
+        streakRecordCelebration?.let { record ->
+            Spacer(modifier = Modifier.height(12.dp))
+            StreakRecordBanner(
+                streakDays = record,
+                onCelebrationShown = { viewModel.onStreakRecordShown() },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = uiState.selectedSoundscape != null && !sessionActive,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val volControlCd = stringResource(R.string.cd_volume_control)
+                // Material icons instead of emoji Texts (super-review P2f): decorative
+                // (null contentDescription) so they fold into the row semantics and only the
+                // slider below is focusable/adjustable.
+                Icon(
+                    imageVector = Icons.Rounded.VolumeDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Slider(
+                    value = uiState.soundscapeVolume,
+                    onValueChange = { viewModel.setSoundscapeVolume(it) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .semantics {
+                            contentDescription = volControlCd
+                        },
+                    colors = SliderDefaults.colors(
+                        thumbColor = animatedAccentColor,
+                        activeTrackColor = animatedAccentColor,
+                    ),
+                )
+                Icon(
+                    imageVector = Icons.Rounded.VolumeUp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val availableHeight = maxHeight
+        if (maxWidth > maxHeight && maxHeight < 480.dp) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // 56 dp: vertical padding plus the phase label under the ring.
+                    timerStage((availableHeight - 56.dp).coerceIn(140.dp, timerSize.dp), true)
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    modeRow()
+                    taskLink()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    controls()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    soundAndPrompts()
+                }
+            }
+        } else {
+            // On a short phone the ring gives up height first and the rest scrolls;
+            // Start used to be squeezed out of the screen.
+            val isShort = maxHeight < 720.dp
+            val reservedHeight = when {
+                sessionActive -> 252.dp
+                uiState.selectedSoundscape != null -> 382.dp
+                else -> 322.dp
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isShort) {
+                            Modifier
+                                .verticalScroll(rememberScrollState())
+                                .heightIn(min = availableHeight)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 24.dp, vertical = if (isShort) 8.dp else 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                modeRow()
+                if (!sessionActive) {
+                    Spacer(modifier = Modifier.height(if (isShort) 8.dp else 22.dp))
+                }
+                Spacer(modifier = Modifier.weight(if (sessionActive) 0.55f else 0.28f))
+                if (isShort) {
+                    timerStage((availableHeight - reservedHeight).coerceIn(160.dp, timerSize.dp), true)
+                } else {
+                    timerStage(timerSize.dp, false)
+                }
+                taskLink()
+                if (isShort) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                Spacer(modifier = Modifier.weight(if (sessionActive) 0.8f else 1f))
+                controls()
+                Spacer(modifier = Modifier.height(16.dp))
+                soundAndPrompts()
             }
         }
     }
@@ -823,27 +906,6 @@ fun FocusScreen(
         )
     }
 
-    if (uiState.showBatteryWarningDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissBatteryWarning() },
-            title = { Text(stringResource(R.string.setup_battery)) },
-            text = { Text(stringResource(R.string.setup_battery_sub)) },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.openBatterySettings() },
-                ) {
-                    Text(stringResource(R.string.setup_btn_disable_restriction))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { viewModel.startTimerAnyway() },
-                ) {
-                    Text(stringResource(R.string.btn_start_focus))
-                }
-            },
-        )
-    }
 }
 
 private enum class PrimaryTimerActionVisual {

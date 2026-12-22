@@ -127,4 +127,5 @@
     <string name="wear_metrics_opt_in_title">Compartilhar métricas anônimas</string>
     <string name="wear_metrics_opt_in_consent">Compartilhe métricas de uso anônimas e agregadas para melhorar o Pepinillo: quantas sessões de foco são concluídas e em quais modos, minutos totais de foco e pausa, e tarefas criadas e concluídas. O conteúdo das suas tarefas, seus horários individuais ou quaisquer dados identificáveis nunca são compartilhados. Você pode mudar isso quando quiser.</string>
     <string name="wear_metrics_opt_in_requires_account">Requer conta com sincronização</string>
+    <string name="open_phone_app">Abra o Pepinillo no seu telefone</string>
 </resources>

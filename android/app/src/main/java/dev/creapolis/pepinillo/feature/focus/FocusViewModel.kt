@@ -2,10 +2,6 @@ package dev.creapolis.pepinillo.feature.focus
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -82,7 +78,6 @@ data class FocusUiState(
     val showSoundscapePicker: Boolean = false,
     val completedSessions: Int = 0,
     val sessionsBeforeLongBreak: Int = 4,
-    val showBatteryWarningDialog: Boolean = false,
     /** Master toggle for all UI haptics; mirrors [dev.creapolis.pepinillo.data.local.preferences.UserPreferences.vibrationEnabled]. */
     val vibrationEnabled: Boolean = true,
 )
@@ -211,7 +206,6 @@ class FocusViewModel @Inject constructor(
     private val _selectedSoundscape = soundscapeSelection.selected
     private val _soundscapeVolume = soundscapeSelection.volume
     private val _showSoundscapePicker = MutableStateFlow(false)
-    private val _showBatteryWarningDialog = MutableStateFlow(false)
     private var _lastCompletedSessionId: String? = null
     private val _successMessage = MutableStateFlow<Int?>(null)
     val successMessage: StateFlow<Int?> = _successMessage.asStateFlow()
@@ -472,9 +466,8 @@ class FocusViewModel @Inject constructor(
             _selectedSoundscape,
             _soundscapeVolume,
             _showSoundscapePicker,
-            _showBatteryWarningDialog,
-        ) { soundscape, volume, showPicker, showBatteryWarning ->
-            SoundscapeCombined(soundscape, volume, showPicker, showBatteryWarning)
+        ) { soundscape, volume, showPicker ->
+            SoundscapeCombined(soundscape, volume, showPicker)
         },
     ) { combined, settings, soundscape ->
         FocusUiState(
@@ -509,7 +502,6 @@ class FocusViewModel @Inject constructor(
             showSoundscapePicker = soundscape.showPicker,
             completedSessions = combined.timerState.completedSessions,
             sessionsBeforeLongBreak = settings.prefs.sessionsBeforeLongBreak,
-            showBatteryWarningDialog = soundscape.showBatteryWarning,
             vibrationEnabled = settings.prefs.vibrationEnabled,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FocusUiState(
@@ -620,52 +612,13 @@ class FocusViewModel @Inject constructor(
     fun onStartStopClick() {
         val state = focusEngine.state.value
         when (state.status) {
-            TimerStatus.Idle -> {
-                if (!isIgnoringBatteryOptimizations()) {
-                    _showBatteryWarningDialog.value = true
-                } else {
-                    focusEngine.start()
-                }
-            }
+            // Never put a system-settings dialog between the user and a session: the
+            // battery exemption is offered in Settings > Permissions and background.
+            TimerStatus.Idle -> focusEngine.start()
             TimerStatus.Running -> focusEngine.pause()
             TimerStatus.Paused -> focusEngine.start()
             TimerStatus.WaitingForNext -> focusEngine.start()
         }
-    }
-
-    fun startTimerAnyway() {
-        _showBatteryWarningDialog.value = false
-        focusEngine.start()
-    }
-
-    fun dismissBatteryWarning() {
-        _showBatteryWarningDialog.value = false
-    }
-
-    fun openBatterySettings() {
-        _showBatteryWarningDialog.value = false
-
-        try {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            try {
-                val fallbackIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(fallbackIntent)
-            } catch (ex: Exception) {
-                // Ignore if settings can't be opened
-            }
-        }
-    }
-
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return powerManager.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     fun onStopClick() {
@@ -987,7 +940,6 @@ class FocusViewModel @Inject constructor(
         val soundscape: Soundscape?,
         val volume: Float,
         val showPicker: Boolean,
-        val showBatteryWarning: Boolean,
     )
 
     private fun computeGreetingRes(): Int {

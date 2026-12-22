@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -477,7 +476,8 @@ fun SettingsScreen(
                         val isModeLocked = !mode.isFreeTier && !uiState.isPro
                         val modeName = stringResource(mode.labelRes)
                         OptionPill(
-                            label = if (isModeLocked) "$modeName \uD83D\uDD12" else modeName,
+                            label = modeName,
+                            isLocked = isModeLocked,
                             isSelected = uiState.defaultMode == mode,
                             onClick = {
                                 if (!isModeLocked) {
@@ -508,20 +508,17 @@ fun SettingsScreen(
             Column(modifier = Modifier.padding(vertical = 12.dp)) {
                 Text(
                     text = stringResource(R.string.settings_theme),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.settings_theme_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(AppTheme.all) { theme ->
@@ -566,22 +563,19 @@ fun SettingsScreen(
             // Light/Dark/System selector
             Column(modifier = Modifier.padding(vertical = 12.dp)) {
                 Text(
-                    text = stringResource(R.string.settings_sec_appearance),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = stringResource(R.string.settings_brightness),
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.settings_appearance_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     ThemeMode.entries.forEach { mode ->
                         val modeLabel = when (mode) {
@@ -632,7 +626,7 @@ fun SettingsScreen(
             SettingsDivider()
             SwitchRow(
                 label = stringResource(R.string.settings_weekly_recap),
-                subtitle = stringResource(R.string.settings_weekly_recap_sub),
+                subtitle = stringResource(R.string.settings_weekly_recap_sub, rememberClockTime(18, 0)),
                 isChecked = uiState.weeklyRecapEnabled,
                 onToggle = viewModel::toggleWeeklyRecap,
             )

@@ -18,13 +18,14 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
 
 data class DayDetail(
     val dateLabel: String,
+    val isFuture: Boolean = false,
     val totalMinutes: Int,
     val sessionsCompleted: Int,
     val taskCount: Int,
@@ -71,13 +72,29 @@ class CalendarViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    /** Days after today with planned or due tasks still open, so the month shows what is coming. */
+    val plannedDays: StateFlow<Set<Long>> = _displayedMonth.flatMapLatest { cal ->
+        val firstDay = SessionRepository.startOfDay(
+            (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis,
+        )
+        val end = SessionRepository.addDays(firstDay, cal.getActualMaximum(Calendar.DAY_OF_MONTH))
+        val today = SessionRepository.startOfDay(System.currentTimeMillis())
+        taskRepository.getTasksForDateFlow(firstDay, end).map { tasks ->
+            tasks.filter { !it.isCompleted }
+                .flatMap { listOfNotNull(it.plannedDate, it.dueDate) }
+                .map { SessionRepository.startOfDay(it) }
+                .filter { it > today && it < end }
+                .toSet()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     val dayDetail: StateFlow<DayDetail?> = _selectedDate.flatMapLatest { dateMillis ->
         if (dateMillis == null) {
             flowOf(null)
         } else {
             val startOfDay = SessionRepository.startOfDay(dateMillis)
             val endOfDay = SessionRepository.addDays(startOfDay, 1)
-            val dateFormat = SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault())
+            val dateFormat = DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault())
 
             combine(
                 sessionRepository.getSessionsForDate(dateMillis),
@@ -88,6 +105,7 @@ class CalendarViewModel @Inject constructor(
 
                 DayDetail(
                     dateLabel = dateFormat.format(dateMillis),
+                    isFuture = startOfDay > System.currentTimeMillis(),
                     totalMinutes = totals.minutes,
                     sessionsCompleted = totals.sessionsCompleted,
                     taskCount = tasks.size,

@@ -126,4 +126,5 @@
     <string name="wear_metrics_opt_in_title">Share anonymous metrics</string>
     <string name="wear_metrics_opt_in_consent">Share anonymous, aggregated usage metrics to improve Pepinillo: how many focus sessions complete and in which modes, total focus and break minutes, and tasks created and completed. The content of your tasks, your individual schedules, or any identifiable data is never shared. You can change this anytime.</string>
     <string name="wear_metrics_opt_in_requires_account">Requires an account with sync</string>
+    <string name="open_phone_app">Open Pepinillo on your phone</string>
 </resources>

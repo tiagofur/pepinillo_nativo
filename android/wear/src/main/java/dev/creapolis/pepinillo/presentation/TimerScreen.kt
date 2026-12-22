@@ -430,7 +430,7 @@ private fun TimerActiveLayout(
                     modifier = Modifier.size(52.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = modeColor,
-                        contentColor = Color.White,
+                        contentColor = modeColor.readableContentColor(),
                     ),
                 ) {
                     Icon(
@@ -579,7 +579,7 @@ private fun WaitingForNextLayout(
                     .height(48.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = modeColor,
-                    contentColor = Color.White,
+                    contentColor = modeColor.readableContentColor(),
                 ),
             ) {
                 Text(
@@ -587,6 +587,8 @@ private fun WaitingForNextLayout(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -638,10 +640,18 @@ private fun PomodoroDots(
 
 // ─────────────────────────── Disconnected ─────────────────────────────────
 
+private const val CONNECTING_HINT_DELAY_MS = 8_000L
+
 @Composable
 private fun DisconnectedLayout(
     pendingCommandCount: Int,
 ) {
+    // An endless spinner tells nobody what to do: after a while, say it.
+    var isSlow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(CONNECTING_HINT_DELAY_MS)
+        isSlow = true
+    }
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -665,7 +675,9 @@ private fun DisconnectedLayout(
             Text(text = "📱", fontSize = 28.sp, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.connecting_to_phone),
+                text = stringResource(
+                    if (isSlow) R.string.open_phone_app else R.string.connecting_to_phone,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
