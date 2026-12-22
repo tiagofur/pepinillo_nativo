@@ -117,7 +117,7 @@ fun WeeklyReviewSheet(
                     title = stringResource(R.string.review_focus_time),
                     value = formatMinutes(report.currentWeekMinutes, report.hasFocus),
                     delta = report.minutesDelta,
-                    deltaLabel = stringResource(R.string.review_delta_minutes, abs(report.minutesDelta)),
+                    deltaLabel = formatMinutes(abs(report.minutesDelta)),
                     trend = report.minutesTrend,
                     modifier = Modifier.weight(1f),
                 )
@@ -371,7 +371,7 @@ private fun ReviewHeadline(
     streak: Int,
 ) {
     val timeStr = formatMinutes(minutes, hasFocus)
-    val headlineRes = when (trend) {
+    val headlineRes = if (minutes == 0) R.string.review_headline_empty else when (trend) {
         Trend.Up -> R.string.review_headline_up
         Trend.Down -> R.string.review_headline_down
         Trend.Neutral -> R.string.review_headline_steady
@@ -384,7 +384,7 @@ private fun ReviewHeadline(
             .padding(16.dp),
     ) {
         Text(
-            text = stringResource(headlineRes, timeStr, "${deltaMinutes}m"),
+            text = stringResource(headlineRes, timeStr, formatMinutes(deltaMinutes)),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onPrimaryContainer,

@@ -223,4 +223,12 @@ class QuickCaptureResolverTest {
             QuickCaptureResolver.resolveSaveTitle("Comprar avena", nowMillis()),
         )
     }
+
+    @Test
+    fun `a new task starts blank and planned for today`() {
+        val now = nowMillis()
+        val draft = QuickCaptureResolver.newTaskDraft(now)
+        assertEquals("", draft.title)
+        assertEquals(dev.creapolis.pepinillo.domain.tasks.TaskPlanning.plannedDay(now), draft.plannedDate)
+    }
 }

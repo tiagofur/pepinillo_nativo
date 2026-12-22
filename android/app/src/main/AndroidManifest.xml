@@ -80,6 +80,7 @@
             android:name=".platform.QuickCaptureActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.Pepinillo.QuickCapture">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

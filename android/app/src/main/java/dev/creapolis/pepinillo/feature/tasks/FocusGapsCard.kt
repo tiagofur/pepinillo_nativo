@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.domain.tasks.FocusGap
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.Task
@@ -167,6 +168,30 @@ fun FocusGapsCard(
     }
 
     AnimatedVisibility(
+        visible = current is FocusGapsViewModel.State.ConnectedNoGaps,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Row(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Event,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.focus_gaps_connected_none),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    AnimatedVisibility(
         visible = current is FocusGapsViewModel.State.Error,
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
@@ -265,7 +290,7 @@ fun FocusGapsCard(
                         text = stringResource(
                             R.string.focus_gaps_sheet_title,
                             formatGapRange(gap),
-                            formatMinutes(advertised),
+                            durationText(advertised),
                         ),
                         style = MaterialTheme.typography.titleSmall,
                     )
@@ -352,7 +377,7 @@ private fun GapChip(gap: FocusGap, onClick: () -> Unit, modifier: Modifier = Mod
             )
         },
         label = {
-            Text(stringResource(R.string.focus_gaps_chip_label, "$start–$end", formatMinutes(gap.durationMinutes)))
+            Text(stringResource(R.string.focus_gaps_chip_label, "$start–$end", durationText(gap.durationMinutes)))
         },
         modifier = modifier.semantics { contentDescription = description },
         colors = AssistChipDefaults.assistChipColors(
@@ -367,5 +392,3 @@ private fun formatTime(millis: Long): String =
 
 private fun formatGapRange(gap: FocusGap): String =
     "${formatTime(gap.start)}–${formatTime(gap.end)}"
-
-private fun formatMinutes(minutes: Int): String = "$minutes min"

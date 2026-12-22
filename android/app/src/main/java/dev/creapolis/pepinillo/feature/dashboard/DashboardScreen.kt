@@ -360,14 +360,7 @@ internal fun formatCompletionRate(rate: Double): String =
 @Composable
 internal fun formatMinutes(totalMinutes: Int, hasFocus: Boolean = false): String {
     if (totalMinutes == 0 && hasFocus) return stringResource(R.string.duration_under_minute)
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) {
-        pluralStringResource(R.plurals.duration_hours, hours, hours) + " " +
-            pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    } else {
-        pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
-    }
+    return dev.creapolis.pepinillo.ui.localization.durationText(totalMinutes)
 }
 
 /** Maps a 0–100 focus score to a qualitative resource string, or null when not meaningful. */

@@ -111,6 +111,16 @@ internal fun TasksUiState.computeFilteredTasks(): List<Task> {
         val sortCompleted: (Task) -> Boolean = {
             CompletionCelebration.settled(it.isCompleted, it.id, celebrating)
         }
+        // Upcoming is a calendar: nearest day first whatever the chosen sort (#1024),
+        // same rule as web (planned day, else deadline), then the manual order.
+        if (selectedFilter == TaskFilter.Upcoming) {
+            return energyFiltered.sortedWith(
+                compareBy<Task> { sortCompleted(it) }
+                    .thenBy(nullsLast()) { (it.plannedDate ?: it.dueDate)?.let(DueDateEncoding::startOfLocalDay) }
+                    .thenBy { it.sortOrder }
+                    .thenByDescending { it.createdAt },
+            )
+        }
         return when (selectedSort) {
             TaskSortOption.Custom -> energyFiltered.sortedWith(
                 compareBy<Task> { sortCompleted(it) }.thenBy { it.sortOrder }.thenByDescending { it.createdAt },

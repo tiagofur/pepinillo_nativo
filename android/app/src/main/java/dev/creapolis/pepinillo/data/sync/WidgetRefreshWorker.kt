@@ -22,6 +22,7 @@ import dev.creapolis.pepinillo.domain.timer.FocusEngine
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
 import dev.creapolis.pepinillo.widget.WidgetStateManager
+import dev.creapolis.pepinillo.widget.TimerWidgetTaskSync
 import dev.creapolis.pepinillo.widget.WidgetTask
 import dev.creapolis.pepinillo.widget.WidgetTaskStateManager
 import kotlinx.coroutines.flow.first
@@ -113,8 +114,10 @@ class WidgetRefreshWorker @AssistedInject constructor(
             WidgetTaskStateManager.updateTasks(
                 context = appContext,
                 tasks = widgetTasks,
+                activeCount = todayTasks.size,
                 completedToday = completedToday,
             )
+            TimerWidgetTaskSync.sync(appContext, focusEngine, taskRepository)
 
             // ── 4. Push to wear (independent — failure must not affect widgets) ──
             runCatching {

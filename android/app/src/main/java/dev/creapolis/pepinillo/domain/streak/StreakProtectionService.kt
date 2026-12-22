@@ -106,13 +106,19 @@ object StreakProtectionService {
         // before this one (since we walk backward, "before" = earlier date).
         var lastSkipUsedMs: Long? = null
 
+        // A skip counts only once the walk reaches the focus day behind it; otherwise
+        // it bridges nothing, and a lapsed Pro user would keep a 1-day streak forever.
+        var pendingSkips = 0
+
         var checkMs = startMs
 
         for (i in 0 until 730) { // Safety cap: max 2 years back
             val hadFocus = focusByDay[checkMs] ?: false
 
             if (hadFocus) {
-                streak++
+                streak += 1 + pendingSkips
+                if (pendingSkips > 0) protectionApplied = true
+                pendingSkips = 0
             } else if (isPro && checkMs >= earliestFocusMs) {
                 // Determine whether we can cover this miss with a skip.
                 val canSkip: Boolean
@@ -128,8 +134,7 @@ object StreakProtectionService {
                 }
 
                 if (canSkip) {
-                    streak++
-                    protectionApplied = true
+                    pendingSkips++
                     lastSkipUsedMs = checkMs
                 } else {
                     break

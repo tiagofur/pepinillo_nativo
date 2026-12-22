@@ -19,6 +19,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dev.creapolis.pepinillo.MainActivity
 import dev.creapolis.pepinillo.R
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.data.local.focusTotals
 import dev.creapolis.pepinillo.data.repository.SessionRepository
@@ -121,7 +122,7 @@ class WeeklyRecapWorker @AssistedInject constructor(
             sessionCount,
         )
         val text = if (minutes > 0) {
-            context.getString(R.string.weekly_recap_text, formatDuration(minutes), sessionsPhrase)
+            context.getString(R.string.weekly_recap_text, context.resources.durationText(minutes), sessionsPhrase)
         } else {
             context.getString(R.string.weekly_recap_text_empty)
         }
@@ -138,17 +139,6 @@ class WeeklyRecapWorker @AssistedInject constructor(
 
         context.getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, notification)
-    }
-
-    /** "Xh Ym" / "Xh" / "Ym" — same compact format as the profile stats screen. */
-    private fun formatDuration(totalMinutes: Int): String {
-        val hours = totalMinutes / 60
-        val minutes = totalMinutes % 60
-        return when {
-            hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
-            hours > 0 -> "${hours}h"
-            else -> "${minutes}m"
-        }
     }
 
     companion object {

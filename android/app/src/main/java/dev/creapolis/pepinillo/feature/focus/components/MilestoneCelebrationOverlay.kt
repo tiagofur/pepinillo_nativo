@@ -125,7 +125,7 @@ private fun milestoneTitle(milestone: Milestone): String = when (milestone) {
     is Milestone.SessionCount ->
         stringResource(R.string.celebration_sessions_title, milestone.count)
     is Milestone.PersonalBest ->
-        stringResource(R.string.celebration_best_title, milestone.minutes)
+        stringResource(R.string.celebration_best_title, dev.creapolis.pepinillo.ui.localization.durationText(milestone.minutes))
 }
 
 @Composable

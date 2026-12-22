@@ -1,6 +1,7 @@
 package dev.creapolis.pepinillo.platform
 
 import dev.creapolis.pepinillo.domain.tasks.NaturalDateParser
+import dev.creapolis.pepinillo.domain.tasks.TaskPlanning
 
 /**
  * Share-sheet capture resolver (#1072 S4): turns `ACTION_SEND` text into the
@@ -22,6 +23,9 @@ object QuickCaptureResolver {
         val parsed = NaturalDateParser.parse(raw, nowMillis)
         return Draft(parsed.title, parsed.plannedDate)
     }
+
+    /** A blank task started from the widget or the launcher shortcut: planned for today. */
+    fun newTaskDraft(nowMillis: Long): Draft = Draft(title = "", plannedDate = TaskPlanning.plannedDay(nowMillis))
 
     /**
      * Save-time precedence for the planned date (#1072 S4, round-1 dual review):

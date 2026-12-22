@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +55,9 @@ class FocusGapsViewModel @Inject constructor(
         /** Pro + no READ_CALENDAR (or denied): the compact connect-calendar card. */
         data object NeedsPermission : State
 
+        /** Access was just granted but today has no gap: say so once instead of vanishing. */
+        data object ConnectedNoGaps : State
+
         /** At least one usable gap today. */
         data class Ready(val gaps: List<FocusGap>) : State
 
@@ -73,7 +77,9 @@ class FocusGapsViewModel @Inject constructor(
     }
 
     /** Re-evaluates gating → permission → gaps. Cheap enough to call freely. */
-    fun refresh() {
+    fun refresh() = refresh(justConnected = false)
+
+    private fun refresh(justConnected: Boolean) {
         // S3 + Brief A4: without Pepinillo+ we never request the permission and
         // never read the calendar — privacy before upsell.
         if (!featureGate.isPro) {
@@ -86,7 +92,9 @@ class FocusGapsViewModel @Inject constructor(
         }
         refreshJob?.cancel()
         var job: Job? = null
-        job = viewModelScope.launch(ioDispatcher) {
+        // Started only once refreshJob points at it: a read that ran first saw the
+        // previous job there and dropped its own fresh result.
+        job = viewModelScope.launch(ioDispatcher, CoroutineStart.LAZY) {
             _state.value = try {
                 val now = System.currentTimeMillis()
                 val events = calendarReader.readDayEvents(now)
@@ -95,7 +103,8 @@ class FocusGapsViewModel @Inject constructor(
                 // this is what makes the brief's error row reachable).
                 val gaps = if (events == null) emptyList() else FocusGaps.computeGaps(events, now)
                 if (events == null) State.Error
-                else if (gaps.isEmpty()) State.Hidden else State.Ready(gaps)
+                else if (gaps.isNotEmpty()) State.Ready(gaps)
+                else if (justConnected) State.ConnectedNoGaps else State.Hidden
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -103,10 +112,11 @@ class FocusGapsViewModel @Inject constructor(
             }
         }
         refreshJob = job
+        job.start()
     }
 
     /** Called from the permission launcher's result callback. */
     fun onPermissionResult(granted: Boolean) {
-        refresh()
+        refresh(justConnected = granted)
     }
 }
