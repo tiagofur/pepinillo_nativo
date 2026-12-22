@@ -17,6 +17,7 @@ class WearPendingCommandQueueTest {
                 existing = commands,
                 path = "/cmd/$index",
                 data = index.toString().toByteArray(),
+                nowMs = NOW,
             )
         }
 
@@ -33,11 +34,13 @@ class WearPendingCommandQueueTest {
             existing = emptyList(),
             path = WearDataPaths.CMD_TIMER_PAUSE,
             data = "older".toByteArray(),
+            nowMs = NOW,
         )
         commands = WearPendingCommandQueue.enqueue(
             existing = commands,
             path = WearDataPaths.CMD_TIMER_PAUSE,
             data = "newer".toByteArray(),
+            nowMs = NOW,
         )
 
         assertEquals(1, commands.size)
@@ -58,11 +61,13 @@ class WearPendingCommandQueueTest {
                 existing = emptyList(),
                 path = path,
                 data = "older".toByteArray(),
+                nowMs = NOW,
             )
             val twice = WearPendingCommandQueue.enqueue(
                 existing = once,
                 path = path,
                 data = "latest".toByteArray(),
+                nowMs = NOW,
             )
 
             assertEquals("expected coalescing for $path", 1, twice.size)
@@ -76,11 +81,13 @@ class WearPendingCommandQueueTest {
             existing = emptyList(),
             path = WearDataPaths.CMD_TASK_COMPLETE,
             data = "task-1".toByteArray(),
+            nowMs = NOW,
         )
         val twice = WearPendingCommandQueue.enqueue(
             existing = once,
             path = WearDataPaths.CMD_TASK_COMPLETE,
             data = "task-2".toByteArray(),
+            nowMs = NOW,
         )
 
         // Task completions are NOT coalesced — dropping one would lose a user action.
@@ -90,7 +97,7 @@ class WearPendingCommandQueueTest {
     @Test
     fun `serialize and deserialize preserve command payloads`() {
         val original = listOf(
-            PendingCommand("/timer/start", "Pomodoro".toByteArray()),
+            PendingCommand("/timer/start", "Pomodoro".toByteArray(), queuedAtMs = NOW),
             PendingCommand("/task/complete", byteArrayOf(1, 2, 3)),
         )
 
@@ -103,6 +110,7 @@ class WearPendingCommandQueueTest {
         assertArrayEquals(original[0].data, decoded[0].data)
         assertEquals(original[1].path, decoded[1].path)
         assertArrayEquals(original[1].data, decoded[1].data)
+        assertEquals(NOW, decoded[0].queuedAtMs)
     }
 
     @Test
@@ -149,5 +157,45 @@ class WearPendingCommandQueueTest {
             listOf("node-a:${WearDataPaths.CMD_TIMER_PAUSE}", "node-b:${WearDataPaths.CMD_TIMER_PAUSE}"),
             sent,
         )
+    }
+
+    // ── #1200: a command tapped while offline must not run hours later ──
+
+    @Test
+    fun `timer commands expire five minutes after the tap`() {
+        val start = WearPendingCommandQueue.enqueue(
+            existing = emptyList(),
+            path = WearDataPaths.CMD_TIMER_START,
+            data = "Pomodoro".toByteArray(),
+            nowMs = NOW,
+        )
+        val limit = NOW + 5 * 60_000L
+
+        assertEquals(1, WearPendingCommandQueue.dropExpired(start, limit).size)
+        assertTrue(WearPendingCommandQueue.dropExpired(start, limit + 1).isEmpty())
+    }
+
+    @Test
+    fun `a completed task never expires`() {
+        val done = WearPendingCommandQueue.enqueue(
+            existing = emptyList(),
+            path = WearDataPaths.CMD_TASK_COMPLETE,
+            data = "task-1".toByteArray(),
+            nowMs = NOW,
+        )
+
+        assertEquals(1, WearPendingCommandQueue.dropExpired(done, NOW + 24 * 3_600_000L).size)
+    }
+
+    @Test
+    fun `a timer command saved by an older version counts as expired`() {
+        val old = WearPendingCommandQueue.deserialize("${WearDataPaths.CMD_TIMER_START}|UG9tb2Rvcm8=")
+
+        assertEquals("Pomodoro", String(old.single().data))
+        assertTrue(WearPendingCommandQueue.dropExpired(old, NOW).isEmpty())
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
     }
 }

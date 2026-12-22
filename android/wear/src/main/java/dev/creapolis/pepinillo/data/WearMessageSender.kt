@@ -89,6 +89,7 @@ class WearMessageSender(private val context: Context) {
     }
 
     private suspend fun flushPendingCommands(nodeIds: List<String>) {
+        dropExpiredCommands()
         val pending = readPendingCommands()
         if (pending.isEmpty()) return
         WearDataStore.recordFlushAttempt(pending.size)
@@ -109,8 +110,15 @@ class WearMessageSender(private val context: Context) {
         writePendingCommands(result.stillPending)
     }
 
+    /** Forgets commands that waited too long, so neither the phone nor the screen keeps them. */
+    fun dropExpiredCommands() {
+        val queued = readPendingCommands()
+        val valid = WearPendingCommandQueue.dropExpired(queued, System.currentTimeMillis())
+        if (valid.size != queued.size) writePendingCommands(valid)
+    }
+
     private fun enqueuePendingCommand(path: String, data: ByteArray) {
-        val bounded = WearPendingCommandQueue.enqueue(readPendingCommands(), path, data)
+        val bounded = WearPendingCommandQueue.enqueue(readPendingCommands(), path, data, System.currentTimeMillis())
         writePendingCommands(bounded)
     }
 

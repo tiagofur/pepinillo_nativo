@@ -903,6 +903,38 @@ struct WatchOptimisticStartTests {
         #expect(store.state.isSessionActive)
     }
 
+    /// #1199: cancelling withdraws the queued start. If the phone may already
+    /// have it, it is told to stop.
+    @Test("a pending start can be cancelled", arguments: [true, false])
+    func cancelPendingStart(stillQueued: Bool) async {
+        let sent = LockIsolated<[WatchCommand]>([])
+        let store = TestStore(initialState: WatchTimerFeature.State()) {
+            WatchTimerFeature()
+        } withDependencies: {
+            $0.watchConnectivityClient.sendCommand = { command in
+                sent.withValue { $0.append(command) }
+                return false
+            }
+            $0.watchConnectivityClient.cancelQueuedStart = { stillQueued }
+        }
+
+        await store.send(.startTapped) { $0.pendingStart = WatchPendingStart(mode: .pomodoro) }
+        await store.receive(.commandSent(.startSession(mode: "pomodoro")))
+        await store.send(.cancelPendingStartTapped) { $0.pendingStart = nil }
+        // Also proves the give-up timer is gone: it would still be running.
+        await store.finish()
+
+        let start = WatchCommand.startSession(mode: "pomodoro")
+        #expect(sent.value == (stillQueued ? [start] : [start, .stopSession]))
+    }
+
+    @Test("only a queued start is withdrawn")
+    func onlyStartCommandsAreWithdrawn() {
+        #expect(WatchConnectivityManager.isStartCommand(["type": "command", "action": "start", "mode": "pomodoro"]))
+        #expect(!WatchConnectivityManager.isStartCommand(["type": "command", "action": "setTaskCompleted"]))
+        #expect(!WatchConnectivityManager.isStartCommand(["type": "tasks"]))
+    }
+
     @Test("inactive authoritative state clears the optimistic start")
     func inactiveStateClearsPending() async {
         let store = TestStore(initialState: WatchTimerFeature.State()) {

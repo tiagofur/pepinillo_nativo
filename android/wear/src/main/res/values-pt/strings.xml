@@ -7,6 +7,7 @@
     <string name="stop">Parar</string>
     <string name="connecting_to_phone">Conectando ao telefone</string>
     <string name="queued">%d na fila</string>
+    <string name="command_waiting">Aguardando o telefone</string>
     <string name="start">Iniciar</string>
     <string name="cancel">Cancelar</string>
 

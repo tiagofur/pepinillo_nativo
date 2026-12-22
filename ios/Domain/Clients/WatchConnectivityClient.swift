@@ -144,6 +144,10 @@ struct WatchConnectivityClient: Sendable {
     /// Watch → iOS: send a session control command. Returns whether an immediate delivery was attempted.
     var sendCommand: @Sendable (WatchCommand) async -> Bool = { _ in false }
 
+    /// Watch → iOS: withdraw a start still queued on the watch. Returns false
+    /// when there was none left, so the phone may already have received it.
+    var cancelQueuedStart: @Sendable () async -> Bool = { false }
+
     /// iOS → Watch: push the latest session state.
     /// - Parameter publishContext: when true, also writes `applicationContext` (transitions/connect).
     var sendSessionState: @Sendable (WatchSessionState, Bool) async -> Void = { _, _ in }
@@ -196,6 +200,7 @@ extension WatchConnectivityClient {
         return WatchConnectivityClient(
             receiveMessages:  { manager.messageStream() },
             sendCommand:      { cmd   in await manager.sendCommand(cmd) },
+            cancelQueuedStart: { manager.cancelQueuedStart() },
             sendSessionState: { state, publishContext in await manager.sendSessionState(state, publishContext: publishContext) },
             sendStats:        { m, c, s in await manager.sendStats(todayMinutes: m, sessions: c, streak: s) },
             sendTasks:        { tasks in await manager.sendTasks(tasks) },
@@ -296,6 +301,16 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate, @unchecked Se
         queued["type"] = "command"
         session.transferUserInfo(queued)
         return false
+    }
+
+    func cancelQueuedStart() -> Bool {
+        let starts = session?.outstandingUserInfoTransfers.filter { Self.isStartCommand($0.userInfo) } ?? []
+        starts.forEach { $0.cancel() }
+        return !starts.isEmpty
+    }
+
+    static func isStartCommand(_ payload: [String: Any]) -> Bool {
+        payload["type"] as? String == "command" && payload["action"] as? String == "start"
     }
 
     // MARK: - Send (iOS → Watch direction)
