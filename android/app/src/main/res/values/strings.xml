@@ -788,8 +788,6 @@
     <string name="calendar_prev_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_stat_min">min</string>
-    <string name="calendar_stat_sessions">sessions</string>
-    <string name="calendar_stat_tasks">tasks</string>
     <string name="calendar_sec_focus_sessions">Focus Sessions</string>
     <string name="calendar_sec_tasks">Tasks</string>
     <string name="calendar_no_activity">No activity</string>
@@ -1039,5 +1037,16 @@
     <string name="focus_gaps_disclosure_title">Your calendar, just for focus</string>
     <string name="focus_gaps_disclosure_body">Pepinillo reads today\'s events from your calendar to find free focus gaps. The read is local on your device: your events are never uploaded to any server or shared, and Pepinillo never writes to your calendar.</string>
     <string name="focus_gaps_disclosure_continue">Continue</string>
+    <plurals name="calendar_sessions_label">
+        <item quantity="one">session</item>
+        <item quantity="other">sessions</item>
+    </plurals>
+    <plurals name="calendar_tasks_label">
+        <item quantity="one">task</item>
+        <item quantity="other">tasks</item>
+    </plurals>
+    <string name="calendar_no_plans">Nothing planned</string>
+    <string name="cd_calendar_day_has_plans">Has planned tasks</string>
+    <string name="settings_brightness">Light or dark</string>
     <string name="focus_gaps_disclosure_decline">Not now</string>
 </resources>

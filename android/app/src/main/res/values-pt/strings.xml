@@ -413,8 +413,6 @@
     <string name="calendar_prev_month">Mês anterior</string>
     <string name="calendar_next_month">Próximo mês</string>
     <string name="calendar_stat_min">min</string>
-    <string name="calendar_stat_sessions">sessões</string>
-    <string name="calendar_stat_tasks">tarefas</string>
     <string name="calendar_sec_focus_sessions">Sessões de Foco</string>
     <string name="calendar_sec_tasks">Tarefas</string>
     <string name="calendar_no_activity">Sem atividade</string>
@@ -1054,5 +1052,18 @@
     <string name="focus_gaps_disclosure_title">Sua agenda, só para foco</string>
     <string name="focus_gaps_disclosure_body">O Pepinillo lê os eventos de hoje da sua agenda para encontrar intervalos de foco. A leitura é local no seu dispositivo: seus eventos nunca são enviados a nenhum servidor nem compartilhados, e o Pepinillo nunca escreve na sua agenda.</string>
     <string name="focus_gaps_disclosure_continue">Continuar</string>
+    <plurals name="calendar_sessions_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">sessão</item>
+        <item quantity="many">sessões</item>
+        <item quantity="other">sessões</item>
+    </plurals>
+    <plurals name="calendar_tasks_label" tools:ignore="ImpliedQuantity">
+        <item quantity="one">tarefa</item>
+        <item quantity="many">tarefas</item>
+        <item quantity="other">tarefas</item>
+    </plurals>
+    <string name="calendar_no_plans">Nada planejado</string>
+    <string name="cd_calendar_day_has_plans">Com tarefas planejadas</string>
+    <string name="settings_brightness">Claro ou escuro</string>
     <string name="focus_gaps_disclosure_decline">Agora não</string>
 </resources>
