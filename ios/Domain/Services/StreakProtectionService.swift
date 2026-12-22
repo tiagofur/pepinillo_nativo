@@ -15,7 +15,8 @@
 // "Rolling 7-day window": for each miss we check whether a skip was already
 // used within the 7 days immediately before that miss (walking backward,
 // "before" = an earlier date). If not, the miss is auto-covered. Max one skip
-// per rolling 7-day window.
+// per rolling 7-day window. A covered miss counts only when the walk reaches a
+// focus day behind it.
 //
 // The function is purely referentially transparent: same inputs → same output.
 // No AppGroupDefaults writes, no SwiftData mutations.
@@ -94,13 +95,19 @@ public enum StreakProtectionService {
         // (since we walk backward, "before" = an earlier absolute date).
         var lastSkipUsedDate: Date? = nil
 
+        // A skip counts only once the walk reaches the focus day behind it; otherwise
+        // it bridges nothing, and a lapsed Pro user would keep a 1-day streak forever.
+        var pendingSkips = 0
+
         var checkDate = startDate
 
         for _ in 0..<730 { // Safety cap: max 2 years back
             let hadFocus = focusByDay[checkDate] ?? false
 
             if hadFocus {
-                streak += 1
+                streak += 1 + pendingSkips
+                if pendingSkips > 0 { protectionApplied = true }
+                pendingSkips = 0
             } else if isPro && checkDate >= earliestFocusDate {
                 // Determine whether we can cover this miss with a skip.
                 // Only allow skipping within the span of actual focus history —
@@ -119,8 +126,7 @@ public enum StreakProtectionService {
                 }
 
                 if canSkip {
-                    streak += 1
-                    protectionApplied = true
+                    pendingSkips += 1
                     lastSkipUsedDate = checkDate
                 } else {
                     break
