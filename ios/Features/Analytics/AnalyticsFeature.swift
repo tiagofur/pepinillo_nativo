@@ -346,24 +346,22 @@ struct AnalyticsFeature {
             }
 
             do {
-                // Fetch concurrently: period sessions, preferences, all-time daily
+                // Fetch concurrently: period sessions, all-time daily
                 // stats for streak computation. Achievement counts use scoped SQLite
                 // COUNTs instead of loading the entire FocusSessionRecord table
                 // (issue #73). They are lifetime tallies, querying from
                 // Date.distantPast — but the work happens in SQLite (SELECT COUNT +
                 // predicate) instead of deserializing every row in Swift.
                 async let periodSessionsFetch = persistence.fetchSessions(start, end)
-                async let prefsFetch = persistence.fetchPreferences()
                 async let allStatsFetch = persistence.fetchDailyStatsRange(Date.distantPast, end)
                 async let earlyBirdCountFetch = persistence.fetchEarlyBirdSessionCount(Date.distantPast)
                 async let pomodoroCompletedFetch = persistence.fetchCompletedPomodoroCount(Date.distantPast)
                 async let flowtimeCompletedFetch = persistence.fetchCompletedFlowtimeCount(Date.distantPast)
                 async let allTimeTotalFetch = persistence.fetchSessionCount(Date.distantPast)
 
-                let (periodSessions, prefs, allDailyStats,
+                let (periodSessions, allDailyStats,
                      earlyBirdCount, pomodoroCompleted, flowtimeCompleted, allTimeTotal) = try await (
                     periodSessionsFetch,
-                    prefsFetch,
                     allStatsFetch,
                     earlyBirdCountFetch,
                     pomodoroCompletedFetch,
@@ -420,7 +418,7 @@ struct AnalyticsFeature {
                     snapshots: snapshots,
                     insights: insights,
                     streakDays: streakResult.days,
-                    longestStreak: prefs.longestStreakDays,
+                    longestStreak: StreakSummary(history: allDailyStats, isPro: isPro, today: end, calendar: calendar).best,
                     streakProtectionApplied: streakResult.protectionApplied,
                     achievements: achievements,
                     weeklyInsights: weeklyInsights

@@ -30,13 +30,9 @@ struct CheckStatsIntent: AppIntent {
         // One row per device and day once Apple Cloud sync mirrors them (#1055).
         let stats = DailyStats.mergedByDay((try? context.fetch(statsDescriptor)) ?? []).first
 
-        // Fetch streak from preferences
-        let prefsDescriptor = FetchDescriptor<UserPreferences>()
-        let prefs = UserPreferences.canonical((try? context.fetch(prefsDescriptor)) ?? [])
-
         let minutes = stats?.totalFocusMinutes ?? 0
         let sessions = stats?.sessionsCompleted ?? 0
-        let streak = prefs?.currentStreakDays ?? 0
+        let streak = StreakSummary(context: context, isPro: AppGroupDefaults.isProUser).current
 
         if minutes == 0 {
             if streak > 0 {

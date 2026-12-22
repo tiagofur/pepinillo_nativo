@@ -12,6 +12,31 @@ import ComposableArchitecture
 @MainActor
 struct ProfileFeatureTests {
 
+    /// #1191: the best streak comes from the history, not from the preferences.
+    @Test("Best streak comes from the daily history")
+    func bestStreakComesFromHistory() async {
+        let history = [0, -1, -2].map { offset in
+            DailyStatsDTO(
+                date: Calendar.current.date(byAdding: .day, value: offset, to: .now)!,
+                totalFocusMinutes: 25, sessionsCompleted: 1, tasksCompleted: 0
+            )
+        }
+        let store = TestStore(initialState: ProfileFeature.State()) {
+            ProfileFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchCachedUser = { nil }
+            $0.persistenceClient.fetchDailyStats = { _ in nil }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in history }
+            $0.apiClient.getMe = { throw CancellationError() }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onAppear)
+        // Profile reads 365 days one by one, which can pass the default second.
+        await store.receive(\.statsLoaded, timeout: .seconds(20))
+        #expect(store.state.bestStreak == 3)
+    }
+
     @Test("profileRefreshed keeps local name/email when server sends blank or Apple User")
     func profileRefreshPreservesLocalIdentity() async {
         let savedUser = LockIsolated<CachedUserDTO?>(nil)

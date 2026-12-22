@@ -244,7 +244,7 @@ struct SettingsFeature {
         var isProUser: Bool
         var currentStreakDays: Int
 
-        init(from prefs: UserPreferencesDTO) {
+        init(from prefs: UserPreferencesDTO, currentStreakDays: Int = 0) {
             pomodoroDurationMinutes = max(5, Int(prefs.pomodoroDuration / 60))
             shortBreakMinutes = Int(prefs.shortBreakDuration / 60)
             longBreakMinutes = Int(prefs.longBreakDuration / 60)
@@ -270,7 +270,7 @@ struct SettingsFeature {
             // Honor the DEBUG Pro simulation so it isn't clobbered by the persisted
             // value (always false under simulation). Issue #95.
             isProUser = DemoDataSeeder.effectiveIsPro(persisted: prefs.isProUser)
-            currentStreakDays = prefs.currentStreakDays
+            self.currentStreakDays = currentStreakDays
         }
     }
 
@@ -296,9 +296,11 @@ struct SettingsFeature {
                 guard !state.isLoading else { return .none }
                 state.isLoading = true
                 let currentOptIn = state.metricsOptIn
+                let isPro = state.isProUser
                 return .run { [keychainClient, apiClient, persistence] send in
                     let prefs = try await persistence.fetchPreferences()
-                    let snapshot = SettingsSnapshot(from: prefs)
+                    let streak = try? await persistence.streakSummary(isPro: isPro)
+                    let snapshot = SettingsSnapshot(from: prefs, currentStreakDays: streak?.current ?? 0)
                     await send(.preferencesLoaded(snapshot))
                     await send(.syncStatusRefreshed(
                         status: AppGroupDefaults.syncStatus,

@@ -357,6 +357,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }
@@ -402,6 +403,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }
@@ -457,6 +459,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.savePreferences = { _ in }
             $0.persistenceClient.fetchCachedUser = { nil }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.generateRecurringTasks = { }
             $0.persistenceClient.fetchTasks = { [] }
             $0.subscriptionClient.checkEntitlement = { .free }

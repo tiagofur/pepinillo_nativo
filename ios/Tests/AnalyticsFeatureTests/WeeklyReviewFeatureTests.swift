@@ -13,23 +13,6 @@ import ComposableArchitecture
 @MainActor
 struct WeeklyReviewFeatureTests {
 
-    // MARK: - Helpers
-
-    private nonisolated func defaultPrefs() -> UserPreferencesDTO {
-        UserPreferencesDTO(
-            soundEnabled: true,
-            hapticEnabled: true,
-            defaultMode: "pomodoro",
-            themeName: "default"
-        )
-    }
-
-    private nonisolated func prefsWithStreak(_ days: Int) -> UserPreferencesDTO {
-        var prefs = defaultPrefs()
-        prefs.currentStreakDays = days
-        return prefs
-    }
-
     // MARK: - Default State
 
     @Test("Default state has zero values and neutral trends")
@@ -62,7 +45,7 @@ struct WeeklyReviewFeatureTests {
             WeeklyReviewFeature()
         } withDependencies: {
             $0.persistenceClient.fetchSessions = { _, _ in [] }
-            $0.persistenceClient.fetchPreferences = { self.defaultPrefs() }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
         }
         store.exhaustivity = .off
 
@@ -464,7 +447,7 @@ struct WeeklyReviewFeatureTests {
             WeeklyReviewFeature()
         } withDependencies: {
             $0.persistenceClient.fetchSessions = { _, _ in [] }
-            $0.persistenceClient.fetchPreferences = { self.defaultPrefs() }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
         }
         store.exhaustivity = .off
 

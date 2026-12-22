@@ -226,6 +226,7 @@ jobs:
             -only-testing:PepinilloTests/CloudKitSchemaTests \
             -only-testing:PepinilloTests/FocusFeatureReducerTests \
             -only-testing:PepinilloTests/AppGroupContainerTests \
+            -only-testing:PepinilloTests/StreakProtectionTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \
@@ -261,6 +262,7 @@ jobs:
             -only-testing:PepinilloTests/FocusGapsTests \
             -only-testing:PepinilloTests/SchemaVersioningTests \
             -only-testing:PepinilloTests/AppGroupContainerTests \
+            -only-testing:PepinilloTests/StreakProtectionTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \

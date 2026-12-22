@@ -68,10 +68,10 @@ struct ProfileFeature {
                         let user = try? await persistence.fetchCachedUser()
                         await send(.cachedUserLoaded(user))
                     },
-                    // Load local stats from preferences (streak) and daily stats (focus/sessions)
+                    // Load local stats from daily stats (streak, focus, sessions)
                     .run { send in
-                        let prefs = try? await persistence.fetchPreferences()
-                        let bestStreak = prefs?.longestStreakDays ?? 0
+                        let streak = try? await persistence.streakSummary(isPro: AppGroupDefaults.isProUser)
+                        let bestStreak = streak?.best ?? 0
 
                         // Aggregate daily stats for the last 365 days
                         let calendar = Calendar.current

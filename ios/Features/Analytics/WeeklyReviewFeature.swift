@@ -160,7 +160,7 @@ struct WeeklyReviewFeature {
                         .map { State.ModeMinutes(id: $0.key.rawValue, mode: $0.key, minutes: $0.value / 60) }
 
                     // Streak
-                    let prefs = try await persistence.fetchPreferences()
+                    let streak = try await persistence.streakSummary(isPro: AppGroupDefaults.isProUser)
 
                     await send(.dataLoaded(WeeklyData(
                         currentWeekMinutes: currentTotal / 60,
@@ -172,7 +172,7 @@ struct WeeklyReviewFeature {
                         bestDayMinutes: best?.minutes ?? 0,
                         dailyBreakdown: breakdown,
                         modeDistribution: distribution,
-                        currentStreakDays: prefs.currentStreakDays
+                        currentStreakDays: streak.current
                     )))
                 }
 

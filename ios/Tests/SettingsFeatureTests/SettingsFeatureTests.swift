@@ -47,8 +47,14 @@ struct SettingsFeatureTests {
         prefs.adhdFriendlyEnabled = true
         prefs.calendarIntegrationEnabled = true
         prefs.isProUser = true
-        prefs.currentStreakDays = 14
         return prefs
+    }
+
+    private nonisolated static let twoDayStreak = [0, -1].map { offset in
+        DailyStatsDTO(
+            date: Calendar.current.date(byAdding: .day, value: offset, to: .now)!,
+            totalFocusMinutes: 25, sessionsCompleted: 1, tasksCompleted: 0
+        )
     }
 
     private func makeStore(
@@ -62,6 +68,7 @@ struct SettingsFeatureTests {
         } withDependencies: {
             $0.persistenceClient.fetchPreferences = { fetchPrefs }
             $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in Self.twoDayStreak }
             $0.healthClient.isAuthorized = { healthAuthorized }
             $0.healthClient.requestAuthorization = { healthAuthorized }
             $0.calendarClient.requestAccess = { false }
@@ -147,7 +154,7 @@ struct SettingsFeatureTests {
             $0.healthLoggingEnabled = true
             $0.adhdFriendlyEnabled = true
             $0.calendarIntegrationEnabled = true
-            $0.currentStreakDays = 14
+            $0.currentStreakDays = 2
         }
     }
 
@@ -784,6 +791,7 @@ struct SettingsFeatureTests {
             SettingsFeature()
         } withDependencies: {
             $0.persistenceClient.fetchPreferences = { self.defaultPrefs() }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.savePreferences = { _ in }
             $0.healthClient.isAuthorized = { false }
             $0.healthClient.requestAuthorization = { false }
@@ -839,6 +847,7 @@ struct SettingsFeatureTests {
             SettingsFeature()
         } withDependencies: {
             $0.persistenceClient.fetchPreferences = { self.defaultPrefs() }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
             $0.persistenceClient.savePreferences = { _ in }
             $0.healthClient.isAuthorized = { false }
             $0.healthClient.requestAuthorization = { false }
