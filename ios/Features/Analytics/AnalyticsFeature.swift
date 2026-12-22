@@ -79,6 +79,12 @@ struct AnalyticsFeature {
                 case .year:  return 364
                 }
             }
+
+            /// Midnight of the first day. Counting back from the current time
+            /// dropped that day's morning (#1192).
+            func start(endingAt end: Date, calendar: Calendar) -> Date? {
+                calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: end))
+            }
         }
 
         /// One bar in the bar chart — represents a single day.
@@ -340,7 +346,7 @@ struct AnalyticsFeature {
         .run { [persistence, isPro] send in
             let calendar = Calendar.current
             let end = Date.now
-            guard let start = calendar.date(byAdding: .day, value: -(period.days - 1), to: end) else {
+            guard let start = period.start(endingAt: end, calendar: calendar) else {
                 await send(.allDataLoaded(snapshots: [], insights: .empty, streakDays: 0, longestStreak: 0, streakProtectionApplied: false, achievements: [], weeklyInsights: []))
                 return
             }
