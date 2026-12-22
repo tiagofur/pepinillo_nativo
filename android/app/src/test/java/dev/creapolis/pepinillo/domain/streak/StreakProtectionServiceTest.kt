@@ -155,6 +155,21 @@ class StreakProtectionServiceTest {
         assertTrue(result.protectionApplied)
     }
 
+    @Test
+    fun `Pro skips that reach no focus day leave no streak`() {
+        // Last focus was weeks ago: the walk spends one skip and never gets there.
+        val result = compute(history = listOf(33, 36).map { stat(daysAgo = it) }, isPro = true)
+        assertEquals(StreakResult.zero, result)
+    }
+
+    @Test
+    fun `Pro skip before a second miss is not added to the streak`() {
+        // Today active, days 1 and 2 missed: the skip at day 1 bridges nothing.
+        val result = compute(history = listOf(0, 3).map { stat(daysAgo = it) }, isPro = true)
+        assertEquals(1, result.days)
+        assertFalse(result.protectionApplied)
+    }
+
     // ── Miss on first day (yesterday missed with today active) ────────────────
 
     @Test
