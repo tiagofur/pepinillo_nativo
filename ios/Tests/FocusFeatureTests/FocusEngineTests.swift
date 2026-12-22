@@ -1420,6 +1420,27 @@ struct FocusEngineExtendWorkTests {
 @Suite("FocusEngine — Abandon session", .serialized, .appGroupDefaultsSerialized)
 struct FocusEngineAbandonTests {
 
+    /// #1193: a stopped Pomodoro was saved with the start and the pauses of the
+    /// whole cycle, so it overlapped the one before it.
+    @Test func secondPomodoroKeepsItsOwnStartAndPauses() async throws {
+        let engine = FocusEngine()
+        await engine.start(mode: .pomodoro)
+        await engine.pause()
+        await engine.resume()
+        await engine.skipToNextPhase()
+        try await Task.sleep(for: .milliseconds(300))
+        await engine.skipToNextPhase()
+        let secondStart = Date.now
+        await engine.pause()
+        try await Task.sleep(for: .milliseconds(300))
+        await engine.resume()
+
+        let result = try #require(await engine.abandonSession())
+        #expect(abs(result.startedAt.timeIntervalSince(secondStart)) < 0.15)
+        #expect(result.pauseCount == 1)
+        #expect(result.totalPauseDuration >= 0.25)
+    }
+
     @Test func abandonSessionReturnsTerminalResultWithoutEmitting() async throws {
         let engine = FocusEngine()
         // Seed 10 min into a 25 min work phase via widget-style anchors so the

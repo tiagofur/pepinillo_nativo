@@ -32,6 +32,9 @@ public actor FocusEngine {
 
     // Date-based timing (drift-free)
     private var phaseStartDate: Date?
+    /// When the current phase began. Unlike `phaseStartDate` it never moves:
+    /// it is the start time of a saved Pomodoro (#1193).
+    private var phaseStartedAt: Date?
     private var totalPausedDuration: TimeInterval = 0
 
     // S1: accumulated focus-phase time across phase transitions within one session.
@@ -162,6 +165,7 @@ public actor FocusEngine {
 
         self.state = sessionState
         self.phaseStartDate = effectiveStart
+        self.phaseStartedAt = effectiveStart
         self.phaseTimerEnd = timerEnd
         self.totalPausedDuration = 0
         self.accumulatedFocusSeconds = 0
@@ -236,6 +240,7 @@ public actor FocusEngine {
 
         self.state = sessionState
         self.phaseStartDate = now.addingTimeInterval(-effectiveElapsed)
+        self.phaseStartedAt = self.phaseStartDate
         self.phaseTimerEnd = nil
         self.totalPausedDuration = 0
         self.accumulatedFocusSeconds = 0
@@ -445,7 +450,8 @@ public actor FocusEngine {
             id: current.id,
             mode: current.mode,
             phase: current.phase,
-            startedAt: current.startedAt,
+            // Each Pomodoro is saved on its own; the other modes save the session.
+            startedAt: current.mode == .pomodoro ? (phaseStartedAt ?? current.startedAt) : current.startedAt,
             endedAt: Date.now,
             targetDuration: current.targetDuration,
             actualDuration: phaseElapsed,
@@ -859,7 +865,7 @@ public actor FocusEngine {
                 id: UUID(),
                 mode: .pomodoro,
                 phase: phase,
-                startedAt: Date.now.addingTimeInterval(-partialElapsed),
+                startedAt: phaseStartedAt ?? Date.now.addingTimeInterval(-partialElapsed),
                 endedAt: Date.now,
                 targetDuration: current.targetDuration,
                 actualDuration: partialElapsed,
@@ -923,8 +929,10 @@ public actor FocusEngine {
 
         state = current
         phaseStartDate = Date.now
+        phaseStartedAt = phaseStartDate
         phaseTimerEnd = nil
         totalPausedDuration = 0
+        if current.mode == .pomodoro { pauseCount = 0 }
 
         if current.mode == .flowtime, resolvedPhase == .flow {
             breakSuggestionEmitted = false
@@ -948,6 +956,7 @@ public actor FocusEngine {
         strategy = nil
         state = nil
         phaseStartDate = nil
+        phaseStartedAt = nil
         totalPausedDuration = 0
         accumulatedFocusSeconds = 0
         currentPomodoroNumber = 1
