@@ -171,60 +171,81 @@ enum ExportService {
         directory: URL
     ) async throws -> URL {
         let url = directory.appendingPathComponent("pepinillo_report.pdf")
-        let renderer = ImageRenderer(
-            content: ExportReportView(payload: payload)
-                .frame(width: 612)   // US Letter width in points at 72 dpi
-        )
-        renderer.scale = 2.0  // Retina quality
-        guard let uiImage = renderer.uiImage else {
-            throw ExportError.pdfRenderFailed
+        // US Letter, in points at 72 dpi.
+        let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let margin: CGFloat = 48
+        let contentWidth = pageRect.width - margin * 2
+
+        let blocks = ExportReport(payload: payload).blocks
+        let renderers = blocks.map { block in
+            ImageRenderer(
+                content: block.view
+                    .frame(width: contentWidth, alignment: .leading)
+                    .environment(\.colorScheme, .light)
+            )
         }
+        var heights: [CGFloat] = []
+        for renderer in renderers {
+            var height: CGFloat = 0
+            renderer.render { size, _ in height = size.height }
+            guard height > 0 else { throw ExportError.pdfRenderFailed }
+            heights.append(height)
+        }
+        let pages = paginate(
+            heights: heights,
+            keepsWithNext: blocks.map(\.keepsWithNext),
+            pageHeight: pageRect.height - margin * 2
+        )
 
-        // Use UIGraphicsPDFRenderer to create a proper multi-page PDF
-        // Each page is a US Letter page (612 × 792 pt)
-        let pageWidth: CGFloat = 612
-        let pageHeight: CGFloat = 792
-        let pageRect = CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
-        let margin: CGFloat = 36
-
-        let pdfRenderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let data = pdfRenderer.pdfData { ctx in
-            let imageSize = uiImage.size
-            // How many pt tall is the rendered image (at the page's width)?
-            let scaleFactor = (pageWidth - margin * 2) / imageSize.width
-            let imageHeightInPDF = imageSize.height * scaleFactor
-            let contentWidth = pageWidth - margin * 2
-            let usableHeight = pageHeight - margin * 2
-
-            var yOffset: CGFloat = 0
-            var pageNumber = 0
-
-            while yOffset < imageHeightInPDF {
+        let data = UIGraphicsPDFRenderer(bounds: pageRect).pdfData { ctx in
+            for page in pages {
                 ctx.beginPage()
-
-                // Clip to the visible slice of the rendered image
-                let sourceY = yOffset / scaleFactor
-                let sourceHeight = min(usableHeight / scaleFactor, imageSize.height - sourceY)
-                let sourceSlice = CGRect(x: 0, y: sourceY, width: imageSize.width, height: sourceHeight)
-
-                if let cgImage = uiImage.cgImage?.cropping(to: CGRect(
-                    x: sourceSlice.origin.x * uiImage.scale,
-                    y: sourceSlice.origin.y * uiImage.scale,
-                    width: sourceSlice.width * uiImage.scale,
-                    height: sourceSlice.height * uiImage.scale
-                )) {
-                    let sliceImage = UIImage(cgImage: cgImage, scale: uiImage.scale, orientation: uiImage.imageOrientation)
-                    let destHeight = sliceImage.size.height * scaleFactor
-                    sliceImage.draw(in: CGRect(x: margin, y: margin, width: contentWidth, height: destHeight))
+                var y = margin
+                for index in page {
+                    renderers[index].render { size, draw in
+                        // SwiftUI draws from the bottom left; UIKit's page starts at the top.
+                        ctx.cgContext.saveGState()
+                        ctx.cgContext.translateBy(x: margin, y: y + size.height)
+                        ctx.cgContext.scaleBy(x: 1, y: -1)
+                        draw(ctx.cgContext)
+                        ctx.cgContext.restoreGState()
+                    }
+                    y += heights[index]
                 }
-
-                yOffset += usableHeight
-                pageNumber += 1
             }
         }
 
         try data.write(to: url)
         return url
+    }
+
+    /// Splits blocks into pages (as indices) without cutting any. A block that keeps
+    /// with the next one moves to the new page together with it.
+    static func paginate(
+        heights: [CGFloat],
+        keepsWithNext: [Bool],
+        pageHeight: CGFloat
+    ) -> [[Int]] {
+        var pages: [[Int]] = []
+        var page: [Int] = []
+        var used: CGFloat = 0
+        for index in heights.indices {
+            var needed = heights[index]
+            var last = index
+            while keepsWithNext[last], last + 1 < heights.count {
+                last += 1
+                needed += heights[last]
+            }
+            if used + needed > pageHeight, !page.isEmpty {
+                pages.append(page)
+                page = []
+                used = 0
+            }
+            page.append(index)
+            used += heights[index]
+        }
+        if !page.isEmpty { pages.append(page) }
+        return pages
     }
 }
 
