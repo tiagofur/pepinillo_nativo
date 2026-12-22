@@ -103,7 +103,7 @@ struct ExportView: View {
         } footer: {
             if !isPro {
                 Text(String(localized: "export.footer.csv_free",
-                            defaultValue: "CSV export is free. Upgrade to Pro for PDF reports."))
+                            defaultValue: "CSV export is free. Upgrade to Pepinillo+ for PDF reports."))
             }
         }
     }
@@ -185,8 +185,8 @@ struct ExportView: View {
 
     private var proOverlay: some View {
         PepinilloEmptyState(
-            title: String(localized: "PDF Export is a Pro Feature"),
-            description: String(localized: "Upgrade to Pepinillo Pro for PDF reports. CSV export is always free."),
+            title: String(localized: "PDF export comes with Pepinillo+"),
+            description: String(localized: "Upgrade to Pepinillo+ for PDF reports. CSV export is always free."),
             systemImage: "crown.fill",
             tint: .yellow
         )

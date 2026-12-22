@@ -361,7 +361,8 @@ private struct MacNotchIslandView: View {
         HStack(spacing: 0) {
             footerStat(
                 value: "\(store.analytics.todaySessions)",
-                label: String(localized: "sessions"),
+                label: store.analytics.todaySessions == 1
+                    ? String(localized: "session") : String(localized: "sessions"),
                 icon: "checkmark.circle"
             )
             footerStat(

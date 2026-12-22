@@ -49,6 +49,11 @@ struct PlanTaskList: View {
 
     var body: some View {
         taskListContent
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            TapGesture().onEnded { quickAddFocused = false },
+            including: quickAddFocused ? .all : .subviews
+        )
         .navigationTitle(showsTitle ? filter.title : "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -425,6 +430,10 @@ struct PlanTaskList: View {
         }
     }
 
+    private var hasQuickAddText: Bool {
+        !store.newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     private var quickAddRow: some View {
         Group {
             if quickAddExpanded {
@@ -443,11 +452,13 @@ struct PlanTaskList: View {
                     .onSubmit {
                         // #1129: stay open and focused so the user can capture
                         // task after task; leaving the field collapses it.
+                        // With nothing typed, Return is how the user says "done".
+                        guard hasQuickAddText else { quickAddFocused = false; return }
                         store.send(.addTaskTapped)
                         quickAddFocused = true
                     }
 
-                    if !store.newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if hasQuickAddText {
                         Button {
                             HapticManager.impact(.light)
                             store.send(.addTaskTapped)
@@ -460,6 +471,18 @@ struct PlanTaskList: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(String(localized: "Add new task"))
                         .conditionalTransition(.scale.combined(with: .opacity))
+                    } else {
+                        // The keyboard covers the tab bar, so leaving must be visible.
+                        Button {
+                            quickAddFocused = false
+                        } label: {
+                            Image(systemName: "keyboard.chevron.compact.down")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 32, minHeight: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(String(localized: "Hide keyboard"))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -563,13 +586,18 @@ struct PlanTaskList: View {
             Image(systemName: "calendar.badge.minus")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            // The date is the news here; the title in front of it cut it off.
             Text(String(
-                format: String(localized: "\"%@\" planned for %@"),
-                title,
-                planned.formatted(.dateTime.weekday(.abbreviated).day())
+                format: String(localized: "Planned for %@"),
+                planned.formatted(.dateTime.weekday(.wide).day())
             ))
             .font(.subheadline)
             .lineLimit(1)
+            .accessibilityLabel(String(
+                format: String(localized: "\"%@\" planned for %@"),
+                title,
+                planned.formatted(.dateTime.weekday(.wide).day())
+            ))
             Spacer()
             Button {
                 HapticManager.impact(.light)

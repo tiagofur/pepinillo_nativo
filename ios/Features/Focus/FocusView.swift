@@ -649,6 +649,9 @@ struct FocusView: View {
             let projected = step.current + delta
             let isAtBoundary = projected < step.range.lowerBound || projected > step.range.upperBound
             Button {
+                // Read the value at the tap: a second quick tap can arrive before
+                // the view is drawn again.
+                guard let step = durationStep else { return }
                 let target = step.current + delta
                 guard step.range.contains(target) else { return }
                 store.send(step.change(target))
@@ -858,13 +861,13 @@ struct ModePickerView: View {
 
     private func modePickerLabel(for mode: FocusMode, isLocked: Bool) -> String {
         var parts = [mode.displayName]
-        if isLocked { parts.append(String(localized: "requires Pro")) }
+        if isLocked { parts.append(String(localized: "requires Pepinillo+")) }
         return parts.joined(separator: ", ")
     }
 
     private func modePickerHint(for mode: FocusMode, isLocked: Bool) -> String {
         if isLocked {
-            return String(localized: "Requires Pepinillo Pro subscription. Double tap to view upgrade options.")
+            return String(localized: "Requires Pepinillo+. Double tap to view upgrade options.")
         }
         return String(
             format: String(localized: "Double tap to select %@ focus mode"),
@@ -1078,6 +1081,14 @@ struct TimerCircleView: View {
 
     private var timerAccessibilityLabel: String {
         let mode = currentMode.displayName
+        if store.isRunning, store.isWaitingForNextPhase {
+            return effectivePhase.displayName
+        }
+        if store.isRunning, effectivePhase.isBreak {
+            return store.isPaused
+                ? String(localized: "\(effectivePhase.displayName), paused")
+                : String(localized: "\(effectivePhase.displayName) in progress")
+        }
         if store.isRunning {
             return store.isPaused
                 ? String(localized: "\(mode) session paused")
@@ -1088,16 +1099,12 @@ struct TimerCircleView: View {
 
     private var timerAccessibilityValue: String {
         var parts: [String] = [store.displayTime]
-        if let ringProgress = timerRingProgress {
+        // A count-up mode has no end to be a percentage of.
+        if currentMode.direction == .countDown, let ringProgress = timerRingProgress {
             let percentage = Int(ringProgress * 100)
-            switch currentMode.direction {
-            case .countDown:
-                parts.append(String(localized: "\(percentage) percent remaining"))
-            case .countUp:
-                parts.append(String(localized: "\(percentage) percent complete"))
-            }
+            parts.append(String(localized: "\(percentage) percent remaining"))
         }
-        if store.activeMode == .pomodoro, let num = store.pomodoroNumber {
+        if store.activeMode == .pomodoro, case .work(let num, _) = effectivePhase {
             parts.append(String(localized: "Pomodoro \(num) of \(store.config.pomodorosPerCycle)"))
         }
         return parts.joined(separator: ", ")
@@ -1111,6 +1118,11 @@ struct TimerCircleView: View {
 // this split the entire ZStack (geometry, gradients, transitions) recomputed
 // 4×/sec even though only the digits and the progress arc need to move.
 
+enum FocusRingSteps {
+    static func visible(_ progress: Double) -> Double { (progress * 1_000).rounded() / 1_000 }
+    static func jump(_ progress: Double) -> Int { Int((progress * 50).rounded()) }
+}
+
 /// Static ring layers (background track + count-up idle dashes). Depends only on
 /// mode color, mode direction, and whether the session is running — none of
 /// which change between ticks.
@@ -1118,11 +1130,6 @@ private struct TimerRingStaticLayer: View, Equatable {
     let modeColor: Color
     let currentMode: FocusMode
     let isRunning: Bool
-enum FocusRingSteps {
-    static func visible(_ progress: Double) -> Double { (progress * 1_000).rounded() / 1_000 }
-    static func jump(_ progress: Double) -> Int { Int((progress * 50).rounded()) }
-}
-
 
     var body: some View {
         // Background track ring — always visible, mode-tinted
@@ -1147,6 +1154,11 @@ private struct TimerProgressArc: View {
     let ringProgress: Double?
     let gradient: AngularGradient
 
+    init(progress: Double?, gradient: AngularGradient) {
+        ringProgress = progress.map(FocusRingSteps.visible)
+        self.gradient = gradient
+    }
+
     var body: some View {
         if let ringProgress {
             // A closed stroke has no visible ends, so right before full
@@ -1154,11 +1166,6 @@ private struct TimerProgressArc: View {
             // otherwise land on the same point at the top and composite
             // into a darker seam dot (countdown rings begin full, so this
             // was the "sliver at session start"). The symmetric gradient
-    init(progress: Double?, gradient: AngularGradient) {
-        ringProgress = progress.map(FocusRingSteps.visible)
-        self.gradient = gradient
-    }
-
             // keeps the color continuous across the join.
             let isClosed = ringProgress >= 0.999
             Circle()

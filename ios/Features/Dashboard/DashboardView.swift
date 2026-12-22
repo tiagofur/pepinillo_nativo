@@ -29,6 +29,7 @@ struct DashboardView: View {
                 StreakHeroCard(
                     streakDays: store.currentStreakDays,
                     streakProtectionApplied: store.streakProtectionApplied,
+                    focusedToday: store.todaySessions > 0,
                     theme: theme
                 )
 
@@ -219,12 +220,8 @@ struct DashboardView: View {
         guard totalMinutes > 0 || totalSessions > 0 else { return nil }
         let timeStr = formatMinutes(totalMinutes)
         return String(
-            format: NSLocalizedString(
-                "dashboard.reflection.weekly.preview",
-                value: "%@ focused in %d sessions this week",
-                comment: "Weekly Review card live preview. %@ = formatted time (e.g. 3h 20m), %d = session count."
-            ),
-            timeStr, totalSessions
+            localized: "dashboard.reflection.weekly.preview",
+            defaultValue: "\(timeStr) focused in \(totalSessions) sessions this week"
         )
     }
 
@@ -235,12 +232,8 @@ struct DashboardView: View {
         guard store.totalFocusMinutes > 0 || store.sessionsCompleted > 0 else { return nil }
         let timeStr = formatMinutes(store.totalFocusMinutes)
         return String(
-            format: NSLocalizedString(
-                "dashboard.reflection.monthly.preview",
-                value: "%@ focused in %d sessions this month",
-                comment: "Monthly Review card live preview. %@ = formatted time (e.g. 18h 25m), %d = session count."
-            ),
-            timeStr, store.sessionsCompleted
+            localized: "dashboard.reflection.monthly.preview",
+            defaultValue: "\(timeStr) focused in \(store.sessionsCompleted) sessions this month"
         )
     }
 
@@ -258,7 +251,15 @@ struct DashboardView: View {
 private struct StreakHeroCard: View {
     let streakDays: Int
     let streakProtectionApplied: Bool
+    let focusedToday: Bool
     let theme: AppTheme
+
+    private var caption: String {
+        if focusedToday { return String(localized: "Today counts. Nice work!") }
+        return streakDays > 0
+            ? String(localized: "Keep the chain alive today.")
+            : String(localized: "Start one focused session today.")
+    }
 
     var body: some View {
         HStack(spacing: 20) {
@@ -301,15 +302,13 @@ private struct StreakHeroCard: View {
 
                 if streakProtectionApplied {
                     Text(String(localized: "streak.protection.caption",
-                                defaultValue: "Streak protected · Pro skip used"))
+                                defaultValue: "Streak protected · Pepinillo+ skip used"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(String(localized: "streak.protection.accessibility",
-                                                   defaultValue: "Streak protected by Pro skip"))
+                                                   defaultValue: "Streak protected by Pepinillo+ skip"))
                 } else {
-                    Text(streakDays > 0
-                         ? String(localized: "Keep the chain alive today.")
-                         : String(localized: "Start one focused session today."))
+                    Text(caption)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -323,7 +322,7 @@ private struct StreakHeroCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             streakProtectionApplied
-                ? String(localized: "\(streakDays) day streak, protected by Pro")
+                ? String(localized: "\(streakDays) day streak, protected by Pepinillo+")
                 : String(localized: "\(streakDays) day streak")
         )
     }
@@ -352,7 +351,7 @@ private struct DashboardCompactStats: View {
             compactStat(
                 icon: "checkmark.circle.fill",
                 value: "\(sessionsCompleted)",
-                label: String(localized: "sessions"),
+                label: sessionsCompleted == 1 ? String(localized: "session") : String(localized: "sessions"),
                 color: theme.flowtimeColor
             )
 

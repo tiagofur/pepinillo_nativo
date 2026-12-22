@@ -178,7 +178,7 @@ public enum TaskPriority: Int, Codable, CaseIterable, Comparable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .none:   return String(localized: "None")
+        case .none:   return String(localized: "task.priority.none", defaultValue: "None")
         case .low:    return String(localized: "Low")
         case .medium: return String(localized: "Medium")
         case .high:   return String(localized: "High")

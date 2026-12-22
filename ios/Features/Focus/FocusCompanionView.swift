@@ -230,7 +230,7 @@ struct FocusCompanionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "Today: \(sessionsToday) \(sessionsToday == 1 ? "session" : "sessions"), \(totalFocusMinutesToday) minutes"))
+        .accessibilityLabel(String(localized: "Today: \(sessionsToday) \(sessionsToday == 1 ? String(localized: "session") : String(localized: "sessions")), \(totalFocusMinutesToday) minutes"))
     }
 
     // MARK: - Streak Card

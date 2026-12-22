@@ -125,14 +125,14 @@ struct MacSettingsView: View {
     }
 
     /// Mirrors the Focus-tab mode convention: Pepinillo+ styles carry a
-    /// "(Pro)" suffix and are disabled for free users.
+    /// "(Pepinillo+)" suffix and are disabled for free users.
     private func statusStyleLabel(_ style: MenuBarStatusStyle) -> String {
         let base: String = switch style {
         case .countdown: String(localized: "Countdown")
         case .timeOnly: String(localized: "Time only")
         case .iconOnly: String(localized: "Icon only")
         }
-        return style.isPro && !store.subscriptionState.isPro ? "\(base) (Pro)" : base
+        return style.isPro && !store.subscriptionState.isPro ? "\(base) (Pepinillo+)" : base
     }
 
     private var preferredColorScheme: ColorScheme? {
@@ -247,7 +247,7 @@ struct MacSettingsView: View {
             }
 
             Section {
-                LabeledContent("Global shortcut", value: "⌃⌥Space")
+                LabeledContent("Start / pause", value: "⌃⌥Space")
                 LabeledContent("Quick Capture", value: "⌃⌥T")
                 LabeledContent("Link Task", value: "⌘K")
                 LabeledContent("Skip / next phase", value: "⌃⌥→")
@@ -480,7 +480,7 @@ struct MacSettingsView: View {
         guard !store.settings.isProUser, !mode.isFreeTier else {
             return Text(mode.displayName)
         }
-        return Text("\(mode.displayName) (Pro)")
+        return Text("\(mode.displayName) (Pepinillo+)")
     }
 
     private func binding(

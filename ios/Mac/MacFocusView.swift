@@ -130,7 +130,7 @@ struct MacFocusView: View {
         }
         .sheet(item: $store.scope(state: \.journal, action: \.journal)) { journalStore in
             SessionJournalView(store: journalStore)
-                .frame(minWidth: 440, minHeight: 520)
+                .frame(minWidth: 440, minHeight: 460)
         }
         .confirmationDialog(
             String(localized: "focus.endsession.title", defaultValue: "End Session?"),
@@ -451,6 +451,9 @@ struct MacFocusView: View {
             let projected = step.current + delta
             let isAtBoundary = projected < step.range.lowerBound || projected > step.range.upperBound
             Button {
+                // Read the value at the tap: a second quick tap can arrive before
+                // the view is drawn again.
+                guard let step = durationStep else { return }
                 let target = step.current + delta
                 guard step.range.contains(target) else { return }
                 store.send(step.change(target))

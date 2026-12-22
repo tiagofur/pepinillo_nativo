@@ -168,7 +168,7 @@ struct AccountView: View {
         if let email = signedInEmail { parts.append(email) }
         parts.append(subscriptionLabel)
         if store.analytics.currentStreakDays > 0 {
-            parts.append("\(store.analytics.currentStreakDays) day streak")
+            parts.append(String(localized: "\(store.analytics.currentStreakDays) day streak"))
         }
         return parts.joined(separator: ", ")
     }
@@ -195,7 +195,7 @@ struct AccountView: View {
                         .font(.headline)
                         .foregroundStyle(.primary)
 
-                    Text(String(localized: "Add your name, account, and subscription details now so More is ready for sync."))
+                    Text(String(localized: "Sign in to back up your data and see it on all your devices."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

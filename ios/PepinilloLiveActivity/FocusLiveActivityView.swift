@@ -142,6 +142,9 @@ private struct FocusLiveProgressRing<Content: View>: View {
 struct FocusLockScreenView: View {
     let attributes: FocusActivityAttributes
     let state: FocusActivityAttributes.ContentState
+    /// The countdown reached zero while iOS had the app suspended, so nobody has
+    /// updated the activity yet.
+    var isTimeUp = false
 
     var body: some View {
         HStack(spacing: 16) {
@@ -152,7 +155,7 @@ struct FocusLockScreenView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(state.phase)
+                    Text(isTimeUp ? String(localized: "Time's up") : state.phase)
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundStyle(.primary)
@@ -237,6 +240,9 @@ struct FocusDynamicIslandMinimal: View {
 struct FocusDynamicIslandExpanded: View {
     let attributes: FocusActivityAttributes
     let state: FocusActivityAttributes.ContentState
+    /// The countdown reached zero while iOS had the app suspended, so nobody has
+    /// updated the activity yet.
+    var isTimeUp = false
 
     var body: some View {
         HStack(spacing: 20) {
@@ -246,7 +252,7 @@ struct FocusDynamicIslandExpanded: View {
                         .font(.title2)
                 }
 
-                Text(state.phase)
+                Text(isTimeUp ? String(localized: "Time's up") : state.phase)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

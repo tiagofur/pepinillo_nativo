@@ -93,7 +93,7 @@ struct TasksWidgetFreeCountView: View {
                     Text("\(entry.todayTaskCount)")
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .foregroundStyle(.primary)
-                    Text(String(localized: "tasks"))
+                    Text(entry.todayTaskCount == 1 ? String(localized: "task") : String(localized: "tasks"))
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }
@@ -170,7 +170,7 @@ struct TasksWidgetSmall: View {
                     Text("\(entry.tasks.count)")
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .foregroundStyle(.primary)
-                    Text(String(localized: "tasks"))
+                    Text(entry.tasks.count == 1 ? String(localized: "task") : String(localized: "tasks"))
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }

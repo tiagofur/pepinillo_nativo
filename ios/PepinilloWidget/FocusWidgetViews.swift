@@ -554,7 +554,7 @@ struct FocusWidgetMedium: View {
                     if entry.showStreak {
                         WidgetMetric(icon: "flame.fill", value: entry.currentStreakDays, label: String(localized: "streak"), color: renderingMode == .accented ? .primary : ModeColors.streak)
                     }
-                    WidgetMetric(icon: "checkmark.circle.fill", value: entry.todaySessionsCompleted, label: String(localized: "sessions"), color: .secondary)
+                    WidgetMetric(icon: "checkmark.circle.fill", value: entry.todaySessionsCompleted, label: entry.todaySessionsCompleted == 1 ? String(localized: "session") : String(localized: "sessions"), color: .secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

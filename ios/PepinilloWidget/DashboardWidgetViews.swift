@@ -245,7 +245,7 @@ struct DashboardWidgetLarge: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(entry.todaySessions)")
                             .font(.system(.title3, design: .rounded, weight: .bold))
-                        Text(String(localized: "sessions"))
+                        Text(entry.todaySessions == 1 ? String(localized: "session") : String(localized: "sessions"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

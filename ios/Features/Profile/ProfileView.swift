@@ -130,21 +130,18 @@ struct ProfileView: View {
         HStack(spacing: 12) {
             StatMiniCard(
                 icon: "timer",
-                value: "\(store.totalFocusMinutes / 60)h",
-                label: "Focus time",
-                accessibilityLabel: "Focus time: \(store.totalFocusMinutes / 60) hours"
+                value: FocusTimeFormatting.compact(store.totalFocusMinutes),
+                label: String(localized: "Focus time")
             )
             StatMiniCard(
                 icon: "checkmark.circle",
                 value: "\(store.totalSessions)",
-                label: "Sessions",
-                accessibilityLabel: "Sessions: \(store.totalSessions)"
+                label: String(localized: "Sessions")
             )
             StatMiniCard(
                 icon: "flame",
                 value: "\(store.bestStreak)",
-                label: "Best streak",
-                accessibilityLabel: "Best streak: \(store.bestStreak) days"
+                label: String(localized: "Best streak")
             )
         }
         .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
@@ -159,7 +156,6 @@ private struct StatMiniCard: View {
     let icon: String
     let value: String
     let label: String
-    var accessibilityLabel: String = ""
 
     var body: some View {
         VStack(spacing: 10) {
@@ -176,7 +172,7 @@ private struct StatMiniCard: View {
         .padding(.vertical, 20)
         .pepinilloGlass()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel.isEmpty ? "\(label): \(value)" : accessibilityLabel)
+        .accessibilityLabel(Text(verbatim: "\(label): \(value)"))
     }
 }
 

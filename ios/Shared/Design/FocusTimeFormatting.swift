@@ -14,7 +14,7 @@ enum FocusTimeFormatting {
         if minutes >= 60 {
             let hours = minutes / 60
             let mins = minutes % 60
-            return mins > 0 ? "\(hours)h\(mins)m" : "\(hours)h"
+            return mins > 0 ? "\(hours)h \(mins)m" : "\(hours)h"
         }
         return "\(minutes)m"
     }
