@@ -103,7 +103,8 @@ interface TaskDao {
     @Query("SELECT COUNT(*) FROM tasks WHERE is_deleted = 0 AND ((is_completed = 1 AND completed_at >= :startOfDay AND completed_at < :endOfDay) OR (last_completed_at >= :startOfDay AND last_completed_at < :endOfDay))")
     suspend fun getCompletedTodayCount(startOfDay: Long, endOfDay: Long): Int
 
-    @Query("SELECT * FROM tasks WHERE is_deleted = 0 AND ((due_date >= :startOfDay AND due_date < :endOfDay) OR (is_completed = 1 AND completed_at >= :startOfDay AND completed_at < :endOfDay))")
+    /** Tasks planned for, due on or completed on that day; Plan writes `planned_date` (#1189). */
+    @Query("SELECT * FROM tasks WHERE is_deleted = 0 AND ((planned_date >= :startOfDay AND planned_date < :endOfDay) OR (due_date >= :startOfDay AND due_date < :endOfDay) OR (is_completed = 1 AND completed_at >= :startOfDay AND completed_at < :endOfDay))")
     suspend fun getTasksForDate(startOfDay: Long, endOfDay: Long): List<TaskEntity>
 
     // Sync queries
