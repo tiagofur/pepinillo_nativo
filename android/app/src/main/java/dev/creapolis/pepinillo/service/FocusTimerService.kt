@@ -69,6 +69,7 @@ private data class TimerWidgetUpdateData(
 class FocusTimerService : Service() {
 
     @Inject lateinit var focusEngine: FocusEngine
+    @Inject lateinit var focusSessionRestorer: FocusSessionRestorer
     @Inject lateinit var sessionRepository: SessionRepository
     @Inject lateinit var taskRepository: dev.creapolis.pepinillo.data.repository.TaskRepository
     @Inject lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -115,7 +116,10 @@ class FocusTimerService : Service() {
             ForegroundServiceStarter.startForeground(context, Intent(context, FocusTimerService::class.java))
         }
 
+        /** Ends the service of a stopped session. Clears the snapshot here because
+         *  destroying the service cancels the collector that would do it (#1175). */
         fun stop(context: Context) {
+            clearRecoveryState(context)
             context.stopService(Intent(context, FocusTimerService::class.java))
         }
 
@@ -144,6 +148,18 @@ class FocusTimerService : Service() {
                 .putInt(KEY_R_PAUSE_COUNT, pauseMetrics.pauseCount)
                 .putLong(KEY_R_TOTAL_PAUSE_MILLIS, pauseMetrics.totalPauseMillis)
                 .apply()
+        }
+
+        /** Skips a tick collected before the session was stopped: writing it would
+         *  undo the clear and bring the stopped session back (#1175). */
+        internal fun saveRecoveryStateIfLive(
+            context: Context,
+            state: FocusTimerState,
+            liveStatus: TimerStatus,
+            pauseMetrics: PauseMetrics,
+        ) {
+            if (liveStatus == TimerStatus.Idle) return
+            saveRecoveryState(context, state, pauseMetrics)
         }
 
         fun clearRecoveryState(context: Context) {
@@ -192,18 +208,6 @@ class FocusTimerService : Service() {
         val totalPauseMillis: Long = 0L,
     )
 
-    /**
-     * True once the engine has been restored (or nothing to restore) in this
-     * process. Action intents (PAUSE/STOP/...) can be the VERY reason the
-     * process was resurrected — the engine is still Idle and Application's
-     * async ACTION_RECOVER has not run yet. Applying the action before the
-     * restore silently no-ops it, the recovery then resurrects the session
-     * Running, and the phase completes at its original wall-clock end while
-     * the user believes it paused/stopped (#808). Every action path calls
-     * [ensureEngineRestored] first; the RECOVER path skips a second restore.
-     */
-    @Volatile private var engineRestoredThisProcess = false
-
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
@@ -224,32 +228,6 @@ class FocusTimerService : Service() {
         ContextCompat.registerReceiver(this, dayChangeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    /** Restores the engine from the recovery snapshot exactly once per
-     *  process (see [engineRestoredThisProcess]). */
-    private suspend fun ensureEngineRestored() {
-        if (engineRestoredThisProcess) return
-        val recovery = readRecoveryState(this)
-        if (recovery != null) {
-            val elapsed = if (recovery.status == TimerStatus.WaitingForNext) 0L
-            else recovery.elapsedMillis
-            focusEngine.restoreState(
-                mode = recovery.mode,
-                phase = recovery.phase,
-                elapsedMillis = elapsed,
-                totalMillis = recovery.totalMillis,
-                completedSessions = recovery.completedSessions,
-                sessionStartTime = recovery.sessionStartTime,
-                status = recovery.status,
-                savedDayStart = recovery.savedDayStart,
-                linkedTaskId = recovery.linkedTaskId,
-                pomodoroNumber = recovery.pomodoroNumber,
-                pauseCount = recovery.pauseCount,
-                totalPauseMillis = recovery.totalPauseMillis,
-            )
-        }
-        engineRestoredThisProcess = true
-    }
-
     private fun startForegroundCompat(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -262,46 +240,17 @@ class FocusTimerService : Service() {
         // null intent = START_STICKY restart after process death — attempt recovery
         if (intent == null || intent.action == ACTION_RECOVER) {
             startForegroundCompat(buildNotification(focusEngine.state.value))
-            if (engineRestoredThisProcess) {
-                // An action intent already restored the engine in this process
-                // (see ensureEngineRestored) — a second restore would resurrect
-                // a stale Running snapshot over the action just applied (#808).
-                startCollectingIfNeeded()
-                return START_STICKY
-            }
-            val recovery = readRecoveryState(this)
-            if (recovery != null) {
-                serviceScope.launch {
-                    val elapsed = if (recovery.status == TimerStatus.WaitingForNext) 0L
-                    else recovery.elapsedMillis
-                    focusEngine.restoreState(
-                        mode = recovery.mode,
-                        phase = recovery.phase,
-                        elapsedMillis = elapsed,
-                        totalMillis = recovery.totalMillis,
-                        completedSessions = recovery.completedSessions,
-                        sessionStartTime = recovery.sessionStartTime,
-                        status = recovery.status,
-                        savedDayStart = recovery.savedDayStart,
-                        linkedTaskId = recovery.linkedTaskId,
-                        pomodoroNumber = recovery.pomodoroNumber,
-                        pauseCount = recovery.pauseCount,
-                        totalPauseMillis = recovery.totalPauseMillis,
-                    )
-                }
-                engineRestoredThisProcess = true
-            } else {
-                engineRestoredThisProcess = true
-                if (intent?.action == ACTION_RECOVER) {
-                    // Cold start with stale widget — recovery already cleared by bootstrap.
+            serviceScope.launch {
+                val restored = focusSessionRestorer.restoreOnce(this@FocusTimerService)
+                if (!restored && focusEngine.state.value.status == TimerStatus.Idle) {
+                    // Nothing to restore — stop the service
                     stopSelf()
-                    return START_NOT_STICKY
+                } else {
+                    // Only now: collecting before the restore lands sees Idle, which
+                    // clears the snapshot and stops the service.
+                    startCollectingIfNeeded()
                 }
-                // Nothing to restore — stop the service
-                stopSelf()
-                return START_NOT_STICKY
             }
-            startCollectingIfNeeded()
             return START_STICKY
         }
 
@@ -317,15 +266,15 @@ class FocusTimerService : Service() {
 
         when (intent.action) {
             ACTION_PAUSE -> serviceScope.launch {
-                ensureEngineRestored()
+                focusSessionRestorer.restoreOnce(this@FocusTimerService)
                 focusEngine.pause()
             }
             ACTION_SKIP -> serviceScope.launch {
-                ensureEngineRestored()
+                focusSessionRestorer.restoreOnce(this@FocusTimerService)
                 focusEngine.skipPhase()
             }
             ACTION_RESUME -> serviceScope.launch {
-                ensureEngineRestored()
+                focusSessionRestorer.restoreOnce(this@FocusTimerService)
                 focusEngine.start()
             }
             ACTION_STOP -> {
@@ -333,7 +282,7 @@ class FocusTimerService : Service() {
                 // The stop intent may be what resurrected this process (#808):
                 // restore FIRST or stop() no-ops against an Idle engine and the
                 // pending ACTION_RECOVER would bring the session back Running.
-                ensureEngineRestored()
+                focusSessionRestorer.restoreOnce(this@FocusTimerService)
                 // Capture the current mode before triggering the async stop coroutine,
                 // then push the idle reset values immediately using the default display time
                 // for that mode. This prevents the watch UI from freezing on the last
@@ -381,10 +330,11 @@ class FocusTimerService : Service() {
                     Log.w("FocusTimerService", "Blocked mode $modeName for free tier — falling back to Pomodoro")
                     FocusMode.Pomodoro
                 }
-                startCollectingIfNeeded()
                 serviceScope.launch {
+                    focusSessionRestorer.restoreOnce(this@FocusTimerService)
                     focusEngine.selectMode(effectiveMode)
                     focusEngine.start()
+                    startCollectingIfNeeded()
                 }
                 // Push tasks+stats to watch immediately
                 WorkManager.getInstance(this).enqueue(
@@ -401,13 +351,19 @@ class FocusTimerService : Service() {
                     Log.w("FocusTimerService", "Blocked mode selection $modeName for free tier — falling back to Pomodoro")
                     FocusMode.Pomodoro
                 }
-                startCollectingIfNeeded()
-                serviceScope.launch { focusEngine.selectMode(effectiveMode) }
+                serviceScope.launch {
+                    focusSessionRestorer.restoreOnce(this@FocusTimerService)
+                    focusEngine.selectMode(effectiveMode)
+                    startCollectingIfNeeded()
+                }
                 return START_STICKY
             }
         }
 
-        startCollectingIfNeeded()
+        serviceScope.launch {
+            focusSessionRestorer.restoreOnce(this@FocusTimerService)
+            startCollectingIfNeeded()
+        }
 
         return START_STICKY
     }
@@ -514,10 +470,11 @@ class FocusTimerService : Service() {
                         val recoveryPhaseChanged = state.phase != recoveryPhase
                         val throttleElapsed = (now - lastRecoveryWriteMs) >= 1_000L
                         if (recoveryStatusChanged || recoveryPhaseChanged || throttleElapsed) {
-                            saveRecoveryState(
-                                this@FocusTimerService,
-                                state,
-                                focusEngine.snapshotPauseMetrics(),
+                            saveRecoveryStateIfLive(
+                                context = this@FocusTimerService,
+                                state = state,
+                                liveStatus = focusEngine.state.value.status,
+                                pauseMetrics = focusEngine.snapshotPauseMetrics(),
                             )
                             lastRecoveryWriteMs = now
                             recoveryStatus = state.status

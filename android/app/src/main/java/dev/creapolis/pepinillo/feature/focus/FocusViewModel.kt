@@ -303,7 +303,11 @@ class FocusViewModel @Inject constructor(
             var previousStatus: TimerStatus? = null
             focusEngine.state.collect { state ->
                 if (state.status == previousStatus) return@collect
+                // The first Idle is not a stop: the service may still be restoring a
+                // session, and stopping it there lost that session (#1176).
+                val isFirstEmission = previousStatus == null
                 previousStatus = state.status
+                if (isFirstEmission && state.status == TimerStatus.Idle) return@collect
                 when (state.status) {
                     TimerStatus.Running -> FocusTimerService.start(context)
                     TimerStatus.WaitingForNext -> FocusTimerService.start(context)

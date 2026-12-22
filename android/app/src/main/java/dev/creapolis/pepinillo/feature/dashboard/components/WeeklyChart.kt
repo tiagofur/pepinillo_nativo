@@ -38,6 +38,7 @@ import com.patrykandpatrick.vico.core.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.core.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.core.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.core.common.Fill
+import com.patrykandpatrick.vico.core.common.data.ExtraStore
 import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 import dev.creapolis.pepinillo.feature.dashboard.model.DailyFocus
 
@@ -68,6 +69,16 @@ fun mapToChartEntries(data: List<DailyFocus>): List<ChartEntry> {
  */
 fun formatPreviewLine(durationText: String, sessions: Int, sessionWord: String, pattern: String): String =
     String.format(pattern, durationText, sessions, sessionWord)
+
+/** Day labels travel inside the chart model, so they always match its points. */
+internal val DayLabelsKey = ExtraStore.Key<List<String>>()
+
+/**
+ * Label for the day at [index]. Never empty: Vico crashes on an empty axis label, and
+ * the chart keeps drawing the previous period's points while the next one loads (#1177).
+ */
+internal fun chartDayLabel(labels: List<String>?, index: Int): String =
+    labels?.getOrNull(index)?.takeIf { it.isNotEmpty() } ?: "–"
 
 /** Five y-axis labels, so four equal steps between 0 and the top of the axis. */
 internal const val CHART_Y_STEPS = 4
@@ -103,7 +114,6 @@ fun FocusChart(
 
     val modelProducer = remember { CartesianChartModelProducer() }
     val avgMinutes = computeAverageMinutes(data)
-    val dayLabels = remember(data) { data.map { it.dayLabel } }
     val accentArgb = accentColor.toArgb()
     val avgArgb = accentColor.copy(alpha = 0.5f).toArgb()
 
@@ -112,6 +122,7 @@ fun FocusChart(
         val yValues = data.map { it.minutes }
         modelProducer.runTransaction {
             add(ColumnCartesianLayerModel.partial { series(yValues) })
+            extras { it[DayLabelsKey] = data.map { day -> day.dayLabel } }
         }
     }
 
@@ -150,9 +161,8 @@ fun FocusChart(
     val bottomAxis = HorizontalAxis.rememberBottom(
         label = dayLabel,
         itemPlacer = HorizontalAxis.ItemPlacer.aligned(),
-        valueFormatter = CartesianValueFormatter { _, x, _ ->
-            val index = x.toInt()
-            if (index in dayLabels.indices) dayLabels[index] else ""
+        valueFormatter = CartesianValueFormatter { context, x, _ ->
+            chartDayLabel(context.model.extraStore.getOrNull(DayLabelsKey), x.toInt())
         },
     )
 

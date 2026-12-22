@@ -38,7 +38,7 @@ object FocusTileLogic {
     /**
      * The engine singleton resets to Idle on process death while the FGS recovery
      * snapshot still describes the live session — the same source of truth the
-     * service's [FocusTimerService.ensureEngineRestored] uses. While the process is
+     * service's [FocusSessionRestorer.restoreOnce] uses. While the process is
      * alive, engine truth wins; on a resurrected process the recovery status/phase
      * drive both the tile look and its click.
      *
