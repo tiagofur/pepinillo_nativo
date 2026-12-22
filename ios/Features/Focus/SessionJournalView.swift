@@ -64,8 +64,8 @@ struct SessionJournalView: View {
                 ratingButton(id: 1, emoji: "😞", label: String(localized: "Rough"))
                 ratingButton(id: 2, emoji: "😐", label: String(localized: "Meh"))
                 ratingButton(id: 3, emoji: "🙂", label: String(localized: "Okay"))
-                ratingButton(id: 4, emoji: "😊", label: String(localized: "Good"))
-                ratingButton(id: 5, emoji: "🔥", label: String(localized: "Great"))
+                ratingButton(id: 4, emoji: "😊", label: String(localized: "sessionjournal.rating.good", defaultValue: "Good"))
+                ratingButton(id: 5, emoji: "🔥", label: String(localized: "sessionjournal.rating.great", defaultValue: "Great"))
             }
         }
     }
@@ -78,7 +78,11 @@ struct SessionJournalView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(emoji).font(.system(size: 32))
-                Text(label).font(.caption2).foregroundStyle(.secondary)
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .padding(8)
             .background(

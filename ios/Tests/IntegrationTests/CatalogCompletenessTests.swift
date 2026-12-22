@@ -40,6 +40,20 @@ struct CatalogCompletenessTests {
             .sorted()
     }
 
+    /// #1196: Spanish named two of the five ratings «Bien».
+    @Test("the journal ratings have different names", arguments: ["en", "es", "pt"])
+    func journalRatingsAreDistinct(locale: String) throws {
+        let entries = try Self.liveEntries()
+        let keys = ["Rough", "Meh", "Okay", "sessionjournal.rating.good", "sessionjournal.rating.great"]
+        let names = try keys.map { key -> String in
+            let entry = try #require(entries[key])
+            let localizations = entry["localizations"] as? [String: [String: Any]]
+            let unit = localizations?[locale]?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String ?? key
+        }
+        #expect(Set(names).count == keys.count, "\(names)")
+    }
+
     @Test("every live entry is translated to es and pt")
     func everyEntryIsTranslated() throws {
         var missing: [String] = []
