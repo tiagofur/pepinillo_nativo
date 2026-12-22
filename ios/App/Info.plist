@@ -57,6 +57,8 @@
 	<key>NSSiriUsageDescription</key>
 	<string>Pepinillo uses Siri so you can start and stop focus sessions with your voice.
 </string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.pepinillo.app.focusSession</string>
