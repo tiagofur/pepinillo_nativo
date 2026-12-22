@@ -223,6 +223,9 @@ public struct FocusSessionState: Sendable, Equatable {
     public var totalPomodoros: Int?                 // pomodorosPerCycle (Pomodoro mode only)
     /// Focus done in earlier phases of this session (Flowtime runs several).
     public var priorFocusSeconds: TimeInterval = 0
+    /// When a timed phase really ended. A suspended app only finds out later, and
+    /// "now" would count the absence as focus (#1203). Nil until the phase ends.
+    public var phaseEndedAt: Date?
 
     public var isActive: Bool { !isPaused && phase != .idle }
 

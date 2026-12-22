@@ -554,6 +554,41 @@ struct FocusEngineLinkedTaskTests {
 @Suite("FocusEngine — Timer", .serialized, .appGroupDefaultsSerialized)
 struct FocusEngineTimerTests {
 
+    /// #1203: iOS suspends the app, so the first tick after the end can come
+    /// minutes late. The absence is not focus.
+    @Test(arguments: [FocusMode.pomodoro, .timeBlock], [false, true])
+    func phaseEndedWhileSuspendedKeepsItsDuration(mode: FocusMode, anchored: Bool) async throws {
+        let engine = FocusEngine()
+        var config = FocusConfig.default
+        config.pomodoroDuration = 300
+        let start = Date.now.addingTimeInterval(-611)
+        let plannedEnd = start.addingTimeInterval(300)
+        await engine.start(
+            mode: mode, config: config, customDuration: 300,
+            timerStart: start, timerEnd: anchored ? plannedEnd : nil
+        )
+
+        var elapsed: TimeInterval?
+        var endedAt: Date?
+        for await event in try #require(await engine.events) {
+            if case .tick(let state) = event, let phaseEnd = state.phaseEndedAt {
+                elapsed = state.elapsedSeconds
+                endedAt = phaseEnd
+                if mode == .pomodoro { break }
+            }
+            if case .sessionCompleted(let result) = event {
+                #expect(result.wasCompleted)
+                elapsed = result.totalFocusSeconds
+                endedAt = result.endedAt
+                break
+            }
+        }
+        #expect(elapsed == 300)
+        let drift = try #require(endedAt).timeIntervalSince(plannedEnd)
+        #expect(abs(drift) < 0.1)
+        await engine.stop()
+    }
+
     @Test func elapsedTimeIncreasesAfterTick() async throws {
         let engine = FocusEngine()
         await engine.start(mode: .stopwatch)
