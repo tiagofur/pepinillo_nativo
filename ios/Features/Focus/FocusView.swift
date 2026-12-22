@@ -936,8 +936,6 @@ struct TimerCircleView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var ringScale: CGFloat = 1.0
-    // C6: breathe scale for emoji mode icon (SF Symbols use .symbolEffect, emojis use scaleEffect)
-    @State private var breatheScale: CGFloat = 1.0
     /// Resolved ring diameter (measured, so Split View / Stage Manager scale
     /// the digits with the actual ring, not the layout's static cap).
     @State private var ringDiameter: CGFloat = 0
@@ -968,7 +966,7 @@ struct TimerCircleView: View {
 
             // Progress arc — the only ring part that must update per tick.
             TimerProgressArc(
-                ringProgress: timerRingProgress,
+                progress: timerRingProgress,
                 gradient: modeGradient
             )
 
@@ -977,7 +975,6 @@ struct TimerCircleView: View {
             // geometry above is not recomputed when only digits change.
             TimerCenterContent(
                 store: store,
-                breatheScale: $breatheScale,
                 reduceMotion: reduceMotion,
                 timerFontSize: resolvedTimerFontSize
             )
@@ -1121,6 +1118,11 @@ private struct TimerRingStaticLayer: View, Equatable {
     let modeColor: Color
     let currentMode: FocusMode
     let isRunning: Bool
+enum FocusRingSteps {
+    static func visible(_ progress: Double) -> Double { (progress * 1_000).rounded() / 1_000 }
+    static func jump(_ progress: Double) -> Int { Int((progress * 50).rounded()) }
+}
+
 
     var body: some View {
         // Background track ring — always visible, mode-tinted
@@ -1138,7 +1140,9 @@ private struct TimerRingStaticLayer: View, Equatable {
     }
 }
 
-/// Progress arc — the only ring part that updates per tick.
+/// Progress arc. A tick moves it a fraction of a pixel, and each redraw repaints
+/// the whole angular gradient, so it advances in steps of about one point and
+/// animates only real jumps (phase change, ±5 min).
 private struct TimerProgressArc: View {
     let ringProgress: Double?
     let gradient: AngularGradient
@@ -1150,6 +1154,11 @@ private struct TimerProgressArc: View {
             // otherwise land on the same point at the top and composite
             // into a darker seam dot (countdown rings begin full, so this
             // was the "sliver at session start"). The symmetric gradient
+    init(progress: Double?, gradient: AngularGradient) {
+        ringProgress = progress.map(FocusRingSteps.visible)
+        self.gradient = gradient
+    }
+
             // keeps the color continuous across the join.
             let isClosed = ringProgress >= 0.999
             Circle()
@@ -1162,7 +1171,7 @@ private struct TimerProgressArc: View {
                     )
                 )
                 .rotationEffect(.degrees(-90))
-                .conditionalAnimation(.linear(duration: 0.1), value: ringProgress)
+                .conditionalAnimation(.linear(duration: 0.1), value: FocusRingSteps.jump(ringProgress))
         }
     }
 }
@@ -1171,7 +1180,6 @@ private struct TimerProgressArc: View {
 /// re-render path because displayTime changes every tick.
 private struct TimerCenterContent: View {
     let store: StoreOf<FocusFeature>
-    @Binding var breatheScale: CGFloat
     let reduceMotion: Bool
     let timerFontSize: CGFloat?
 
@@ -1191,11 +1199,6 @@ private struct TimerCenterContent: View {
                 .font(.system(size: iconSize))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
-                .scaleEffect(breatheScale)
-                .conditionalAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true), value: breatheScale)
-                .onChange(of: store.isRunning) { _, running in
-                    breatheScale = running ? 1.06 : 1.0
-                }
                 .id(store.isWaitingForNextPhase ? (store.pendingNextPhase ?? store.phase) : store.phase)
                 .transition(reduceMotion ? .opacity : .asymmetric(
                     insertion: .scale(scale: 0.7).combined(with: .opacity),
