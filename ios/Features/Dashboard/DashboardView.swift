@@ -20,6 +20,7 @@ struct DashboardView: View {
     @Bindable var store: StoreOf<AnalyticsFeature>
     @Environment(\.appTheme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -149,10 +150,14 @@ struct DashboardView: View {
     // MARK: - Analytics Section Header
 
     private var analyticsSectionHeader: some View {
-        HStack {
+        let isLargeText = dynamicTypeSize.isAccessibilitySize
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout())
+        return layout {
             Text(String(localized: "Analytics"))
                 .font(.title3.weight(.semibold))
-            Spacer()
+            if !isLargeText { Spacer() }
             periodPicker
         }
     }
@@ -253,6 +258,7 @@ private struct StreakHeroCard: View {
     let streakProtectionApplied: Bool
     let focusedToday: Bool
     let theme: AppTheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var caption: String {
         if focusedToday { return String(localized: "Today counts. Nice work!") }
@@ -284,7 +290,10 @@ private struct StreakHeroCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                let countLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                countLayout {
                     Text("\(streakDays)")
                         .font(NumericFont.heroStat())
                         .foregroundStyle(.primary)
@@ -335,9 +344,13 @@ private struct DashboardCompactStats: View {
     let formattedTotalTime: String
     let sessionsCompleted: Int
     let theme: AppTheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             compactStat(
                 icon: "clock.fill",
                 value: formattedTotalTime,
@@ -345,8 +358,10 @@ private struct DashboardCompactStats: View {
                 color: .teal
             )
 
-            Divider()
-                .frame(height: 32)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Divider()
+                    .frame(height: 32)
+            }
 
             compactStat(
                 icon: "checkmark.circle.fill",
@@ -355,14 +370,14 @@ private struct DashboardCompactStats: View {
                 color: theme.flowtimeColor
             )
 
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(formattedTotalTime) focused, \(sessionsCompleted) sessions")
+        .accessibilityLabel(Text(verbatim: "\(formattedTotalTime) \(String(localized: "focused")), \(sessionsCompleted) \(sessionsCompleted == 1 ? String(localized: "session") : String(localized: "sessions"))"))
     }
 
     private func compactStat(icon: String, value: String, label: String, color: Color) -> some View {
@@ -491,7 +506,7 @@ struct FocusSparkChart: View {
             .chartXSelection(value: $selectedDate)
             .chartXAxis {
                 AxisMarks(values: .stride(by: .day)) { value in
-                    AxisValueLabel {
+                    AxisValueLabel(centered: true) {
                         if let date = value.as(Date.self) {
                             let isToday = Calendar.current.isDateInToday(date)
                             Text(date.formatted(.dateTime.weekday(.narrow)))
@@ -524,12 +539,7 @@ struct FocusSparkChart: View {
     private var averageAnnotation: String? {
         guard averageMinutes >= 1 else { return nil }
         let mins = Int(averageMinutes.rounded())
-        let h = mins / 60
-        let m = mins % 60
-        if h > 0 {
-            return String(localized: "~\(h)h\(m)m avg")
-        }
-        return String(localized: "~\(mins)m avg")
+        return String(localized: "~\(FocusTimeFormatting.compact(mins)) avg")
     }
 }
 

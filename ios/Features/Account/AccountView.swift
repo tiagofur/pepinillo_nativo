@@ -11,6 +11,7 @@ import AuthenticationServices
 import ComposableArchitecture
 
 struct AccountView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable var store: StoreOf<AppFeature>
     @Environment(\.appTheme) private var theme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -287,6 +288,9 @@ struct AccountView: View {
                 }
             }
             .signInWithAppleButtonStyle(currentColorScheme == .dark ? .black : .white)
+            // Its own label showed faintly behind ours.
+            .blur(radius: 16)
+            .clipShape(Capsule())
             .opacity(0.015)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
@@ -352,18 +356,24 @@ struct AccountView: View {
             } label: {
                 HStack {
                     Label {
-                        Text(String(localized: "Subscription"))
+                        // Large text: the plan goes under the title, not beside it.
+                        let layout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading))
+                            : AnyLayout(HStackLayout())
+                        layout {
+                            Text(String(localized: "Subscription"))
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                            Text(subscriptionLabel)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     } icon: {
                         Image(systemName: store.subscriptionState.isPro ? "crown.fill" : "crown")
                             .foregroundStyle(store.subscriptionState.isPro ? .yellow : .secondary)
                     }
 
-                    Spacer()
+                    if dynamicTypeSize.isAccessibilitySize { Spacer() }
 
-                    Text(subscriptionLabel)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    
                     Image(systemName: "chevron.right")
                         .font(.caption)
                         .foregroundStyle(.secondary)

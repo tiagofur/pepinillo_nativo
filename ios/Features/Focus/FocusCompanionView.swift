@@ -106,7 +106,8 @@ struct FocusCompanionView: View {
         .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Active task: \(store.linkedTaskTitle ?? "none")"))
+        .accessibilityLabel(store.linkedTaskTitle.map { String(localized: "Active task: \($0)") }
+            ?? String(localized: "No active task"))
         .accessibilityHint(String(localized: "Double tap to change or unlink the task"))
         .overlay(alignment: .topTrailing) {
             if store.isRunning, let title = store.linkedTaskTitle {
@@ -263,7 +264,7 @@ struct FocusCompanionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "\(streakDays) \(streakDays == 1 ? "day streak" : "days streak")"))
+        .accessibilityLabel(String(localized: "\(streakDays) day streak"))
     }
 
     // MARK: - Next Scheduled Task Card

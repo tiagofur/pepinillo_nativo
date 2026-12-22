@@ -162,6 +162,7 @@ targets:
       - path: Domain
       - path: Shared
       - path: PepinilloWidget/WidgetIntents.swift
+      - path: ControlCenterExtension/ToggleFocusIntent.swift
       - path: PepinilloIntents
       - path: PepinilloLiveActivity/LiveActivityManager.swift
       - path: PepinilloLiveActivity/FocusActivityAttributes.swift

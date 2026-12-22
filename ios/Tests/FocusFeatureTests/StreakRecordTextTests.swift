@@ -31,7 +31,7 @@ struct StreakRecordTextTests {
 
     @Test("The journal block names the unit under its number", arguments: [
         ("en", 1, "day streak"),
-        ("en", 7, "days streak"),
+        ("en", 7, "day streak"),
         ("es", 1, "día de racha"),
         ("es", 7, "días de racha"),
         ("pt", 1, "dia de sequência"),

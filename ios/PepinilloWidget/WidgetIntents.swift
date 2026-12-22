@@ -2,8 +2,9 @@
 // Pepinillo — Deep Work Companion for Apple
 //
 // App Intents for interactive widget buttons (iOS 17+).
-// These run in the widget extension process and communicate
-// with the main app via App Group UserDefaults.
+// They communicate with the main app via App Group UserDefaults. On iOS the
+// session buttons are LiveActivityIntents and run in the app's process
+// (see ExternalCommandDelivery); the rest run in the widget extension.
 
 import AppIntents
 import Foundation
@@ -44,6 +45,7 @@ struct StartFocusFromWidgetIntent: AppIntent {
             AppGroupDefaults.externalStartRequested = true
         }
 
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -83,6 +85,7 @@ struct PauseFocusFromWidgetIntent: AppIntent {
         guard AppGroupDefaults.requestExternalPause() else {
             return .result()
         }
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -99,6 +102,7 @@ struct ResumeFocusFromWidgetIntent: AppIntent {
         guard AppGroupDefaults.requestExternalResume() else {
             return .result()
         }
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -186,6 +190,7 @@ struct StartNextPhaseFromWidgetIntent: AppIntent {
         AppGroupDefaults.externalCommandID = UUID().uuidString
         AppGroupDefaults.externalCommandIssuedAt = now
         AppGroupDefaults.externalNextPhaseRequested = true
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -205,6 +210,7 @@ struct StopFocusFromWidgetIntent: AppIntent {
         AppGroupDefaults.externalResumeRequested = false
         AppGroupDefaults.externalStopRequested = true
         AppGroupDefaults.clearActiveSession()
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -250,6 +256,7 @@ struct StartFocusWithTaskIntent: AppIntent {
             taskID: taskID,
             taskTitle: taskTitle
         )
+        await ExternalCommandDelivery.deliver()
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
@@ -300,3 +307,15 @@ struct CompleteTaskFromWidgetIntent: AppIntent {
         return UUID(uuidString: taskID)
     }
 }
+
+// MARK: - Run in the App's Process (iOS)
+
+#if os(iOS)
+extension StartFocusFromWidgetIntent: LiveActivityIntent {}
+extension PauseFocusFromWidgetIntent: LiveActivityIntent {}
+extension ResumeFocusFromWidgetIntent: LiveActivityIntent {}
+extension StartNextPhaseFromWidgetIntent: LiveActivityIntent {}
+extension StopFocusFromWidgetIntent: LiveActivityIntent {}
+extension StartFocusFromTasksWidgetIntent: LiveActivityIntent {}
+extension StartFocusWithTaskIntent: LiveActivityIntent {}
+#endif

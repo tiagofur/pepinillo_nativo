@@ -18,6 +18,7 @@ struct TaskRow: View, Equatable {
     var onPickDateTapped: (() -> Void)?
     var onEnergyChanged: ((EnergyLevel) -> Void)?
     var onRecurrenceChanged: ((String?) -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var onPaywallTapped: (() -> Void)?
     var isProUser: Bool = false
 
@@ -184,7 +185,7 @@ struct TaskRow: View, Equatable {
                 .font(.body)
                 .strikethrough(task.isCompleted)
                 .foregroundStyle(task.isCompleted ? .secondary : .primary)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
 
             // Metadata chip (single — see chip priority logic)
             metadataChip
@@ -201,10 +202,15 @@ struct TaskRow: View, Equatable {
         // 1. Energy level if set (non-default detection: always show — energy is core)
         let chipContent = chipData
         if let (label, icon, color) = chipContent {
-            Label(label, systemImage: icon)
-                .font(.caption2)
-                .foregroundStyle(color)
-                .lineLimit(1)
+            // Not a Label: a List gives its icon a wide column, far from the text.
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .accessibilityHidden(true)
+                Text(label)
+                    .lineLimit(1)
+            }
+            .font(.caption2)
+            .foregroundStyle(color)
         }
     }
 

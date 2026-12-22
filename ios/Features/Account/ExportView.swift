@@ -4,13 +4,15 @@
 // Full-screen export destination pushed from Account tab.
 // CSV export is available to all users; PDF is PRO-only (#202).
 
+import SwiftData
 import SwiftUI
-import ComposableArchitecture
 
 struct ExportView: View {
     let isPro: Bool
 
-    @Dependency(\.persistenceClient) private var persistence
+    // The live persistence client is injected in the Store only. `@Dependency` in
+    // a view returns the empty default, so every export found no data.
+    @Environment(\.modelContext) private var modelContext
 
     @State private var selectedFormat: ExportFormat = .csv
     @State private var dateRange: ExportDateRange = .last30Days
@@ -80,16 +82,10 @@ struct ExportView: View {
         Section {
             Picker(String(localized: "Format"), selection: $selectedFormat) {
                 ForEach(ExportFormat.allCases, id: \.self) { format in
-                    HStack {
-                        Image(systemName: format.icon)
-                        Text(format.label)
-                        if format == .pdf && !isPro {
-                            Image(systemName: "crown.fill")
-                                .foregroundStyle(.yellow)
-                                .font(.caption2)
-                        }
-                    }
-                    .tag(format)
+                    // One view per option: a segmented control turns each child
+                    // into a segment, and the PDF one could not be selected.
+                    Text(format == .pdf && !isPro ? "\(format.label) (Pepinillo+)" : format.label)
+                        .tag(format)
                 }
             }
             .pickerStyle(.segmented)
@@ -212,6 +208,7 @@ struct ExportView: View {
         exportError = nil
 
         do {
+            let persistence = PersistenceClient.live(container: modelContext.container)
             let (startDate, endDate) = dateRange.dateInterval()
 
             let tasks: [TaskItemDTO]
@@ -308,13 +305,6 @@ enum ExportFormat: String, CaseIterable {
         switch self {
         case .csv: return "CSV"
         case .pdf: return "PDF"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .csv: return "doc.text"
-        case .pdf: return "doc.richtext"
         }
     }
 }

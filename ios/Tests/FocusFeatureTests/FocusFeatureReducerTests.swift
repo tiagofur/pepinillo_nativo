@@ -139,6 +139,51 @@ struct FocusFeatureReducerTests {
         #expect(liveActivityStarted.value == true)
     }
 
+    /// The widget is only reloaded at the start, so a placeholder "1" stayed on it
+    /// for the whole third Pomodoro of the day.
+    @Test func startPublishesTheRealCyclePositionToTheWidget() async {
+        AppGroupDefaults.clearActiveSession()
+        defer { AppGroupDefaults.clearActiveSession() }
+        let engineSession = FocusSessionState(
+            id: UUID(),
+            mode: .pomodoro,
+            phase: .work(number: 3, total: 4),
+            startedAt: .now,
+            elapsedSeconds: 0,
+            targetDuration: 25 * 60,
+            remainingSeconds: 25 * 60,
+            progress: 0,
+            pomodoroNumber: 3,
+            totalPomodoros: 4
+        )
+        let numberBeforeEngine = LockIsolated<Int?>(-1)
+        let store = TestStore(
+            initialState: FocusFeature.State(selectedMode: .pomodoro)
+        ) {
+            FocusFeature()
+        } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
+            $0.focusClient.start = { _, _, _, _, _, _, _ in
+                numberBeforeEngine.setValue(AppGroupDefaults.activeSessionPomodoroNumber)
+            }
+            $0.focusClient.currentState = { engineSession }
+            $0.focusClient.events = { AsyncStream { $0.finish() } }
+            $0.liveActivityClient.isAvailable = { false }
+            $0.soundscapeClient.play = { _, _ in }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.notificationClient.requestAuthorization = { false }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.startTapped())
+        await store.finish()
+
+        #expect(numberBeforeEngine.value == nil)
+        #expect(AppGroupDefaults.activeSessionPomodoroNumber == 3)
+    }
+
     @Test func startPomodoroSetsCorrectState() async {
         let store = TestStore(
             initialState: FocusFeature.State(selectedMode: .pomodoro)

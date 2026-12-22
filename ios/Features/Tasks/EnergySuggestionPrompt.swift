@@ -111,7 +111,7 @@ struct EnergySuggestionPrompt: View {
             Image(systemName: suggestedLevel.icon)
                 .font(.title3)
                 .foregroundStyle(suggestedLevel.color)
-                .frame(width: 28)
+                .frame(minWidth: 28)
 
             VStack(alignment: .leading, spacing: 2) {
                 (Text(suggestedLevel.displayName)
@@ -123,7 +123,7 @@ struct EnergySuggestionPrompt: View {
                 Text(EnergySuggestion.suggestionReason(forHour: hour))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)

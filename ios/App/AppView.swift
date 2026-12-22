@@ -251,15 +251,7 @@ struct AppView: View {
         GeometryReader { geo in
             let isNarrowOrPortrait = geo.size.width < 768 || geo.size.width <= geo.size.height
             if isNarrowOrPortrait && sizeClass == .regular {
-                VStack(spacing: 0) {
-                    CompactTopTabBar(
-                        selectedTab: store.selectedTab,
-                        onSelectTab: { tab in store.send(.tabSelected(tab)) }
-                    )
-                    tabContent(for: store.selectedTab)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .background(Color.pepinilloSystemBackground)
+                compactTabLayout
             } else {
                 standardTabView
             }
@@ -335,22 +327,72 @@ struct AppView: View {
         .focusedValue(\.appStore, store)
     }
 
+    // MARK: - Compact Layout (iPad portrait)
+
+    /// Tab bar above the content, over the same background as the screen so it
+    /// leaves no band. Focus takes it as an inset inside its NavigationStack (which
+    /// ignores insets from outside) because its gradient runs behind the bar.
+    @ViewBuilder
+    private var compactTabLayout: some View {
+        if store.selectedTab == .focus {
+            focusTab(hasTopBar: true)
+        } else {
+            VStack(spacing: 0) {
+                compactTabBar
+                tabContent(for: store.selectedTab)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(
+                store.selectedTab == .plan
+                    ? Color.pepinilloSystemBackground
+                    : Color.pepinilloSystemGroupedBackground
+            )
+        }
+    }
+
+    private var compactTabBar: some View {
+        CompactTopTabBar(
+            selectedTab: store.selectedTab,
+            onSelectTab: { tab in store.send(.tabSelected(tab)) }
+        )
+    }
+
+    private func focusTab(hasTopBar: Bool) -> some View {
+        NavigationStack {
+            Group {
+                // A real branch: an inset with nothing inside still takes room.
+                if hasTopBar {
+                    focusView.safeAreaInset(edge: .top, spacing: 0) { compactTabBar }
+                } else {
+                    focusView
+                }
+            }
+            .withAmbientBackground()
+            .onAppear {
+                // Today and the streak are shown here too: without this they
+                // read zero until the Dashboard was opened.
+                if !store.analytics.hasLoadedData { store.send(.analytics(.refresh)) }
+            }
+        }
+        .tabContentAccent()
+    }
+
+    private var focusView: some View {
+        FocusView(
+            store: store.scope(state: \.focus, action: \.focus),
+            streakDays: store.analytics.currentStreakDays,
+            sessionsToday: store.analytics.todaySessions,
+            totalFocusMinutesToday: store.analytics.todayFocusMinutes
+        )
+    }
+
     // MARK: - Tab Content Router (iOS 17 fallback)
 
     @ViewBuilder
     private func tabContent(for tab: AppFeature.Tab) -> some View {
         switch tab {
         case .focus:
-            NavigationStack {
-                FocusView(
-                    store: store.scope(state: \.focus, action: \.focus),
-                    streakDays: store.analytics.currentStreakDays,
-                    sessionsToday: store.analytics.sessionsCompleted,
-                    totalFocusMinutesToday: store.analytics.totalFocusMinutes
-                )
-                .withAmbientBackground()
-            }
-            .tabContentAccent()
+            focusTab(hasTopBar: false)
 
         case .plan:
             PlanSplitView(store: store.scope(state: \.tasks, action: \.tasks))

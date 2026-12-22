@@ -48,21 +48,31 @@ struct SummaryCard: View {
 struct ModeShareRow: View {
     let share: AnalyticsFeature.State.ModeShare
     let theme: AppTheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                Text(share.mode.icon)
-                    .accessibilityHidden(true)
-                Text(share.mode.displayName)
-                    .font(.subheadline)
-                Spacer()
-                Text("\(share.minutes)m")
-                    .font(NumericFont.inline())
-                    .foregroundStyle(.secondary)
-                Text("\(Int(share.percentage * 100))%")
-                    .font(NumericFont.inline())
-                    .frame(width: 40, alignment: .trailing)
+        let isLargeText = dynamicTypeSize.isAccessibilitySize
+        // Large text: the figures go under the name, or each digit wraps.
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout())
+        VStack(alignment: .leading, spacing: 4) {
+            layout {
+                HStack {
+                    Text(share.mode.icon)
+                        .accessibilityHidden(true)
+                    Text(share.mode.displayName)
+                        .font(.subheadline)
+                }
+                if !isLargeText { Spacer() }
+                HStack {
+                    Text("\(share.minutes)m")
+                        .font(NumericFont.inline())
+                        .foregroundStyle(.secondary)
+                    Text("\(Int((share.percentage * 100).rounded()))%")
+                        .font(NumericFont.inline())
+                        .frame(minWidth: 40, alignment: .trailing)
+                }
             }
 
             GeometryReader { geo in
@@ -78,7 +88,7 @@ struct ModeShareRow: View {
             .frame(height: 6)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(share.mode.displayName), \(share.minutes) minutes, \(Int(share.percentage * 100)) percent")
+        .accessibilityLabel("\(share.mode.displayName), \(share.minutes) minutes, \(Int((share.percentage * 100).rounded())) percent")
     }
 }
 
@@ -95,7 +105,7 @@ struct PatternCard: View {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
-                .frame(width: 28, height: 28)
+                .frame(minWidth: 28, minHeight: 28)
                 .background(color.opacity(0.12), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -109,8 +119,8 @@ struct PatternCard: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
         .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.tile)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title): \(value)")
@@ -137,11 +147,13 @@ struct StreakCard: View {
                     .foregroundStyle(.secondary)
                 Text(String(localized: "\(days) days"))
                     .font(NumericFont.kpi())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(16)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) streak, \(days) days")

@@ -1,14 +1,21 @@
 // ExportReportView.swift
 // Pepinillo — Deep Work Companion for Apple
 //
-// SwiftUI view rendered by ImageRenderer to produce the PDF export report.
-// Layout targets a 612pt-wide canvas (US Letter) at 2× scale.
-// This view is intentionally self-contained: it reads only the ExportPayload
+// Content of the PDF export report, as blocks that ExportService draws one after
+// another. A block is never split between two pages.
+// It is intentionally self-contained: it reads only the ExportPayload
 // and uses no TCA or environment dependencies.
 
 import SwiftUI
 
-struct ExportReportView: View {
+/// A piece of the report that must stay whole on one page.
+struct ExportReportBlock {
+    let view: AnyView
+    /// A section title or table header must not be left alone at the page's foot.
+    var keepsWithNext = false
+}
+
+struct ExportReport {
     let payload: ExportPayload
 
     private static let dateFormatter: DateFormatter = {
@@ -63,27 +70,25 @@ struct ExportReportView: View {
         payload.dateRange.label
     }
 
-    // MARK: - Body
+    // MARK: - Blocks
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider().padding(.vertical, 16)
-            summarySection
-            if !payload.sessions.isEmpty {
-                Divider().padding(.vertical, 16)
-                sessionsSection
-            }
-            if !payload.tasks.isEmpty {
-                Divider().padding(.vertical, 16)
-                tasksSection
-            }
-            Spacer(minLength: 24)
-            footer
-        }
-        .padding(36)
-        .background(Color.white)
-        .environment(\.colorScheme, .light)
+    @MainActor
+    var blocks: [ExportReportBlock] {
+        var blocks = [
+            ExportReportBlock(view: AnyView(header)),
+            ExportReportBlock(view: AnyView(VStack(spacing: 0) {
+                sectionDivider
+                summarySection
+            }))
+        ]
+        if !payload.sessions.isEmpty { blocks += sessionBlocks }
+        if !payload.tasks.isEmpty { blocks += taskBlocks }
+        blocks.append(ExportReportBlock(view: AnyView(footer)))
+        return blocks
+    }
+
+    private var sectionDivider: some View {
+        Divider().padding(.vertical, 16)
     }
 
     // MARK: - Header
@@ -183,89 +188,94 @@ struct ExportReportView: View {
         }
     }
 
-    // MARK: - Sessions Table
+    // MARK: - Tables
 
-    private var sessionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle(String(localized: "Focus Sessions"))
+    /// Rows per table; the CSV has them all.
+    private static let maxRows = 30
 
-            // Table header
-            tableRow(
-                cells: [
-                    String(localized: "export.table.date", defaultValue: "Date"),
-                    String(localized: "export.table.mode", defaultValue: "Mode"),
-                    String(localized: "export.table.duration", defaultValue: "Duration"),
-                    String(localized: "export.table.completed", defaultValue: "Completed")
-                ],
-                isHeader: true
-            )
-
-            let displayedSessions = Array(payload.sessions.prefix(30))
-            ForEach(Array(displayedSessions.enumerated()), id: \.offset) { index, session in
-                tableRow(
-                    cells: [
-                        Self.shortDateFormatter.string(from: session.startedAt),
-                        modeDisplayName(session.mode),
-                        formatDuration(session.actualDuration),
-                        session.wasCompleted
-                            ? String(localized: "export.yes", defaultValue: "Yes")
-                            : String(localized: "export.no", defaultValue: "No")
-                    ],
-                    isHeader: false,
-                    isEven: index % 2 == 1
-                )
-            }
-
-            if payload.sessions.count > 30 {
-                Text(String(localized: "export.sessions.truncated",
-                            defaultValue: "Showing 30 of \(payload.sessions.count) sessions. Full data available in the CSV export."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(.gray))
-                    .padding(.top, 4)
-            }
-        }
+    @MainActor
+    private var sessionBlocks: [ExportReportBlock] {
+        tableBlocks(
+            title: String(localized: "Focus Sessions"),
+            columns: [
+                String(localized: "export.table.date", defaultValue: "Date"),
+                String(localized: "export.table.mode", defaultValue: "Mode"),
+                String(localized: "export.table.duration", defaultValue: "Duration"),
+                String(localized: "export.table.completed", defaultValue: "Completed")
+            ],
+            rows: payload.sessions.prefix(Self.maxRows).map { session in
+                [
+                    Self.shortDateFormatter.string(from: session.startedAt),
+                    modeDisplayName(session.mode),
+                    formatDuration(session.actualDuration),
+                    session.wasCompleted
+                        ? String(localized: "export.yes", defaultValue: "Yes")
+                        : String(localized: "export.no", defaultValue: "No")
+                ]
+            },
+            note: payload.sessions.count > Self.maxRows
+                ? String(localized: "export.sessions.truncated",
+                         defaultValue: "Showing 30 of \(payload.sessions.count) sessions. Full data available in the CSV export.")
+                : nil
+        )
     }
 
-    // MARK: - Tasks Table
+    @MainActor
+    private var taskBlocks: [ExportReportBlock] {
+        tableBlocks(
+            title: String(localized: "Tasks & Completions"),
+            columns: [
+                String(localized: "export.table.task", defaultValue: "Task"),
+                String(localized: "export.table.priority", defaultValue: "Priority"),
+                String(localized: "export.table.pomodoros", defaultValue: "Pomodoros"),
+                String(localized: "export.table.status", defaultValue: "Status")
+            ],
+            rows: payload.tasks.prefix(Self.maxRows).map { task in
+                [
+                    task.title,
+                    task.priority.displayName,
+                    "\(task.completedPomodoros)/\(task.estimatedPomodoros)",
+                    task.isCompleted
+                        ? String(localized: "export.status.done", defaultValue: "Done")
+                        : String(localized: "export.status.pending", defaultValue: "Pending")
+                ]
+            },
+            note: payload.tasks.count > Self.maxRows
+                ? String(localized: "export.tasks.truncated",
+                         defaultValue: "Showing 30 of \(payload.tasks.count) tasks. Full data available in the CSV export.")
+                : nil
+        )
+    }
 
-    private var tasksSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle(String(localized: "Tasks & Completions"))
-
-            tableRow(
-                cells: [
-                    String(localized: "export.table.task", defaultValue: "Task"),
-                    String(localized: "export.table.priority", defaultValue: "Priority"),
-                    String(localized: "export.table.pomodoros", defaultValue: "Pomodoros"),
-                    String(localized: "export.table.status", defaultValue: "Status")
-                ],
-                isHeader: true
-            )
-
-            let displayedTasks = Array(payload.tasks.prefix(30))
-            ForEach(Array(displayedTasks.enumerated()), id: \.offset) { index, task in
-                tableRow(
-                    cells: [
-                        task.title,
-                        task.priority.displayName,
-                        "\(task.completedPomodoros)/\(task.estimatedPomodoros)",
-                        task.isCompleted
-                            ? String(localized: "export.status.done", defaultValue: "Done")
-                            : String(localized: "export.status.pending", defaultValue: "Pending")
-                    ],
-                    isHeader: false,
-                    isEven: index % 2 == 1
-                )
-            }
-
-            if payload.tasks.count > 30 {
-                Text(String(localized: "export.tasks.truncated",
-                            defaultValue: "Showing 30 of \(payload.tasks.count) tasks. Full data available in the CSV export."))
+    @MainActor
+    private func tableBlocks(
+        title: String,
+        columns: [String],
+        rows: [[String]],
+        note: String?
+    ) -> [ExportReportBlock] {
+        var blocks = [ExportReportBlock(
+            view: AnyView(VStack(alignment: .leading, spacing: 0) {
+                sectionDivider
+                sectionTitle(title).padding(.bottom, 10)
+                tableRow(cells: columns, isHeader: true)
+            }),
+            keepsWithNext: true
+        )]
+        blocks += rows.enumerated().map { index, cells in
+            ExportReportBlock(view: AnyView(
+                tableRow(cells: cells, isHeader: false, isEven: index % 2 == 1)
+            ))
+        }
+        if let note {
+            blocks.append(ExportReportBlock(view: AnyView(
+                Text(note)
                     .font(.system(size: 10))
                     .foregroundStyle(Color(.gray))
-                    .padding(.top, 4)
-            }
+                    .padding(.top, 12)
+            )))
         }
+        return blocks
     }
 
     // MARK: - Footer
@@ -280,7 +290,7 @@ struct ExportReportView: View {
                 .font(.system(size: 9))
                 .foregroundStyle(Color(.lightGray))
         }
-        .padding(.top, 8)
+        .padding(.top, 32)
     }
 
     // MARK: - Reusable Components
@@ -334,7 +344,7 @@ struct ExportReportView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 7)
                     .padding(.horizontal, 4)
             }
         }

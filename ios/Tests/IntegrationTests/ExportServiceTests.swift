@@ -12,6 +12,24 @@ import Foundation
 @Suite("ExportService")
 struct ExportServiceTests {
 
+    // MARK: - PDF Pages
+
+    @Test("A block that does not fit starts the next page whole")
+    func pdfBlocksAreNotSplit() {
+        let pages = ExportService.paginate(
+            heights: [40, 40, 40], keepsWithNext: [false, false, false], pageHeight: 100
+        )
+        #expect(pages == [[0, 1], [2]])
+    }
+
+    @Test("A table header moves to the next page with its first row")
+    func pdfHeaderStaysWithItsFirstRow() {
+        let pages = ExportService.paginate(
+            heights: [70, 20, 20], keepsWithNext: [false, true, false], pageHeight: 100
+        )
+        #expect(pages == [[0], [1, 2]])
+    }
+
     // MARK: - CSV Escaping
 
     @Test("Plain value is returned as-is")

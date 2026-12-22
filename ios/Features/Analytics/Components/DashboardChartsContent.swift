@@ -11,6 +11,7 @@ import Charts
 import ComposableArchitecture
 
 struct DashboardChartsContent: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let store: StoreOf<AnalyticsFeature>
 
     @Environment(\.appTheme) private var theme
@@ -90,7 +91,7 @@ struct DashboardChartsContent: View {
                 switch store.period {
                 case .week:
                     AxisMarks(values: .stride(by: .day)) { _ in
-                        AxisValueLabel(format: .dateTime.weekday(.abbreviated))
+                        AxisValueLabel(format: .dateTime.weekday(.abbreviated), centered: true)
                     }
                 case .month:
                     AxisMarks(values: .automatic(desiredCount: 6)) { _ in
@@ -129,7 +130,13 @@ struct DashboardChartsContent: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible()),
+                    count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
+                ),
+                spacing: 10
+            ) {
                 PatternCard(
                     title: String(localized: "Peak Hours"),
                     value: store.peakHourRange.isEmpty ? "–" : store.peakHourRange,
@@ -138,7 +145,10 @@ struct DashboardChartsContent: View {
                 )
                 PatternCard(
                     title: String(localized: "Best Day"),
-                    value: store.bestDayOfWeek.isEmpty ? "–" : store.bestDayOfWeek,
+                    value: store.bestDayOfWeek.isEmpty
+                        ? "–"
+                        // Weekdays are lowercase in Spanish and Portuguese; here it stands alone.
+                        : store.bestDayOfWeek.prefix(1).uppercased() + store.bestDayOfWeek.dropFirst(),
                     icon: "calendar",
                     color: .purple
                 )
@@ -198,6 +208,7 @@ struct DashboardChartsContent: View {
                 color: .yellow
             )
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - Helpers

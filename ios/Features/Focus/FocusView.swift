@@ -266,7 +266,7 @@ struct FocusView: View {
             modePickerHeader
             // 300pt: a touch larger on iPhone — parity with the Android ring's visual
             // weight (Tiago's side-by-side, #776 Batch B feedback).
-            focusCoreBody(timerMaxSize: sizeClass == .regular ? 480 : 300)
+            focusCoreBody(timerMaxSize: sizeClass == .regular ? 400 : 300)
         }
     }
 
@@ -810,6 +810,9 @@ struct ModePickerView: View {
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 10
 
     var body: some View {
+        // Four modes share one row: past this size their names no longer fit.
+        let iconSize = min(iconSize, 28)
+        let labelSize = min(labelSize, 15)
         HStack(spacing: 6) {
             ForEach(FocusMode.allCases) { mode in
                 let isSelected = selectedMode == mode

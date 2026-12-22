@@ -135,20 +135,32 @@ private struct ResumeSessionView: View {
     let onDiscard: () -> Void
 
     var body: some View {
+        // Scrolls only when large text does not fit; it used to be cut.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .pepinilloSheetStyle()
+    }
+
+    private var content: some View {
         VStack(spacing: 20) {
             Image(systemName: "timer")
                 .font(.system(size: 44))
                 .foregroundStyle(Color.accentColor)
             Text(String(localized: "Resume Focus Session?"))
                 .font(.title2.bold())
+                .multilineTextAlignment(.center)
             if let remaining = spec.remaining {
                 let minutes = Int(remaining) / 60
                 let seconds = Int(remaining) % 60
                 Text(String(localized: "\(spec.mode.displayName) · \(minutes):\(String(format: "%02d", seconds)) left"))
                     .font(.headline)
+                    .multilineTextAlignment(.center)
             } else {
                 Text(String(localized: "\(spec.mode.displayName) · open session"))
                     .font(.headline)
+                    .multilineTextAlignment(.center)
             }
             Text(String(localized: "Your last session ended unexpectedly."))
                 .font(.subheadline)
@@ -164,6 +176,5 @@ private struct ResumeSessionView: View {
                 .frame(minHeight: 52)
         }
         .padding(24)
-        .pepinilloSheetStyle()
     }
 }

@@ -131,7 +131,7 @@ struct WeeklyReviewView: View {
                 title: String(localized: "Focus Time"),
                 value: formatMinutes(store.currentWeekMinutes),
                 delta: store.minutesDelta,
-                deltaLabel: "\(abs(store.minutesDelta))m",
+                deltaLabel: formatMinutes(abs(store.minutesDelta)),
                 trend: store.minutesTrend,
                 color: theme.pomodoroColor
             )
@@ -161,6 +161,17 @@ struct WeeklyReviewView: View {
                     )
                     .foregroundStyle(theme.pomodoroColor.gradient)
                     .cornerRadius(4)
+                }
+            }
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisValueLabel {
+                        // Whole weekday names do not fit under seven bars.
+                        if let name = value.as(String.self),
+                           let day = store.dailyBreakdown.first(where: { $0.dayName == name }) {
+                            Text(day.id.formatted(.dateTime.weekday(.abbreviated)))
+                        }
+                    }
                 }
             }
             .chartYAxis {
@@ -213,7 +224,8 @@ struct WeeklyReviewView: View {
                         Text(String(localized: "Best Day"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("\(dayName) — \(formatMinutes(store.bestDayMinutes))")
+                        // Weekdays are lowercase in Spanish and Portuguese; here it starts the line.
+                        Text("\(dayName.prefix(1).uppercased() + dayName.dropFirst()) — \(formatMinutes(store.bestDayMinutes))")
                             .font(.title3)
                             .fontWeight(.bold)
                     }
@@ -230,12 +242,12 @@ struct WeeklyReviewView: View {
 
     private var modeBreakdown: some View {
         Group {
-            if !store.modeDistribution.isEmpty {
+            if store.modeDistribution.contains(where: { $0.minutes > 0 }) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(String(localized: "Mode Distribution"))
                         .font(.headline)
 
-                    ForEach(store.modeDistribution) { item in
+                    ForEach(store.modeDistribution.filter { $0.minutes > 0 }) { item in
                         HStack {
                             Text(item.mode.icon)
                             Text(item.mode.displayName)

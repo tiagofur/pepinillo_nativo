@@ -401,6 +401,9 @@ struct AuthView: View {
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { handleAppleSignInResult($0) }
             .signInWithAppleButtonStyle(colorScheme == .dark ? .black : .white)
+            // Its own label showed faintly behind ours.
+            .blur(radius: 16)
+            .clipShape(Capsule())
             .opacity(0.015)
             .frame(maxWidth: .infinity)
             .frame(height: 50)
