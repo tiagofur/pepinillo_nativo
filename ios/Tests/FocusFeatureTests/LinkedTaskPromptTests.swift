@@ -34,6 +34,7 @@ struct LinkedTaskPromptTests {
             $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
             $0.notificationClient.scheduleSessionComplete = { _, _ in }
             $0.notificationClient.clearActiveSession = {}
+            $0.notificationClient.cancelBreakEnd = {}
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = {}
             $0.healthClient.isAuthorized = { false }
