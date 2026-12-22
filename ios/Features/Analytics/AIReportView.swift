@@ -206,6 +206,7 @@ struct AIReportView: View {
                         .padding(.top, 3)
                     Text(highlight)
                         .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -226,6 +227,7 @@ struct AIReportView: View {
             ForEach(insights) { insight in
                 Text(insight.text)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(color.opacity(0.08))
@@ -255,6 +257,7 @@ struct AIReportView: View {
                         .frame(width: 20, alignment: .leading)
                     Text(recommendation)
                         .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

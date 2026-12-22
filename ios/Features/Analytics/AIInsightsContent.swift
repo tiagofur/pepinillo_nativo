@@ -6,6 +6,7 @@
 // and actionable recommendations.
 // Uses Apple Foundation Models (iOS 26+) with template fallback.
 
+import SwiftData
 import SwiftUI
 import ComposableArchitecture
 
@@ -14,6 +15,7 @@ struct AIInsightsContent: View {
     let analyticsStore: StoreOf<AnalyticsFeature>
 
     @Environment(\.appTheme) private var theme
+    @Environment(\.modelContext) private var modelContext
     @State private var reportStore: StoreOf<AIReportFeature>?
 
     var body: some View {
@@ -32,6 +34,10 @@ struct AIInsightsContent: View {
             if reportStore == nil {
                 reportStore = Store(initialState: AIReportFeature.State(period: period)) {
                     AIReportFeature()
+                } withDependencies: {
+                    // A store of its own does not inherit the app's client: with
+                    // the empty default every report was written from no sessions.
+                    $0.persistenceClient = PersistenceClient.live(container: modelContext.container)
                 }
             }
         }
@@ -233,13 +239,19 @@ struct AIReportContentView: View {
 
     // MARK: - Productivity Score
 
+    @ViewBuilder
     private func productivityScoreCard(_ report: ProductivityReportDTO) -> some View {
-        let score = computeScore(from: report)
+        if let score = score(of: report) {
+            scoreCard(score)
+        }
+    }
+
+    private func scoreCard(_ score: Int) -> some View {
         let color = scoreColor(score)
         let label = scoreLabel(score)
 
         return VStack(spacing: 12) {
-            Text(String(localized: "Productivity Score"))
+            Text(String(localized: "Focus Score"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
 
@@ -289,6 +301,7 @@ struct AIReportContentView: View {
                         .padding(.top, 3)
                     Text(highlight)
                         .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -314,6 +327,7 @@ struct AIReportContentView: View {
                         .padding(.top, 3)
                     Text(insight.text)
                         .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -343,6 +357,7 @@ struct AIReportContentView: View {
                         .frame(width: 20, alignment: .leading)
                     Text(recommendation)
                         .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -354,18 +369,12 @@ struct AIReportContentView: View {
 
     // MARK: - Score Helpers
 
-    private func computeScore(from report: ProductivityReportDTO) -> Int {
-        // Base score from number of highlights and insights
-        let highlightScore = min(report.highlights.count * 10, 30)
-        let achievementCount = report.insights.filter { $0.category == "achievement" }.count
-        let patternCount = report.insights.filter { $0.category == "pattern" }.count
-        let improvementCount = report.insights.filter { $0.category == "improvement" }.count
-        let insightScore = min((achievementCount * 12 + patternCount * 8), 40)
-        let recommendationBonus = min(report.recommendations.count * 3, 15)
-        let improvementPenalty = min(improvementCount * 5, 20)
-
-        let raw = 40 + highlightScore + insightScore + recommendationBonus - improvementPenalty
-        return max(10, min(100, raw))
+    /// The focus score of the period, from the data the report was written from.
+    private func score(of report: ProductivityReportDTO) -> Int? {
+        guard let data = report.rawPayload.data(using: .utf8),
+              let payload = try? JSONDecoder().decode(ReportPayload.self, from: data),
+              payload.summary.sessions > 0 else { return nil }
+        return payload.summary.focusQualityScore
     }
 
     private func scoreColor(_ score: Int) -> Color {
