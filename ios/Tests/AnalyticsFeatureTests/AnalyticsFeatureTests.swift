@@ -122,6 +122,24 @@ struct AnalyticsFeatureTests {
         #expect(store.state.longestStreakDays == 0)
     }
 
+    /// Focus loads the data at launch; opening the stats must still be donated
+    /// to Siri, without a second load.
+    @Test func openingStatsAlreadyLoadedOnlyDonates() async {
+        let donations = LockIsolated(0)
+        var state = AnalyticsFeature.State()
+        state.hasLoadedData = true
+        let store = TestStore(initialState: state) {
+            AnalyticsFeature()
+        } withDependencies: {
+            $0.intentDonationClient.donateCheckStats = { donations.withValue { $0 += 1 } }
+        }
+
+        await store.send(.onAppear)
+        await store.finish()
+
+        #expect(donations.value == 1)
+    }
+
     @Test func chartDataFilledForAllDaysInPeriod() async {
         let prefs = emptyPrefs()
         let store = TestStore(initialState: AnalyticsFeature.State()) {

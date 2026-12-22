@@ -128,7 +128,7 @@ struct MonthlyReviewView: View {
                 title: String(localized: "Focus Time"),
                 value: formatMinutes(store.currentMonthMinutes),
                 delta: store.minutesDelta,
-                deltaLabel: "\(abs(store.minutesDelta))m",
+                deltaLabel: formatMinutes(abs(store.minutesDelta)),
                 trend: store.minutesTrend,
                 color: theme.pomodoroColor
             )
@@ -247,12 +247,12 @@ struct MonthlyReviewView: View {
 
     private var modeBreakdown: some View {
         Group {
-            if !store.modeDistribution.isEmpty {
+            if store.modeDistribution.contains(where: { $0.minutes > 0 }) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(String(localized: "Mode Distribution"))
                         .font(.headline)
 
-                    ForEach(store.modeDistribution) { item in
+                    ForEach(store.modeDistribution.filter { $0.minutes > 0 }) { item in
                         HStack {
                             Text(item.mode.icon)
                             Text(item.mode.displayName)

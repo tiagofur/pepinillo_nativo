@@ -57,7 +57,8 @@ private struct AchievementCard: View {
             Text(userAchievement.achievement.title)
                 .font(.caption2)
                 .fontWeight(.medium)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2, reservesSpace: true)
 
             if !userAchievement.isUnlocked {
                 ProgressView(value: userAchievement.progressFraction)
@@ -72,6 +73,7 @@ private struct AchievementCard: View {
         .frame(width: 100)
         .padding(.vertical, 12)
         .padding(.horizontal, 8)
+        .frame(maxHeight: .infinity)
         .background(
             userAchievement.isUnlocked
                 ? Color.accentColor.opacity(0.12)

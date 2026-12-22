@@ -230,7 +230,7 @@ struct TaskAnalyticsView: View {
                             Text("\(seconds / 60)m")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                            Text("\(Int(percentage * 100))%")
+                            Text("\(Int((percentage * 100).rounded()))%")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                                 .frame(width: 40, alignment: .trailing)
@@ -249,7 +249,7 @@ struct TaskAnalyticsView: View {
                         .frame(height: 6)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(focusMode?.displayName ?? mode), \(seconds / 60) minutes, \(Int(percentage * 100)) percent")
+                    .accessibilityLabel("\(focusMode?.displayName ?? mode), \(seconds / 60) minutes, \(Int((percentage * 100).rounded())) percent")
                 }
             }
         }
@@ -260,18 +260,7 @@ struct TaskAnalyticsView: View {
     // MARK: - Peak Hour
 
     private func peakHourSection(_ peakHour: Int) -> some View {
-        let endHour = (peakHour + 2) % 24
-        let fmt = DateFormatter()
-        fmt.dateFormat = "h a"
-        let calendar = Calendar.current
-        var sc = DateComponents(); sc.hour = peakHour
-        var ec = DateComponents(); ec.hour = endHour
-        let peakLabel: String
-        if let sd = calendar.date(from: sc), let ed = calendar.date(from: ec) {
-            peakLabel = "\(fmt.string(from: sd))–\(fmt.string(from: ed))"
-        } else {
-            peakLabel = "–"
-        }
+        let peakLabel = PeakHourLabel.text(startHour: peakHour)
 
         return HStack(spacing: 12) {
             Image(systemName: "clock.fill")

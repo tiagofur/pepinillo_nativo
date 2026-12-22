@@ -53,7 +53,7 @@ struct ReflectionCard: View {
                 Image(systemName: icon)
                     .font(.title3)
                     .foregroundStyle(color)
-                    .frame(width: 36)
+                    .frame(minWidth: 36)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -70,7 +70,7 @@ struct ReflectionCard: View {
                     .accessibilityHidden(true)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: GlassCornerRadius.card))
             .overlay {
                 RoundedRectangle(cornerRadius: GlassCornerRadius.card)

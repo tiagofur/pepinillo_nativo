@@ -112,7 +112,7 @@ struct AnalyticsFeature {
             let minutes: Int
             let percentage: Double
 
-            var label: String { "\(mode.displayName) \(Int(percentage * 100))%" }
+            var label: String { "\(mode.displayName) \(Int((percentage * 100).rounded()))%" }
         }
     }
 
@@ -185,12 +185,13 @@ struct AnalyticsFeature {
             switch action {
 
             case .onAppear:
-                guard !state.isLoading, !state.hasLoadedData else { return .none }
+                // Focus may have loaded the data already; opening the stats still counts.
+                let donation: Effect<Action> = .run { [intentDonation] _ in
+                    await intentDonation.donateCheckStats()
+                }
+                guard !state.isLoading, !state.hasLoadedData else { return donation }
                 state.isLoading = true
-                return .merge(
-                    loadData(for: state.period, isPro: state.isProUser),
-                    .run { [intentDonation] _ in await intentDonation.donateCheckStats() }
-                )
+                return .merge(loadData(for: state.period, isPro: state.isProUser), donation)
 
             case .refresh:
                 // Never skipped: a load already running may have read the data from
@@ -508,16 +509,7 @@ struct AnalyticsFeature {
         let peakHour = hourBuckets.max(by: { $0.value < $1.value })?.key ?? -1
         let peakHourRange: String
         if peakHour >= 0 {
-            let endHour = (peakHour + 2) % 24
-            let fmt = DateFormatter()
-            fmt.dateFormat = "h a"
-            var sc = DateComponents(); sc.hour = peakHour
-            var ec = DateComponents(); ec.hour = endHour
-            if let sd = calendar.date(from: sc), let ed = calendar.date(from: ec) {
-                peakHourRange = "\(fmt.string(from: sd))–\(fmt.string(from: ed))"
-            } else {
-                peakHourRange = ""
-            }
+            peakHourRange = PeakHourLabel.text(startHour: peakHour)
         } else {
             peakHourRange = ""
         }
@@ -568,5 +560,22 @@ struct AnalyticsFeature {
                 progress: progress
             )
         }
+    }
+}
+
+// MARK: - Peak hour label
+
+/// "9 AM–11 AM", or "09:00–11:00" where the clock has 24 hours.
+enum PeakHourLabel {
+    static func text(startHour: Int, locale: Locale = .current) -> String {
+        let hourOnly = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        // A bare "09–11" does not read as a time: a 24-hour clock needs minutes.
+        formatter.setLocalizedDateFormatFromTemplate(hourOnly.contains("a") ? "j" : "jmm")
+        let hours = [startHour, (startHour + 2) % 24].compactMap { hour in
+            Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 15, hour: hour))
+        }
+        return hours.map(formatter.string(from:)).joined(separator: "–")
     }
 }
