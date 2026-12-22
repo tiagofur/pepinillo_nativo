@@ -26,4 +26,16 @@ class ChartAxisTest {
             assertEquals("labels repeat for $max: $labels", labels.size, labels.toSet().size)
         }
     }
+
+    // #1177: the 30-day points were still on screen when the 7-day labels arrived.
+    @Test
+    fun `a day without its label never returns an empty text`() {
+        val week = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+        assertEquals("mar", chartDayLabel(week, 1))
+        for (index in listOf(-1, 7, 29, 364)) {
+            assertTrue("empty label at $index", chartDayLabel(week, index).isNotEmpty())
+        }
+        assertTrue(chartDayLabel(null, 0).isNotEmpty())
+        assertTrue(chartDayLabel(listOf(""), 0).isNotEmpty())
+    }
 }
