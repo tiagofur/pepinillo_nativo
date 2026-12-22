@@ -31,10 +31,10 @@ struct LinkedTaskPromptTests {
             FocusFeature()
         } withDependencies: {
             $0.continuousClock = TestClock()
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.notificationClient.scheduleSessionComplete = { _, _ in }
             $0.notificationClient.clearActiveSession = {}
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = {}
             $0.healthClient.isAuthorized = { false }
@@ -111,7 +111,9 @@ struct LinkedTaskPromptTests {
         store.dependencies.focusClient.abandonSession = { stopped }
         await store.send(.stopTapped)
         await store.receive(\.stopAbandoned)
-        #expect((store.state.taskPrompt?.taskID == taskID) == completed)
+        if completed { await store.receive(\.showJournalSheet) }
+        await store.finish()
+        #expect((store.state.journal?.taskPrompt?.taskID == taskID) == completed)
         #expect(store.state.pendingTaskPrompt == nil)
     }
 

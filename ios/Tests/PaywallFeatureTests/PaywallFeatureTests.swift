@@ -745,18 +745,6 @@ struct PaywallFeatureTests {
 @MainActor
 struct NotificationClientTests {
 
-    @Test("scheduleBreakEnd sends one notification")
-    func testBreakEndScheduling() async {
-        nonisolated(unsafe) var scheduled: [String] = []
-        var overrideClient = NotificationClient.testValue
-        overrideClient.scheduleBreakEnd = { minutes in
-            scheduled.append("break-\(minutes)")
-        }
-
-        await overrideClient.scheduleBreakEnd(5)
-        #expect(scheduled == ["break-5"])
-    }
-
     @Test("cancelAll is callable without error")
     func testCancelAll() async {
         var client = NotificationClient.testValue

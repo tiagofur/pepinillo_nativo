@@ -93,6 +93,10 @@ struct AppFeature {
         /// launch; nil when no ghost qualified.
         var pendingGhostOffer: PendingGhostOffer?
 
+        /// Notification button tapped while the app was suspended, before the engine
+        /// reached the end of the phase it acts on.
+        var pendingNotificationAction: NotificationAction?
+
         @Presents var calendar: CalendarFeature.State?
 
         // Auth & Profile sheets
@@ -754,7 +758,7 @@ struct AppFeature {
                 // With a new session running, the pending one is not ours to cancel.
                 let cancelBreakEnd: Effect<Action> = state.focus.isRunning
                     ? .none
-                    : .run { [notificationClient] _ in await notificationClient.cancelBreakEnd() }
+                    : .run { [notificationClient] _ in await notificationClient.cancelPhaseEnd() }
                 guard let record = offer.snapshot.focusRecord else { return cancelBreakEnd }
                 return .merge(
                     cancelBreakEnd,
@@ -774,7 +778,7 @@ struct AppFeature {
                         .run { _ in
                             await liveActivityClient.end(false)
                             await notificationClient.clearActiveSession()
-                            await notificationClient.cancelBreakEnd()
+                            await notificationClient.cancelPhaseEnd()
                         }
                     )
                 }
@@ -1342,6 +1346,14 @@ struct AppFeature {
             // MARK: - Notification Action Bridge
 
             case .notificationActionReceived(let notifAction):
+                // iOS wakes a suspended app to deliver the button, before the engine
+                // has noticed that the phase ended. Keep it until the hold begins.
+                if notifAction.advancesPhase, state.focus.isRunning, !state.focus.isPaused,
+                   !state.focus.isWaitingForNextPhase,
+                   let end = AppGroupDefaults.activeSessionTimerEnd, end <= Date.now {
+                    state.pendingNotificationAction = notifAction
+                    return .none
+                }
                 switch notifAction {
                 case .startBreak:
                     // START_BREAK from work-phase-end notification: advance into the pending
@@ -1353,6 +1365,13 @@ struct AppFeature {
                     }
                     return .none
                 case .startSession:
+                    // The break ended inside a session: its next focus is on hold,
+                    // and a plain start is ignored while a session runs.
+                    if state.focus.isWaitingForNextPhase {
+                        return state.focus.pendingNextPhase?.isBreak == true
+                            ? .none
+                            : .send(.focus(.startNextPhaseTapped))
+                    }
                     return .send(.focus(.startTapped()))
                 case .pauseSession:
                     if state.focus.isPaused {
@@ -1487,9 +1506,12 @@ struct AppFeature {
                 // that will push a watch state update when autoStart is OFF. Without this,
                 // the watch never learns the engine entered the waiting state.
                 let watchState = WatchSessionState(from: state.focus)
-                return .run { [watchClient, watchState] _ in
+                let pushToWatch: Effect<Action> = .run { [watchClient, watchState] _ in
                     await watchClient.sendSessionState(watchState, true)
                 }
+                guard let button = state.pendingNotificationAction else { return pushToWatch }
+                state.pendingNotificationAction = nil
+                return .merge(pushToWatch, .send(.notificationActionReceived(button)))
 
             case .focus(.startNextPhaseTapped):
                 // The phone is leaving the waiting hold — push fresh state so the watch
@@ -1500,6 +1522,7 @@ struct AppFeature {
                 }
 
             case .focus(.stopTapped), .focus(.sessionCompleted):
+                state.pendingNotificationAction = nil
                 state.lastWatchSentElapsed = -1
                 state.lastWatchSentPhase = nil
                 let watchState = WatchSessionState(from: state.focus)
@@ -1806,8 +1829,11 @@ struct AppFeature {
                 // reads happen after saveSession has committed (FIX 1 + FIX 3).
                 return .merge(
                     sessionEventRefreshEffects(&state),
-                    sessionReviewGate
+                    sessionReviewGate(journalClosed: false)
                 )
+
+            case .focus(.journal(.dismiss)), .focus(.journal(.presented(.saved))):
+                return sessionReviewGate(journalClosed: true)
 
             case .focus(.delegate(.taskProgressChanged)):
                 // Same refresh path as sessionPersisted (deduped via cancelInFlight);
@@ -2159,9 +2185,14 @@ struct AppFeature {
     /// completed sessions, once per device. Only natural completions count
     /// (wasCompleted in the store); >= threshold also catches existing users
     /// after update. The flag lives in defaults — no SwiftData schema change.
-    private var sessionReviewGate: Effect<Action> {
+    /// The journal opens as the session is saved, so with it on the prompt waits
+    /// until it closes instead of covering what the user is writing.
+    private func sessionReviewGate(journalClosed: Bool) -> Effect<Action> {
         .run { [persistence, reviewClient] _ in
             guard !AppGroupDefaults.reviewRequestedMilestone else { return }
+            if !journalClosed {
+                guard try await !persistence.fetchPreferences().showJournalAfterSession else { return }
+            }
             let sessions = try await persistence.fetchSessions(.distantPast, Date.now)
             guard sessions.filter(\.wasCompleted).count >= ReviewPrompt.completedSessionsThreshold else { return }
             AppGroupDefaults.reviewRequestedMilestone = true

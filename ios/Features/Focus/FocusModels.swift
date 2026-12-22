@@ -218,6 +218,7 @@ public struct FocusSessionState: Sendable, Equatable {
     public var isPaused: Bool = false
     public var pausedAt: Date?
     public var totalPausedDuration: TimeInterval = 0
+    public var pauseCount: Int = 0
     public var linkedTaskID: UUID?
     public var pomodoroNumber: Int?                // only for Pomodoro mode
     public var totalPomodoros: Int?                 // pomodorosPerCycle (Pomodoro mode only)

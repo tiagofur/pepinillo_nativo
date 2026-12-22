@@ -40,10 +40,15 @@ struct ReviewPromptTests {
     private func configureDependencies(
         _ deps: inout DependencyValues,
         sessions: [SessionRecordDTO],
-        recorder: ReviewRecorder
+        recorder: ReviewRecorder,
+        journal: Bool = false
     ) {
         deps.persistenceClient.fetchSessions = { _, _ in sessions }
-        deps.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+        deps.persistenceClient.fetchPreferences = {
+            var preferences = UserPreferencesDTO()
+            preferences.showJournalAfterSession = journal
+            return preferences
+        }
         deps.persistenceClient.savePreferences = { _ in }
         deps.persistenceClient.fetchTasks = { [] }
         // The analytics refresh rides the same delegate path — stub every
@@ -87,6 +92,34 @@ struct ReviewPromptTests {
 
         #expect(recorder.calls == 1)
         #expect(AppGroupDefaults.reviewRequestedMilestone == true)
+    }
+
+    @Test("the prompt waits until the journal closes")
+    func promptWaitsForTheJournal() async {
+        let recorder = ReviewRecorder()
+        AppGroupDefaults.reviewRequestedMilestone = false
+        defer { AppGroupDefaults.reviewRequestedMilestone = false }
+
+        var state = AppFeature.State()
+        state.focus.journal = SessionJournalFeature.State(
+            sessionID: UUID(), modeName: FocusMode.pomodoro.rawValue, durationFormatted: "25:00"
+        )
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            configureDependencies(
+                &$0, sessions: (0..<3).map { _ in session(completed: true) }, recorder: recorder, journal: true
+            )
+        }
+        store.exhaustivity = .off
+
+        await store.send(.focus(.delegate(.sessionPersisted)))
+        await store.finish()
+        #expect(recorder.calls == 0)
+
+        await store.send(.focus(.journal(.dismiss)))
+        await store.finish()
+        #expect(recorder.calls == 1)
     }
 
     @Test("below threshold no prompt fires")
