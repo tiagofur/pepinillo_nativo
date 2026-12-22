@@ -209,6 +209,13 @@ class FocusEngine @Inject constructor(
 
         // Restore Paused without starting timer loop (pause wall time must not advance elapsed)
         if (status == TimerStatus.Paused) {
+            // The pause went on while the process was dead: everything since the start that is
+            // not work is pause. Keep counting it, or the next recovery takes it for work.
+            val now = System.currentTimeMillis()
+            pauseStartTime = now
+            if (sessionStartTime > 0L) {
+                this.totalPauseMillis = (now - sessionStartTime - elapsedMillis).coerceAtLeast(totalPauseMillis)
+            }
             _state.value = FocusTimerState(
                 mode = mode,
                 phase = phase,
@@ -681,7 +688,7 @@ class FocusEngine @Inject constructor(
         }
 
         // Increment pomodoro count on linked task only after a successful save (consistency).
-        if (s.linkedTaskId != null && s.phase == FocusPhase.Work) {
+        if (s.linkedTaskId != null && countsAsTaskPomodoro(s.mode.name, s.phase.name, wasCompleted)) {
             taskRepository.incrementPomodoros(s.linkedTaskId)
         }
         return true
@@ -703,11 +710,17 @@ class FocusEngine @Inject constructor(
             pomodoroNumber = failed.pomodoroNumber,
             targetDurationMillis = failed.targetDurationMillis,
         )
-        if (sessionId != null && failed.phase == FocusPhase.Work.name && failed.linkedTaskId != null) {
+        if (sessionId != null && failed.linkedTaskId != null &&
+            countsAsTaskPomodoro(failed.mode, failed.phase, failed.wasCompleted)
+        ) {
             taskRepository.incrementPomodoros(failed.linkedTaskId)
         }
         return sessionId
     }
+
+    /** Only a finished Pomodoro counts on its task, as in `saveSession` on iOS. */
+    private fun countsAsTaskPomodoro(mode: String, phase: String, wasCompleted: Boolean): Boolean =
+        wasCompleted && mode == FocusMode.Pomodoro.name && phase == FocusPhase.Work.name
 
     /**
      * Snapshot of the internal pause/interruption counters so they can be persisted across process

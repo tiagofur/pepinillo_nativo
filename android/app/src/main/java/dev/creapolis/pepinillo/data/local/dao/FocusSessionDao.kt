@@ -27,7 +27,7 @@ interface FocusSessionDao {
     @Query("SELECT * FROM focus_sessions WHERE linked_task_id = :taskId ORDER BY start_time DESC")
     fun getSessionsForTask(taskId: String): Flow<List<FocusSessionEntity>>
 
-    @Query("SELECT COUNT(*) FROM focus_sessions WHERE start_time >= :startOfDay AND start_time < :endOfDay AND mode = 'Pomodoro' AND phase = 'Work'")
+    @Query("SELECT COUNT(*) FROM focus_sessions WHERE start_time >= :startOfDay AND start_time < :endOfDay AND mode = 'Pomodoro' AND phase = 'Work' AND was_completed = 1")
     suspend fun getTodayPomodoroWorkCount(startOfDay: Long, endOfDay: Long): Int
 
     @Query("UPDATE focus_sessions SET journal_note = :journalNote, satisfaction_rating = :satisfactionRating, is_dirty = 1, updated_at = :now WHERE id = :sessionId")
