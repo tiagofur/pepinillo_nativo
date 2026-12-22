@@ -1568,7 +1568,7 @@ struct AppFeature {
 
             case .tasks(.undoTimerExpired),
                  .tasks(.taskScheduledForToday),
-                 .tasks(.taskMoved):
+                 .tasks(.planTasksReordered):
                 return pushTasksToWatch(state)
 
             // MARK: - Cross-feature: Tasks → Focus

@@ -117,8 +117,24 @@ extension TaskListFeature {
         }
     }
 
-    /// Tasks visible for a Plan sidebar filter. Shared by PlanTaskList and
-    /// `taskMoved` so drag indices map to the same subset (issue #179).
+    /// The visible order after dropping `moving` on the `target` row: tasks
+    /// coming from above land after it and the rest before it, so a task ends
+    /// where it was dropped, the last row included (#1227).
+    static func reorderedIDs(_ visible: [UUID], moving: Set<UUID>, onto target: UUID) -> [UUID] {
+        guard !moving.contains(target),
+              let targetIndex = visible.firstIndex(of: target),
+              let firstMoving = visible.firstIndex(where: { moving.contains($0) })
+        else { return visible }
+        var result = visible.filter { !moving.contains($0) }
+        guard let slot = result.firstIndex(of: target) else { return visible }
+        result.insert(
+            contentsOf: visible.filter { moving.contains($0) },
+            at: firstMoving < targetIndex ? slot + 1 : slot
+        )
+        return result
+    }
+
+    /// Tasks visible for a Plan sidebar filter.
     static func planFilteredTasks(
         _ tasks: IdentifiedArrayOf<TaskItemState>,
         filter: PlanFilter,

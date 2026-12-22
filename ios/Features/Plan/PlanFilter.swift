@@ -32,6 +32,12 @@ enum PlanFilter: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether tasks can be put in order by hand here (#1227). Upcoming goes by
+    /// date (#1024) and Completed is a log, as on Android.
+    var allowsManualOrder: Bool {
+        self == .today || self == .inbox
+    }
+
     var color: Color {
         switch self {
         case .today:     return .orange
