@@ -833,19 +833,16 @@ class FocusEngineTest {
     }
 
     @Test
-    fun `restoreState linkedTaskId carries into incrementPomodoros on stop`() = runTest {
+    fun `restoreState linkedTaskId carries into incrementPomodoros on completion`() = runTest {
         engine.restoreState(
             mode = FocusMode.Pomodoro,
             phase = FocusPhase.Work,
-            elapsedMillis = 10 * 60 * 1000L,
+            elapsedMillis = 25 * 60 * 1000L,
             totalMillis = 25 * 60 * 1000L,
             completedSessions = 0,
-            sessionStartTime = System.currentTimeMillis() - 10 * 60 * 1000L,
+            sessionStartTime = System.currentTimeMillis() - 25 * 60 * 1000L,
             linkedTaskId = "task-recovered",
         )
-        testScope.testScheduler.runCurrent()
-
-        engine.stop()
         testScope.advanceUntilIdle()
 
         coVerify { taskRepository.incrementPomodoros("task-recovered") }
@@ -1154,6 +1151,66 @@ class FocusEngineTest {
         }
     }
 
+    // ── recordSession: incrementPomodoros ──
+
+    @Test
+    fun `an abandoned pomodoro does not count on its linked task`() = runTest {
+        engine.restoreState(
+            mode = FocusMode.Pomodoro,
+            phase = FocusPhase.Work,
+            elapsedMillis = 29_000L,
+            totalMillis = 25 * 60 * 1000L,
+            completedSessions = 0,
+            sessionStartTime = System.currentTimeMillis() - 29_000L,
+            linkedTaskId = "task-pomo",
+        )
+        testScope.testScheduler.runCurrent()
+
+        engine.stop()
+        testScope.testScheduler.runCurrent()
+
+        coVerify(exactly = 0) { taskRepository.incrementPomodoros(any()) }
+    }
+
+    @Test
+    fun `a completed Chrono does not count as a pomodoro on its linked task`() = runTest {
+        engine.restoreState(
+            mode = FocusMode.Chrono,
+            phase = FocusPhase.Work,
+            elapsedMillis = 10 * 60 * 1000L,
+            totalMillis = 0L,
+            completedSessions = 0,
+            sessionStartTime = System.currentTimeMillis() - 10 * 60 * 1000L,
+            linkedTaskId = "task-chrono",
+        )
+        testScope.testScheduler.runCurrent()
+
+        engine.stop()
+        testScope.testScheduler.runCurrent()
+
+        coVerify(exactly = 0) { taskRepository.incrementPomodoros(any()) }
+    }
+
+    @Test
+    fun `retrying a failed save counts only a completed pomodoro`() = runTest {
+        coEvery {
+            sessionRepository.recordSession(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+            )
+        } returns "saved"
+        val completed = FailedSession(
+            mode = "Pomodoro", startTime = 1L, endTime = 2L, durationMillis = 1_500_000L,
+            linkedTaskId = "task", phase = "Work", wasCompleted = true, interruptions = 0,
+            pauseCount = 0, totalPauseMillis = 0L, pomodoroNumber = 1, targetDurationMillis = 1_500_000L,
+        )
+
+        engine.retrySaveSession(completed.copy(wasCompleted = false))
+        coVerify(exactly = 0) { taskRepository.incrementPomodoros(any()) }
+
+        engine.retrySaveSession(completed)
+        coVerify(exactly = 1) { taskRepository.incrementPomodoros("task") }
+    }
+
     @Test
     fun `a pause that outlives the process is never counted as work`() = runTest {
         // 10 s of work, paused, then the process was dead for a minute.
@@ -1187,31 +1244,6 @@ class FocusEngineTest {
 
         assertTrue(engine.state.value.elapsedMillis in 10_000L..12_000L)
         engine.stop()
-    }
-
-    // ── recordSession: incrementPomodoros ──
-
-    @Test
-    fun `recordSession increments pomodoros on linked task for Work phase`() = runTest {
-        // Restore a running state (not yet completed)
-        engine.restoreState(
-            mode = FocusMode.Pomodoro,
-            phase = FocusPhase.Work,
-            elapsedMillis = 10 * 60 * 1000L,
-            totalMillis = 25 * 60 * 1000L,
-            completedSessions = 0,
-            sessionStartTime = System.currentTimeMillis() - 10 * 60 * 1000L,
-        )
-        testScope.testScheduler.runCurrent()
-
-        // Link task while running, then stop to trigger recordSession
-        engine.linkTask("task-pomo")
-        engine.stop()
-        testScope.testScheduler.runCurrent()
-
-        coVerify {
-            taskRepository.incrementPomodoros("task-pomo")
-        }
     }
 
     @Test
