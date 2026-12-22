@@ -147,6 +147,24 @@ struct StreakProtectionTests {
         #expect(result.protectionApplied == true)
     }
 
+    // MARK: - Skips that reach no focus day
+
+    @Test("Pro: skips that reach no focus day leave no streak")
+    func proSkipsReachingNoFocusDay() {
+        // Last focus was weeks ago: the walk spends one skip and never gets there.
+        let history = [33, 36].map { stat(daysAgo: $0, from: today) }
+        #expect(compute(history: history, isPro: true) == .zero)
+    }
+
+    @Test("Pro: a skip before a second miss is not added to the streak")
+    func proSkipBeforeSecondMiss() {
+        // Today active, days 1 and 2 missed: the skip at day 1 bridges nothing.
+        let history = [0, 3].map { stat(daysAgo: $0, from: today) }
+        let result = compute(history: history, isPro: true)
+        #expect(result.days == 1)
+        #expect(result.protectionApplied == false)
+    }
+
     // MARK: - Miss on first day (yesterday missed with today active)
 
     @Test("Pro: miss on day 1 (yesterday), today active")
