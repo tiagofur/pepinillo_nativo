@@ -26,4 +26,12 @@ extension View {
         )
         .contentShape(Rectangle())
     }
+
+    /// The same 36×36 target inside a table row. It takes only 30 pt of
+    /// layout height and reaches into the row's own padding for the rest, so
+    /// the table keeps its density.
+    func macTableRowTouchTarget() -> some View {
+        macTouchTarget()
+            .padding(.vertical, -3)
+    }
 }

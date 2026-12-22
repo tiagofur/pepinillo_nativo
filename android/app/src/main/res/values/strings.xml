@@ -878,6 +878,7 @@
     <string name="btn_new_task">New task</string>
     <string name="task_overdue">Overdue</string>
     <string name="task_due_today">Due today</string>
+    <string name="task_due_on">Due %1$s</string>
 
     <!-- i18n: streak card + chart strings (were hard-coded literals) -->
     <string name="streak_start">Start your streak!</string>

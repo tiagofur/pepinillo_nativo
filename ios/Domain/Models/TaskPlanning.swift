@@ -59,6 +59,28 @@ public enum TaskPlanning {
         return (plannedDate != nil || dueDate != nil) ? .upcoming : .inbox
     }
 
+    /// The days a planned task in «Próximas» shows in its row: the planned day
+    /// the list goes by, plus the deadline when it falls on another day
+    /// (#1024). Nil when the task has no plan or is not in «Próximas».
+    public static func upcomingDates(
+        plannedDate: Date?,
+        dueDate: Date?,
+        scheduledForToday: Bool = false,
+        isCompleted: Bool = false,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> (planned: Date, due: Date?)? {
+        guard let plannedDate,
+              bucket(
+                  plannedDate: plannedDate, dueDate: dueDate,
+                  scheduledForToday: scheduledForToday, isCompleted: isCompleted,
+                  now: now, calendar: calendar
+              ) == .upcoming
+        else { return nil }
+        let otherDue = dueDate.flatMap { calendar.isDate($0, inSameDayAs: plannedDate) ? nil : $0 }
+        return (plannedDate, otherDue)
+    }
+
     /// Canonical storage form for a planned date: start of the local day.
     /// Recurrence (S8) and every write path normalize through this.
     public static func plannedDay(_ date: Date, calendar: Calendar = .current) -> Date {

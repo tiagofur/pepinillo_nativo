@@ -193,10 +193,10 @@ struct TaskRow: View, Equatable {
     }
 
     /// Single metadata chip — chip priority:
-    ///   1. Energy level (app's most distinctive concept)
-    ///   2. Due-today / overdue indicator
-    ///   3. Recurring icon
-    ///   4. Nothing (no chip)
+    ///   1. Dates: overdue / due today, postponed, planned day, deadline
+    ///   2. Today flag
+    ///   3. Recurrence
+    ///   4. Energy level
     @ViewBuilder
     private var metadataChip: some View {
         // 1. Energy level if set (non-default detection: always show — energy is core)
@@ -207,7 +207,7 @@ struct TaskRow: View, Equatable {
                 Image(systemName: icon)
                     .accessibilityHidden(true)
                 Text(label)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             .font(.caption2)
             .foregroundStyle(color)
@@ -215,7 +215,7 @@ struct TaskRow: View, Equatable {
     }
 
     /// Returns (label, icon, color) for the single metadata chip, or nil.
-    private var chipData: (String, String, Color)? {
+    var chipData: (String, String, Color)? {
         // 1. Energy level (always the primary differentiator)
         let energy = task.energyLevel
         // Show energy chip always (all tasks have an energy level)
@@ -242,14 +242,24 @@ struct TaskRow: View, Equatable {
             return ("\(String(localized: "Postponed")) · \(day)", "arrow.uturn.left", .orange)
         }
 
-        // 2c. Future plan with no due date: show the chosen day (brief: the
-        // Próximas row must display which day the user picked).
-        if !task.isCompleted, let planned = task.plannedDate,
-           planned > Calendar.current.startOfDay(for: .now), task.dueDate == nil {
-            return (planned.formatted(.dateTime.weekday(.abbreviated).day()), "calendar", .secondary)
+        // 2c. Future plan: show the chosen day, which Próximas goes by, and the
+        // deadline when it is another day (#1024).
+        if let dates = TaskPlanning.upcomingDates(
+            plannedDate: task.plannedDate, dueDate: task.dueDate,
+            scheduledForToday: task.scheduledForToday, isCompleted: task.isCompleted
+        ), task.dueDate == nil || dates.due != nil {
+            let day = dates.planned.formatted(.dateTime.weekday(.abbreviated).day())
+            let label = dates.due.map { "\(day) · \(taskDueValueText($0))" } ?? day
+            return (label, "calendar", .secondary)
         }
 
-        // 3. If due date exists but not urgent, still show energy
+        // 2d. Any other future deadline, as on Mac and Android (#1024). A plan
+        // for that same day lands here too: one date, and it is the deadline.
+        if !task.isCompleted, let due = task.dueDate {
+            return (taskDueValueText(due), "calendar", .secondary)
+        }
+
+        // 3. No dates: today's flag, then recurrence
         if task.dueDate == nil {
             // Due-today via scheduledForToday toggle (no explicit date)
             if task.scheduledForToday {
@@ -261,7 +271,6 @@ struct TaskRow: View, Equatable {
             }
         }
 
-        // Fall back to energy for tasks with a future due date
         return energyChip
     }
 

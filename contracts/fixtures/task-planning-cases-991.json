@@ -198,5 +198,62 @@
         "inbox" : false
       }
     }
-  ]
+  ],
+  "upcomingOrder" : {
+    "issue" : 1024,
+    "description" : "Order of «Próximas» on every platform, whatever sort the user picked for the other lists: nearest day first, where the day is `planned` or, without one, `due` (offsets as in `cases`). Same day: the user's manual order (`sortOrder`, ascending). `tasks` is the creation order; `expected` lists the names in display order.",
+    "tasks" : [
+      {
+        "name" : "planned in two weeks",
+        "planned" : 14,
+        "due" : null,
+        "sortOrder" : 0
+      },
+      {
+        "name" : "same day by deadline, second by hand",
+        "planned" : null,
+        "due" : 5,
+        "sortOrder" : 4
+      },
+      {
+        "name" : "same day by plan, first by hand",
+        "planned" : 5,
+        "due" : null,
+        "sortOrder" : 1
+      },
+      {
+        "name" : "planned in 2 days, due in 20",
+        "planned" : 2,
+        "due" : 20,
+        "sortOrder" : 5
+      },
+      {
+        "name" : "planned in 6 days, due in 3 (the plan wins)",
+        "planned" : 6,
+        "due" : 3,
+        "sortOrder" : 2
+      }
+    ],
+    "expected" : [
+      "planned in 2 days, due in 20",
+      "same day by plan, first by hand",
+      "same day by deadline, second by hand",
+      "planned in 6 days, due in 3 (the plan wins)",
+      "planned in two weeks"
+    ]
+  },
+  "upcomingDates": {
+    "issue": 1024,
+    "description": "Days a task row shows for a planned task in «Próximas»: the planned day, plus the deadline when it falls on another day (offsets as in `cases`). `shows` is null when the task has no future plan or is not in «Próximas»; its usual row stays.",
+    "cases": [
+      { "name": "plan only", "planned": 5, "due": null, "shows": { "planned": 5, "due": null } },
+      { "name": "plan before the deadline", "planned": 2, "due": 20, "shows": { "planned": 2, "due": 20 } },
+      { "name": "plan after the deadline", "planned": 6, "due": 3, "shows": { "planned": 6, "due": 3 } },
+      { "name": "same day", "planned": 5, "due": 5, "shows": { "planned": 5, "due": null } },
+      { "name": "deadline only", "planned": null, "due": 5, "shows": null },
+      { "name": "planned today", "planned": 0, "due": 5, "shows": null },
+      { "name": "due today, so it is in Today", "planned": 5, "due": 0, "shows": null },
+      { "name": "overdue, so it is in Today", "planned": 5, "due": -1, "shows": null }
+    ]
+  }
 }

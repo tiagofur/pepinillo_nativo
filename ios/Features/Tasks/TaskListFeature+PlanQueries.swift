@@ -61,15 +61,16 @@ extension TaskListFeature {
         }
     }
 
-    /// Tasks visible for a Plan sidebar filter. Shared by PlanTaskList and
-    /// `taskMoved` so drag indices map to the same subset (issue #179).
-    /// Applies the Plan sort menu to a filtered task list (#185).
+    /// Applies the Plan sort menu to a filtered task list (#185). Upcoming is
+    /// a calendar: nearest day first whatever the menu says (#1024).
     static func sortedPlanTasks(
         _ tasks: IdentifiedArrayOf<TaskItemState>,
+        filter: PlanFilter,
         sortOrder: SortOrder
     ) -> IdentifiedArrayOf<TaskItemState> {
         let sorted = tasks.sorted { lhs, rhs in
             if lhs.isCompleted != rhs.isCompleted { return !lhs.isCompleted }
+            if filter == .upcoming { return upcomingPrecedes(lhs, rhs) }
             switch sortOrder {
             case .custom:
                 if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
@@ -96,6 +97,18 @@ extension TaskListFeature {
         return IdentifiedArrayOf(uniqueElements: sorted)
     }
 
+    /// The planned day, else the deadline; same day keeps the manual order.
+    /// Same rule as Android and web (task-planning-cases-991.json).
+    private static func upcomingPrecedes(_ lhs: TaskItemState, _ rhs: TaskItemState) -> Bool {
+        func day(_ task: TaskItemState) -> Date {
+            (task.plannedDate ?? task.dueDate).map { TaskPlanning.plannedDay($0) } ?? .distantFuture
+        }
+        let (lDay, rDay) = (day(lhs), day(rhs))
+        if lDay != rDay { return lDay < rDay }
+        if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
+        return lhs.createdAt > rhs.createdAt
+    }
+
     private static func energySortIndex(_ level: EnergyLevel) -> Int {
         switch level {
         case .deep: return 0
@@ -104,6 +117,8 @@ extension TaskListFeature {
         }
     }
 
+    /// Tasks visible for a Plan sidebar filter. Shared by PlanTaskList and
+    /// `taskMoved` so drag indices map to the same subset (issue #179).
     static func planFilteredTasks(
         _ tasks: IdentifiedArrayOf<TaskItemState>,
         filter: PlanFilter,

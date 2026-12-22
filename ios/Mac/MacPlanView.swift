@@ -276,10 +276,7 @@ struct MacPlanView: View {
             TableColumn(String(localized: "Done")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in
                     doneCell(current)
-                        // 36 pt-wide touch target; height stays row-limited
-                        // (30 pt) so table density is untouched (guide R2).
                         .frame(width: TouchTargets.macMinimum)
-                .frame(minHeight: 30)
                 }
             }
             .width(44)
@@ -335,22 +332,31 @@ struct MacPlanView: View {
             .width(min: 80, ideal: 110)
         } rows: {
             ForEach(tasks) { task in
-                TableRow(task)
-                    .draggable(task.id.uuidString)
-                    .dropDestination(for: String.self) { items in
-                        guard let targetIndex = tasks.firstIndex(where: { $0.id == task.id }) else {
-                            return
+                if filter == .upcoming {
+                    // Upcoming goes by date (#1024): rows still drag onto Focus,
+                    // but they are no landing spot, so a task dropped here goes
+                    // back instead of seeming to move. Text dropped from another
+                    // app falls through to the stage and creates a task.
+                    TableRow(task)
+                        .draggable(task.id.uuidString)
+                } else {
+                    TableRow(task)
+                        .draggable(task.id.uuidString)
+                        .dropDestination(for: String.self) { items in
+                            guard let targetIndex = tasks.firstIndex(where: { $0.id == task.id }) else {
+                                return
+                            }
+                            // UUID payloads reorder; anything else (text dragged
+                            // from another app) creates a task — the same gesture
+                            // must not silently fail just because it landed on a
+                            // row instead of the space between rows.
+                            if items.contains(where: { UUID(uuidString: $0) != nil }) {
+                                reorder(items, at: targetIndex, tasks: tasks)
+                            } else {
+                                _ = createTaskFromDroppedText(items)
+                            }
                         }
-                        // UUID payloads reorder; anything else (text dragged
-                        // from another app) creates a task — the same gesture
-                        // must not silently fail just because it landed on a
-                        // row instead of the space between rows.
-                        if items.contains(where: { UUID(uuidString: $0) != nil }) {
-                            reorder(items, at: targetIndex, tasks: tasks)
-                        } else {
-                            _ = createTaskFromDroppedText(items)
-                        }
-                    }
+                }
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
@@ -384,13 +390,10 @@ struct MacPlanView: View {
                 // #1051 S1: the check swap animates (was inert without a
                 // covering transaction — audit round Mac content).
                 .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
-                .frame(width: TouchTargets.macMinimum)
-                .frame(minHeight: 30)
-                .contentShape(Rectangle())
+                .macTableRowTouchTarget()
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Text(
                 task.isCompleted
@@ -442,11 +445,28 @@ struct MacPlanView: View {
         }
     }
 
+    @ViewBuilder
     private func dueCell(_ task: TaskListFeature.TaskItemState) -> some View {
-        Text(dueText(for: task))
-            .font(.callout)
-            .foregroundStyle(isOverdue(task) ? Color.red : Color.secondary)
+        if let dates = TaskPlanning.upcomingDates(
+            plannedDate: task.plannedDate, dueDate: task.dueDate,
+            scheduledForToday: task.scheduledForToday, isCompleted: task.isCompleted
+        ), let due = dates.due {
+            // The planned day is the one Upcoming goes by (#1024). Two lines
+            // fit the row's 30 pt, so the table keeps its density.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: "⚡ " + taskPlanningValueText(dates.planned))
+                    .font(.callout)
+                Text(taskDueValueText(due))
+                    .font(.caption2)
+            }
+            .foregroundStyle(.secondary)
             .lineLimit(1)
+        } else {
+            Text(dueText(for: task))
+                .font(.callout)
+                .foregroundStyle(isOverdue(task) ? Color.red : Color.secondary)
+                .lineLimit(1)
+        }
     }
 
     private func dueText(for task: TaskListFeature.TaskItemState) -> String {
@@ -960,7 +980,7 @@ struct MacPlanView: View {
             })
         }
 
-        return TaskListFeature.sortedPlanTasks(matching, sortOrder: store.sortOrder)
+        return TaskListFeature.sortedPlanTasks(matching, filter: filter.sharedFilter, sortOrder: store.sortOrder)
     }
 
     // MARK: - Drag reorder
@@ -1056,8 +1076,7 @@ private struct MacTaskTitleCell: View {
                             Image(systemName: "info.circle")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
-                                .frame(minWidth: TouchTargets.macMinimum, minHeight: 30)
-                                .contentShape(Rectangle())
+                                .macTableRowTouchTarget()
                         }
                         .buttonStyle(.plain)
                         .opacity(showsInfoButton ? 1 : 0)
