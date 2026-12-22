@@ -109,6 +109,8 @@ struct PlanTaskList: View {
                 }
                 addTaskBar
             }
+            // Pinned over the list: any larger and it covers the tasks.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .animation(
                 MotionTokens.snappy,
                 value: store.recentlyDeletedTask != nil
@@ -244,12 +246,18 @@ struct PlanTaskList: View {
                 // — with the filter active, "Show all" stays reachable above
                 // (round 1, judge A/B: never a blank list on first launch).
                 VStack(spacing: 8) {
-                    FocusGapsCard(
-                        store: store,
-                        selectedGap: $gapsSheetGap,
-                        usesGlassBackground: true
-                    )
-                    energySuggestionPrompt
+                    // These cards do not scroll: at the largest sizes they would
+                    // leave no room for the tasks, which do grow all the way.
+                    Group {
+                        FocusGapsCard(
+                            store: store,
+                            selectedGap: $gapsSheetGap,
+                            usesGlassBackground: true
+                        )
+                        energySuggestionPrompt
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     if tasks.isEmpty {
                         emptyState
                         .padding(.horizontal, 16)

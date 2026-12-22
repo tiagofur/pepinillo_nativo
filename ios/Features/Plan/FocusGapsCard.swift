@@ -13,6 +13,7 @@ struct FocusGapsCard: View {
     let store: StoreOf<TaskListFeature>
     @Binding var selectedGap: FocusGap?
     var usesGlassBackground: Bool = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         cardContent
@@ -24,19 +25,24 @@ struct FocusGapsCard: View {
         case .idle, .empty:
             EmptyView()
         case .needsAccess:
-            HStack(spacing: 12) {
+            // Side by side, large text left room for three letters of each.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 Image(systemName: "calendar.badge.plus")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(String(localized: "See where focus fits today"))
                     .font(.subheadline)
-                    .lineLimit(2)
-                Spacer()
+                    .fixedSize(horizontal: false, vertical: true)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 Button(String(localized: "Connect Calendar")) {
                     store.send(.connectCalendarTapped)
                 }
                 .font(.subheadline.weight(.semibold))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background { cardBackground }
