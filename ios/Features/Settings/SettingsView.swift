@@ -207,7 +207,7 @@ struct SettingsView: View {
                     // one routes to the paywall via SettingsFeature.defaultModeChanged.
                     let label = store.isProUser || mode.isFreeTier
                         ? mode.displayName
-                        : "\(mode.displayName) (Pro)"
+                        : "\(mode.displayName) (Pepinillo+)"
                     Label(label, systemImage: mode.systemImage).tag(mode)
                 }
             }
@@ -584,6 +584,6 @@ struct ThemePreviewCell: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "\(theme.displayName) theme\(isSelected ? String(localized: ", selected") : "")\(isLocked ? String(localized: ", requires Pro") : "")"))
+        .accessibilityLabel(String(localized: "\(theme.displayName) theme\(isSelected ? String(localized: ", selected") : "")\(isLocked ? String(localized: ", requires Pepinillo+") : "")"))
     }
 }

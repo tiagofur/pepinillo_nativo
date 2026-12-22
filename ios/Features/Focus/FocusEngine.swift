@@ -374,8 +374,9 @@ public actor FocusEngine {
         // pause signal. Rewriting the phase to `.paused` would push "not a
         // break" down every consumer (app ring, widget, watch) and repaint a
         // paused break in work colors (issue: pause must keep break color).
-        state = current
         pauseCount += 1
+        current.pauseCount = pauseCount
+        state = current
 
         timerTask?.cancel()
         timerTask = nil
@@ -587,6 +588,9 @@ public actor FocusEngine {
 
     /// Sync with an external state change (e.g. from a widget) to align internal timing anchors.
     public func syncExternalState(elapsed: TimeInterval, remaining: TimeInterval?) {
+        // During the hold the clock belongs to the finished phase: re-emitting it
+        // would put its name and time back over the phase that waits to start.
+        guard pendingNextPhase == nil else { return }
         guard var current = state else { return }
         
         if let start = phaseStartDate {
@@ -628,6 +632,7 @@ public actor FocusEngine {
 
         if !current.isPaused {
             pauseCount += 1
+            current.pauseCount = pauseCount
         }
 
         current.isPaused = true
@@ -845,7 +850,14 @@ public actor FocusEngine {
 
         if shouldAutoStart {
             // Auto-start is ON: advance immediately (existing behavior).
-            advancePhase(toResolved: resolvedNext, from: current)
+            // A break follows the work it rewards: if the app was suspended when the
+            // work ended, the rest has been running since then. Focus is never
+            // backdated — nobody was working while the app slept.
+            advancePhase(
+                toResolved: resolvedNext,
+                from: current,
+                startedAt: resolvedNext.isBreak ? current.phaseEndedAt : nil
+            )
         } else {
             // Auto-start is OFF: enter the waiting hold.
             // Cancel the tick timer so nothing counts down while we wait.
@@ -912,20 +924,22 @@ public actor FocusEngine {
     private func advancePhase(
         toResolved resolvedPhase: FocusPhase,
         from current: FocusSessionState,
-        targetOverride: TimeInterval? = nil
+        targetOverride: TimeInterval? = nil,
+        startedAt: Date? = nil
     ) {
         var mutable = current
         if case .work = resolvedPhase {
             mutable.pomodoroNumber = currentPomodoroNumber
         }
-        applyPhaseTransition(to: resolvedPhase, current: &mutable, targetOverride: targetOverride)
+        applyPhaseTransition(to: resolvedPhase, current: &mutable, targetOverride: targetOverride, startedAt: startedAt)
     }
 
     /// Shared phase-transition logic: reset timing state, start ticking, emit tick.
     private func applyPhaseTransition(
         to resolvedPhase: FocusPhase,
         current: inout FocusSessionState,
-        targetOverride: TimeInterval? = nil
+        targetOverride: TimeInterval? = nil,
+        startedAt: Date? = nil
     ) {
         guard let strategy = strategy else { return }
 
@@ -935,20 +949,25 @@ public actor FocusEngine {
         if current.phase.isWork {
             accumulatedFocusSeconds += max(0, current.elapsedSeconds)
         }
+        let now = Date.now
+        let phaseStart = min(startedAt ?? now, now)
+        let alreadyElapsed = min(now.timeIntervalSince(phaseStart), newTarget ?? .infinity)
         current.phase = resolvedPhase
         current.targetDuration = newTarget
-        current.remainingSeconds = newTarget
-        current.progress = newTarget != nil ? 0.0 : nil
-        current.elapsedSeconds = 0
+        current.remainingSeconds = newTarget.map { $0 - alreadyElapsed }
+        current.progress = newTarget.map { $0 > 0 ? alreadyElapsed / $0 : 0 }
+        current.elapsedSeconds = alreadyElapsed
         current.priorFocusSeconds = accumulatedFocusSeconds
         current.phaseEndedAt = nil
+        if current.mode == .pomodoro { pauseCount = 0 }
+        current.pauseCount = pauseCount
+        current.totalPausedDuration = 0
 
         state = current
-        phaseStartDate = Date.now
-        phaseStartedAt = phaseStartDate
+        phaseStartDate = phaseStart
+        phaseStartedAt = phaseStart
         phaseTimerEnd = nil
         totalPausedDuration = 0
-        if current.mode == .pomodoro { pauseCount = 0 }
 
         if current.mode == .flowtime, resolvedPhase == .flow {
             breakSuggestionEmitted = false

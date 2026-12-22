@@ -16,6 +16,14 @@ enum NotificationAction: Sendable, Equatable {
     case stopSession
     case extendSession
     case dismissed
+
+    /// Buttons that move a finished phase on to the next one.
+    var advancesPhase: Bool {
+        switch self {
+        case .startBreak, .startSession, .extendSession: true
+        case .pauseSession, .stopSession, .dismissed: false
+        }
+    }
 }
 
 // MARK: - Notification Delegate

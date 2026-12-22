@@ -278,11 +278,11 @@ private actor SubscriptionManager {
         do {
             let offerings = try await Purchases.shared.offerings()
             guard let offering = offerings.current else {
-                return .failed(message: "No offerings available")
+                return .failed(message: String(localized: "Could not load the purchase options. Please try again later."))
             }
 
             guard let package = offering.package(identifier: productID) ?? offering.availablePackages.first(where: { $0.storeProduct.productIdentifier == productID }) else {
-                return .failed(message: "Package not found")
+                return .failed(message: String(localized: "Could not load the purchase options. Please try again later."))
             }
 
             let result = try await Purchases.shared.purchase(package: package)
@@ -297,7 +297,7 @@ private actor SubscriptionManager {
             if hasActiveEntitlement {
                 return .success(productID: productID)
             } else {
-                return .failed(message: "Purchase completed but entitlement not active")
+                return .failed(message: String(localized: "The purchase went through, but it is not active yet. Tap Restore Purchases in a moment."))
             }
         } catch let error as ErrorCode {
             switch error {

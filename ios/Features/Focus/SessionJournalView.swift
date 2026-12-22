@@ -24,12 +24,14 @@ struct SessionJournalView: View {
                     actionSection
                 }
                 .padding(.horizontal, 24)
+                .padding(.top, 20)
                 .padding(.bottom, 32)
             }
+            .scrollDismissesKeyboard(.interactively)
             .conditionalAnimation(MotionTokens.snappy, value: store.taskPrompt)
         }
         // The question adds height: let the sheet grow so Save stays reachable.
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(510), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -46,7 +48,7 @@ struct SessionJournalView: View {
             VStack(spacing: 8) {
                 Text(String(localized: "sessionjournal.title", defaultValue: "Session Complete"))
                     .font(.title2.bold())
-                Text("\(store.modeName.capitalized) · \(store.durationFormatted)")
+                Text(verbatim: "\(store.modeDisplayName) · \(store.durationFormatted)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

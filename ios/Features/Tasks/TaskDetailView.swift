@@ -54,6 +54,7 @@ struct TaskDetailView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(String(localized: "Task Details"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { store.send(.onAppear) }
@@ -391,6 +392,7 @@ struct TaskDetailView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .fixedSize()
+                    .accessibilityValue(store.energyLevel.displayName)
                 }
 
                 Divider().opacity(0.1)
@@ -442,7 +444,7 @@ struct TaskDetailView: View {
                 }
 
                 if store.completedPomodoros > 0 {
-                    LabeledContent(String(localized: "Completed")) {
+                    LabeledContent(String(localized: "task.pomodoros.completed", defaultValue: "Completed")) {
                         Text(String(localized: "🍅 \(store.completedPomodoros)/\(store.estimatedPomodoros)"))
                             .foregroundStyle(.secondary)
                             .contentTransition(.numericText())

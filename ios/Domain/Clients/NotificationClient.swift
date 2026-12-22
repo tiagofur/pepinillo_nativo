@@ -21,24 +21,20 @@ struct NotificationClient: Sendable {
     /// Schedule a notification when a focus session completes.
     var scheduleSessionComplete: @Sendable (_ mode: String, _ taskTitle: String?) async -> Void = { _, _ in }
 
-    /// Schedule a notification when a Pomodoro work phase ends (transition to break).
-    var scheduleWorkPhaseEnd: @Sendable (_ pomodoroNumber: Int, _ isLongBreak: Bool, _ taskTitle: String?) async -> Void = { _, _, _ in }
+    /// Queue the "time's up" alert of the running phase, `after` seconds from now.
+    /// Work and break use separate identifiers: with auto-start on, the next
+    /// phase queues its alert while the previous one is being delivered.
+    var schedulePhaseEnd: @Sendable (_ alert: PhaseEndAlert, _ after: TimeInterval) async -> Void = { _, _ in }
 
-    /// Schedule a break-end reminder after `minutes` minutes.
-    var scheduleBreakEnd: @Sendable (_ minutes: Int) async -> Void = { _ in }
-
-    /// Cancel the pending break-end reminder: the break was stopped or skipped.
-    var cancelBreakEnd: @Sendable () async -> Void = {}
+    /// Drop the queued phase-end alert: the phase was paused, skipped or stopped.
+    var cancelPhaseEnd: @Sendable () async -> Void = {}
 
     /// Replace the pending daily reminders with `occurrences` (#1119). iOS
     /// notifications carry fixed content, so the app re-plans this window
     /// (`DailyReminderPlanner`) whenever tasks, focus or settings change.
     var scheduleDailyReminders: @Sendable (_ occurrences: [DailyReminderOccurrence]) async -> Void = { _ in }
 
-    /// Update the active session notification with current timer display (fallback when Live Activity unavailable).
-    var updateActiveSession: @Sendable (_ displayTime: String, _ mode: String, _ phase: String) async -> Void = { _, _, _ in }
-
-    /// Clear the active session notification.
+    /// Clear the running-session notification that versions before this one posted.
     var clearActiveSession: @Sendable () async -> Void = {}
 
     /// Observe notification action taps (START_BREAK, START_SESSION, etc.).
@@ -76,6 +72,52 @@ extension DependencyValues {
 }
 
 // MARK: - Live Implementation
+
+private enum PhaseEndID {
+    static let focus = "phase-end"
+    static let rest = "break-end"
+}
+
+/// Recursive once: an auto-started break is queued together with its work.
+@Sendable private func liveSchedulePhaseEnd(_ alert: PhaseEndAlert, _ seconds: TimeInterval) async {
+    let content = UNMutableNotificationContent()
+    content.sound = .default
+    content.interruptionLevel = .timeSensitive
+    let copy = NotificationCopy.phaseEnd(alert)
+    content.title = copy.title
+    content.body = copy.body
+
+    let identifier: String
+    switch alert.kind {
+    case .work:
+        identifier = PhaseEndID.focus
+        content.categoryIdentifier = "SESSION_COMPLETE"
+    case .block:
+        identifier = PhaseEndID.focus
+    case .rest:
+        identifier = PhaseEndID.rest
+        content.categoryIdentifier = "BREAK_END"
+    }
+
+    let request = UNNotificationRequest(
+        identifier: identifier,
+        content: content,
+        trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
+    )
+    // A cancelled effect must not queue the alert of a phase that is over.
+    guard !Task.isCancelled else { return }
+    // Adding with the same identifier replaces the pending request.
+    try? await UNUserNotificationCenter.current().add(request)
+
+    if let rest = alert.autoStartedBreak, !Task.isCancelled {
+        await liveSchedulePhaseEnd(
+            PhaseEndAlert(kind: .rest, taskTitle: alert.taskTitle), seconds + rest
+        )
+    } else if identifier == PhaseEndID.focus {
+        // The break no longer starts by itself: its reminder may be queued already.
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [PhaseEndID.rest])
+    }
+}
 
 extension NotificationClient {
     static let live: NotificationClient = {
@@ -126,54 +168,10 @@ extension NotificationClient {
                 try? await center().add(request)
             },
 
-            scheduleWorkPhaseEnd: { pomodoroNumber, isLongBreak, taskTitle in
-                let content = UNMutableNotificationContent()
-                content.sound = .default
+            schedulePhaseEnd: { await liveSchedulePhaseEnd($0, $1) },
 
-                if isLongBreak {
-                    content.title = "🍅 \(String(localized: "Great cycle! Time for a long break"))"
-                    content.body = taskTitle.map { String(localized: "You completed \(pomodoroNumber) pomodoros on \($0).") }
-                        ?? String(localized: "You completed \(pomodoroNumber) pomodoros. Take a longer break.")
-                } else {
-                    content.title = "🍅 \(String(localized: "Pomodoro \(pomodoroNumber) done!"))"
-                    content.body = String(localized: "Take a short break, you've earned it.")
-                }
-
-                content.categoryIdentifier = "SESSION_COMPLETE"
-                content.interruptionLevel = .timeSensitive
-
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-                let request = UNNotificationRequest(
-                    identifier: "phase-end-\(UUID().uuidString)",
-                    content: content,
-                    trigger: trigger
-                )
-                try? await center().add(request)
-            },
-
-            scheduleBreakEnd: { minutes in
-                let content = UNMutableNotificationContent()
-                content.title = "⏰ \(String(localized: "Break time's up!"))"
-                content.body = String(localized: "Ready to dive back in? Your next session is waiting.")
-                content.sound = .default
-                content.categoryIdentifier = "BREAK_END"
-
-                let trigger = UNTimeIntervalNotificationTrigger(
-                    timeInterval: TimeInterval(minutes * 60),
-                    repeats: false
-                )
-                let request = UNNotificationRequest(
-                    identifier: "break-end",
-                    content: content,
-                    trigger: trigger
-                )
-                // Remove any existing break-end notification first
-                center().removePendingNotificationRequests(withIdentifiers: ["break-end"])
-                try? await center().add(request)
-            },
-
-            cancelBreakEnd: {
-                center().removePendingNotificationRequests(withIdentifiers: ["break-end"])
+            cancelPhaseEnd: {
+                center().removePendingNotificationRequests(withIdentifiers: [PhaseEndID.focus, PhaseEndID.rest])
             },
 
             scheduleDailyReminders: { occurrences in
@@ -203,34 +201,6 @@ extension NotificationClient {
                     )
                     try? await notificationCenter.add(request)
                 }
-            },
-
-            updateActiveSession: { displayTime, mode, phase in
-                let content = UNMutableNotificationContent()
-
-                let modeEmoji: String
-                switch mode {
-                case "pomodoro":  modeEmoji = "🍅"
-                case "flowtime":  modeEmoji = "🌊"
-                case "timeBlock": modeEmoji = "📦"
-                case "stopwatch": modeEmoji = "⏱️"
-                default:          modeEmoji = "🧠"
-                }
-
-                content.title = "\(modeEmoji) \(displayTime)"
-                content.body = phase
-                content.sound = nil
-                content.interruptionLevel = .passive
-                content.categoryIdentifier = "ACTIVE_SESSION"
-
-                let request = UNNotificationRequest(
-                    identifier: "active-session",
-                    content: content,
-                    trigger: nil
-                )
-
-                center().removeDeliveredNotifications(withIdentifiers: ["active-session"])
-                try? await center().add(request)
             },
 
             clearActiveSession: {
@@ -326,12 +296,12 @@ extension NotificationClient {
     static func registerCategories() {
         let completeAction = UNNotificationAction(
             identifier: "START_BREAK",
-            title: "Start Break Timer",
+            title: String(localized: "Start break"),
             options: []
         )
         let startSessionAction = UNNotificationAction(
             identifier: "START_SESSION",
-            title: "Start Session",
+            title: String(localized: "focus.waiting.start.work", defaultValue: "Start focus"),
             options: [.foreground]
         )
         let breakEndCategory = UNNotificationCategory(
@@ -343,7 +313,7 @@ extension NotificationClient {
 
         let stopAction = UNNotificationAction(
             identifier: "STOP_SESSION",
-            title: "End Session",
+            title: String(localized: "End Session"),
             options: [.destructive]
         )
         let extendAction = UNNotificationAction(
@@ -358,22 +328,9 @@ extension NotificationClient {
             options: .customDismissAction
         )
 
-        let pauseAction = UNNotificationAction(
-            identifier: "PAUSE_SESSION",
-            title: "Pause",
-            options: []
-        )
-        let activeSessionCategory = UNNotificationCategory(
-            identifier: "ACTIVE_SESSION",
-            actions: [pauseAction, stopAction],
-            intentIdentifiers: [],
-            options: []
-        )
-
         UNUserNotificationCenter.current().setNotificationCategories([
             sessionCompleteWithStopCategory,
-            breakEndCategory,
-            activeSessionCategory
+            breakEndCategory
         ])
     }
 }
@@ -384,6 +341,34 @@ extension NotificationClient {
 /// user's real streak (loss aversion beats a generic pitch); 0 keeps the
 /// neutral invitation. No plural rules needed: "Day 1" reads naturally.
 enum NotificationCopy {
+    static func phaseEnd(_ alert: PhaseEndAlert) -> (title: String, body: String) {
+        let task = alert.taskTitle.flatMap { $0.isEmpty ? nil : $0 }
+        switch alert.kind {
+        case .work(let number, startsLongBreak: true):
+            return (
+                "🍅 \(String(localized: "Great cycle! Time for a long break"))",
+                task.map { String(localized: "You completed \(number) pomodoros on \($0).") }
+                    ?? String(localized: "You completed \(number) pomodoros. Take a longer break.")
+            )
+        case .work(let number, startsLongBreak: false):
+            return (
+                "🍅 \(String(localized: "Pomodoro \(number) done!"))",
+                String(localized: "Take a short break, you've earned it.")
+            )
+        case .block:
+            return (
+                "📦 \(String(localized: "Session complete!"))",
+                task.map { String(localized: "Great work on \($0). Take a well-deserved break.") }
+                    ?? String(localized: "Nice work! Time to step away for a bit.")
+            )
+        case .rest:
+            return (
+                "⏰ \(String(localized: "Break time's up!"))",
+                String(localized: "Ready to dive back in? Your next session is waiting.")
+            )
+        }
+    }
+
     static func dailyReminderBody(streakDays: Int) -> String {
         guard streakDays >= 1 else {
             return String(localized: "Haven't focused today yet. Open Pepinillo and get a session in.")

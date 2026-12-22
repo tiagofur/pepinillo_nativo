@@ -65,7 +65,7 @@ struct AboutView: View {
                             .foregroundStyle(.green)
                     } label: {
                         Label {
-                            Text(String(localized: "Pepinillo Pro"))
+                            Text("Pepinillo+")
                                 .fontWeight(.medium)
                         } icon: {
                             Image(systemName: "crown.fill")

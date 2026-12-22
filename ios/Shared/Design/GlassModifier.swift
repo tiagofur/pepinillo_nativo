@@ -114,19 +114,13 @@ struct PepinilloLiquidBackground: View {
                     atmosphericLayer(phase: 0)
                         .opacity(atmosphereOpacity)
                 } else {
-                    // TimelineView fires every 2 s while the view is visible, then
-                    // suspends automatically when the view disappears — no runaway
-                    // 60fps display link.
-                    TimelineView(.periodic(from: .now, by: 2)) { context in
-                        // Bind the interpolation to THIS beat's phase: animating
-                        // against the never-written @State made the drift snap
-                        // every 2 s instead of gliding (#1037).
-                        let beatPhase = currentPhase(at: context.date)
-                        atmosphericLayer(phase: beatPhase)
+                    // One still frame per second. Each beat moves the faint mesh
+                    // about a point, too little to see as a step; animating
+                    // between beats redrew the whole window at full frame rate
+                    // for as long as it was open.
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        atmosphericLayer(phase: currentPhase(at: context.date))
                             .opacity(atmosphereOpacity)
-                            // Interpolate smoothly between 2s beats so the drift looks
-                            // continuous rather than stepped.
-                            .animation(.smooth(duration: 2), value: beatPhase)
                     }
                     .onAppear { referenceDate = .now }
                 }

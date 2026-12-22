@@ -73,11 +73,11 @@ struct SoundscapePickerView: View {
                     }
                 } header: {
                     HStack(spacing: 4) {
-                        Text(String(localized: "Pro"))
+                        Text("Pepinillo+")
                         Image(systemName: "lock.fill")
                             .font(.caption2)
                     }
-                    .accessibilityLabel(String(localized: "Pro soundscapes, subscription required"))
+                    .accessibilityLabel(String(localized: "Pepinillo+ soundscapes, locked"))
                 }
             }
             #if os(macOS)
@@ -190,7 +190,7 @@ private struct SoundscapeRow: View {
             #endif
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(soundscape.displayName)\(isSelected ? String(localized: ", selected") : "")\(isLocked ? String(localized: ", requires Pro") : "")")
+        .accessibilityLabel("\(soundscape.displayName)\(isSelected ? String(localized: ", selected") : "")\(isLocked ? String(localized: ", requires Pepinillo+") : "")")
     }
 }
 
@@ -260,14 +260,14 @@ struct MacSoundscapePopover: View {
                 }
 
                 HStack(spacing: 4) {
-                    Text(String(localized: "Pro"))
+                    Text("Pepinillo+")
                     Image(systemName: "lock.fill").font(.caption2)
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.top, 8)
                 .padding(.bottom, 2)
-                .accessibilityLabel(String(localized: "Pro soundscapes, subscription required"))
+                .accessibilityLabel(String(localized: "Pepinillo+ soundscapes, locked"))
 
                 ForEach(pro) { soundscape in
                     row(soundscape, isLocked: !isProUser)

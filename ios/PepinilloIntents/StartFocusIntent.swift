@@ -50,7 +50,7 @@ struct StartFocusIntent: AppIntent {
         guard started else {
             WidgetCenter.shared.reloadAllTimelines()
             return .result(
-                dialog: "\(modeName) requires Pepinillo Pro. Open the app to upgrade."
+                dialog: "\(modeName) requires Pepinillo+. Open the app to upgrade."
             )
         }
 

@@ -46,7 +46,8 @@ struct FocusLiveActivityWidget: Widget {
             // MARK: - Lock Screen / StandBy / Banner
             FocusLockScreenView(
                 attributes: context.attributes,
-                state: context.state
+                state: context.state,
+                isTimeUp: context.isStale
             )
             .activityBackgroundTint(Color.black.opacity(0.8))
             .activitySystemActionForegroundColor(.white)
@@ -61,7 +62,8 @@ struct FocusLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     FocusDynamicIslandExpanded(
                         attributes: context.attributes,
-                        state: context.state
+                        state: context.state,
+                        isTimeUp: context.isStale
                     )
                 }
                 DynamicIslandExpandedRegion(.bottom) {

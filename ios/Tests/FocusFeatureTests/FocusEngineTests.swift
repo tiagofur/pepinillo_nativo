@@ -598,6 +598,55 @@ struct FocusEngineTimerTests {
         #expect((state?.elapsedSeconds ?? 0) > 0)
     }
 
+    /// The break starts when the work ended, not when the app woke up. Focus that
+    /// starts by itself is never backdated.
+    @Test(arguments: [(400.0, 100.0), (900.0, 300.0)])
+    func autoStartedBreakCountsTheSuspendedTime(ago: TimeInterval, expected: TimeInterval) async throws {
+        let engine = FocusEngine()
+        var config = FocusConfig.default
+        config.pomodoroDuration = 300
+        config.shortBreakDuration = 300
+        config.autoStartWork = true
+        let start = Date.now.addingTimeInterval(-ago)
+        await engine.start(
+            mode: .pomodoro, config: config, customDuration: 300,
+            timerStart: start, timerEnd: start.addingTimeInterval(300)
+        )
+
+        var rested: TimeInterval?
+        var nextWork: TimeInterval?
+        for await event in try #require(await engine.events) {
+            guard case .tick(let state) = event else { continue }
+            if state.phase == .shortBreak, rested == nil { rested = state.elapsedSeconds }
+            if state.phase.isWork, rested != nil { nextWork = state.elapsedSeconds }
+            if rested != nil, expected < 300 || nextWork != nil { break }
+        }
+        await engine.stop()
+        #expect(abs(try #require(rested) - expected) < 5)
+        if expected == 300 { #expect(try #require(nextWork) < 5) }
+    }
+
+    /// Coming back to the app during the hold re-synced the finished phase and
+    /// the screen said "Short Break" above "Start focus".
+    @Test func returningToTheAppDuringTheHoldKeepsTheFinishedPhaseQuiet() async throws {
+        let engine = FocusEngine()
+        var config = FocusConfig.default
+        config.autoStartBreaks = false
+        let start = Date.now.addingTimeInterval(-301)
+        await engine.start(
+            mode: .pomodoro, config: config, customDuration: 300,
+            timerStart: start, timerEnd: start.addingTimeInterval(300)
+        )
+        for await event in try #require(await engine.events) {
+            if case .waitingForNextPhase = event { break }
+        }
+
+        await engine.syncExternalState(elapsed: 0, remaining: 300)
+
+        #expect(await engine.currentState()?.remainingSeconds == 0)
+        await engine.stop()
+    }
+
     @Test func staleExternalPauseCommandDoesNotFreezeNewSession() async throws {
         let saved = AppGroupDefaultsSnapshot.capture()
         defer { saved.restore() }
@@ -1559,8 +1608,9 @@ struct FocusEngineManualStopTests {
     @Test(arguments: [
         ([1500, 240], 1500),       // stopped 4 min into the break
         ([1500, 5], 1500),         // stopped as the break starts
-        ([2400, 600, 600], 3000),  // stopped in the second stretch
-        ([1500, 300, 5], 1505),    // stopped as the second stretch starts
+        // Breaks shorter than their target: a tick would end a full one by itself.
+        ([2400, 240, 600], 3000),  // stopped in the second stretch
+        ([1500, 240, 5], 1505),    // stopped as the second stretch starts
     ] as [([TimeInterval], TimeInterval)])
     func stoppingFlowtimeAfterABreakKeepsAllTheFocus(phases: [TimeInterval], focus: TimeInterval) async throws {
         let record = try #require(await record(mode: .flowtime, phases: phases))

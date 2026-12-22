@@ -46,7 +46,7 @@ struct WatchSessionPushTests {
             $0.watchConnectivityClient.sendSessionState = { s, publish in
                 pushes.withValue { $0.append((s.isActive, publish)) }
             }
-            $0.notificationClient.scheduleBreakEnd = { _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.notificationClient.requestAuthorization = { true }
         }
         store.exhaustivity = .off
@@ -70,7 +70,7 @@ struct WatchSessionPushTests {
             $0.watchConnectivityClient.sendSessionState = { s, publish in
                 pushes.withValue { $0.append((s.isActive, publish)) }
             }
-            $0.notificationClient.scheduleBreakEnd = { _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.notificationClient.requestAuthorization = { true }
         }
         store.exhaustivity = .off
@@ -103,7 +103,7 @@ struct WatchSessionPushTests {
             $0.watchConnectivityClient.sendSessionState = { s, publish in
                 pushes.withValue { $0.append((s.isActive, publish)) }
             }
-            $0.notificationClient.scheduleBreakEnd = { _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.notificationClient.requestAuthorization = { false }
             $0.soundscapeClient.play = { _, _ in }
             $0.persistenceClient.resolveAchievements = { derived in derived }

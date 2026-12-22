@@ -172,6 +172,8 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.hasTokens = { false }
             $0.syncClient.syncAll = { }
@@ -318,7 +320,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.fetchEarlyBirdSessionCount = { _ in 0 }
             $0.persistenceClient.fetchCompletedPomodoroCount = { _ in 0 }
             $0.persistenceClient.fetchCompletedFlowtimeCount = { _ in 0 }
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.watchConnectivityClient.sendTasks = { _ in }
         }
 
@@ -691,6 +693,8 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.hasTokens = { false }
             $0.syncClient.syncAll = { }
@@ -777,7 +781,7 @@ struct AppFeatureIntegrationTests {
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.liveActivityClient.end = { _ in liveActivityEnded.withValue { $0 = true } }
             $0.notificationClient.clearActiveSession = { notificationsCleared.withValue { $0 = true } }
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
         }
 
         store.exhaustivity = .off
@@ -892,6 +896,8 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.hasTokens = { false }
             $0.syncClient.syncAll = { }
@@ -969,6 +975,8 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.hasTokens = { false }
             $0.syncClient.syncAll = { }
@@ -1698,6 +1706,69 @@ struct AppFeatureIntegrationTests {
         #expect(extendCalled.value == true)
     }
 
+    @Test("startSession notification starts the focus on hold after a break")
+    func startSessionNotificationStartsPendingFocus() async {
+        let started = LockIsolated(false)
+        var initialState = AppFeature.State()
+        initialState.focus.isRunning = true
+        initialState.focus.isWaitingForNextPhase = true
+        initialState.focus.pendingNextPhase = .work(number: 2, total: 4)
+        let store = notificationButtonStore(initialState) {
+            $0.focusClient.startNextPhase = { started.setValue(true) }
+        }
+
+        await store.send(.notificationActionReceived(.startSession))
+        await store.receive(.focus(.startNextPhaseTapped))
+        await store.finish()
+        #expect(started.value)
+    }
+
+    /// iOS wakes the suspended app for the button before the engine ticks.
+    @Test("A button tapped while the app was suspended waits for the end of the phase")
+    func notificationButtonWaitsForSuspendedPhase() async {
+        let savedDefaults = AppGroupDefaultsSnapshot.capture()
+        defer { savedDefaults.restore() }
+        AppGroupDefaults.activeSessionTimerEnd = Date.now.addingTimeInterval(-30)
+        let started = LockIsolated(false)
+        var initialState = AppFeature.State()
+        initialState.focus.isRunning = true
+        initialState.focus.activeMode = .pomodoro
+        initialState.focus.phase = .work(number: 1, total: 4)
+        let store = notificationButtonStore(initialState) {
+            $0.focusClient.startNextPhase = { started.setValue(true) }
+            $0.watchConnectivityClient.sendSessionState = { _, _ in }
+        }
+
+        await store.send(.notificationActionReceived(.startBreak))
+        #expect(!started.value)
+        await store.send(.focus(.waitingForNextPhase(.shortBreak)))
+        await store.receive(.notificationActionReceived(.startBreak))
+        await store.receive(.focus(.startNextPhaseTapped))
+        await store.finish()
+        #expect(started.value)
+    }
+
+    private func notificationButtonStore(
+        _ state: AppFeature.State, dependencies: (inout DependencyValues) -> Void
+    ) -> TestStoreOf<AppFeature> {
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.syncClient.syncAll = { }
+            $0.webSocketClient.connect = { }
+            $0.webSocketClient.disconnect = { }
+            $0.persistenceClient.resolveAchievements = { derived in derived }
+            $0.liveActivityClient.update = { _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
+            $0.notificationClient.cancelPhaseEnd = {}
+            dependencies(&$0)
+        }
+        store.exhaustivity = .off
+        return store
+    }
+
     // MARK: - Phase 2 billing: offline grace + sequential identity (#214, #217)
 
     @Test("App launch seeds Everywhere+ from cache within offline grace when live check throws")
@@ -1953,6 +2024,8 @@ struct AppFeatureIntegrationTests {
         let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.syncModeClient.reconcile = { _ in }
             $0.keychainClient.hasTokens = { false }
             $0.syncClient.syncAll = { }
@@ -2004,7 +2077,7 @@ struct AppFeatureIntegrationTests {
             $0.syncClient.syncAll = { }
             $0.webSocketClient.connect = { }
             $0.webSocketClient.disconnect = { }
-            $0.notificationClient.cancelBreakEnd = { reminderCancelled.setValue(true) }
+            $0.notificationClient.cancelPhaseEnd = { reminderCancelled.setValue(true) }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }

@@ -230,6 +230,7 @@ jobs:
             -only-testing:PepinilloTests/AnalyticsFeatureTests \
             -only-testing:PepinilloTests/CalendarFeatureTests \
             -only-testing:PepinilloTests/WatchOptimisticStartTests \
+            -only-testing:PepinilloTests/PhaseEndAlertTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \
@@ -269,6 +270,7 @@ jobs:
             -only-testing:PepinilloTests/AnalyticsFeatureTests \
             -only-testing:PepinilloTests/CalendarFeatureTests \
             -only-testing:PepinilloTests/WatchOptimisticStartTests \
+            -only-testing:PepinilloTests/PhaseEndAlertTests \
             -only-testing:PepinilloTests/WidgetProGatingTests \
             -only-testing:PepinilloTests/TasksWidgetQueryTests \
             -only-testing:PepinilloTests/FocusActivityAttributesTests \

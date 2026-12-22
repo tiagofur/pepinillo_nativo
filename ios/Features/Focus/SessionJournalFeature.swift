@@ -26,6 +26,11 @@ struct SessionJournalFeature {
         var hapticEnabled: Bool = true
         /// "Did you finish the task?" (#1137); answered by FocusFeature.
         var taskPrompt: LinkedTaskPrompt? = nil
+
+        /// `modeName` is the raw value ("timeBlock"); this is what people read.
+        var modeDisplayName: String {
+            FocusMode(rawValue: modeName)?.displayName ?? modeName.capitalized
+        }
     }
 
     enum Action: Equatable {

@@ -52,6 +52,7 @@ struct CalendarView: View {
                     .font(.title3.weight(.semibold))
                     .frame(width: 44, height: 44)
             }
+            .accessibilityLabel(String(localized: "Previous month"))
 
             Spacer()
 
@@ -71,6 +72,7 @@ struct CalendarView: View {
                     .font(.title3.weight(.semibold))
                     .frame(width: 44, height: 44)
             }
+            .accessibilityLabel(String(localized: "Next month"))
         }
         .padding(.top, 8)
     }
@@ -150,9 +152,13 @@ struct CalendarView: View {
                     .fill(hasActivity && !isSelected ? Color.accentColor : .clear)
                     .frame(width: 5, height: 5)
             }
-            .frame(height: 44)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(fullDateString(from: date))
+        .accessibilityValue(hasActivity ? String(localized: "Has activity") : "")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - Day Detail Card
@@ -174,12 +180,13 @@ struct CalendarView: View {
                     summaryItem(
                         icon: "checkmark.circle",
                         value: "\(detail.sessionsCompleted)",
-                        label: String(localized: "sessions")
+                        label: detail.sessionsCompleted == 1
+                            ? String(localized: "session") : String(localized: "sessions")
                     )
                     summaryItem(
                         icon: "list.bullet",
                         value: "\(detail.tasks.count)",
-                        label: String(localized: "tasks")
+                        label: detail.tasks.count == 1 ? String(localized: "task") : String(localized: "tasks")
                     )
                 }
             }
@@ -236,6 +243,8 @@ struct CalendarView: View {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
+                .frame(height: 24)
+                .accessibilityHidden(true)
             Text(value)
                 .font(.title2.weight(.bold).monospacedDigit())
             Text(label)
@@ -243,6 +252,7 @@ struct CalendarView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func sessionRow(_ session: CalendarFeature.State.SessionSummary) -> some View {
@@ -251,6 +261,7 @@ struct CalendarView: View {
             Image(systemName: mode.systemImage)
                 .foregroundStyle(theme.color(for: mode))
                 .frame(width: 22)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(mode.displayName)
@@ -270,9 +281,16 @@ struct CalendarView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.caption)
+                    .accessibilityLabel(String(localized: "Session completed"))
+            } else {
+                // Its minutes count, but it is not one of the day's sessions.
+                Text(String(localized: "Stopped"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func taskRow(_ task: CalendarFeature.State.TaskSummary) -> some View {

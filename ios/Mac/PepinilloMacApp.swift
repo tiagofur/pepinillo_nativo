@@ -18,7 +18,8 @@ private enum MacAppBootstrapError: Error {
 }
 
 private enum MacAppBootstrapTiming {
-    static let containerOpenTimeout: Duration = .seconds(8)
+    /// Giving up opens an empty store, so wait as long as a slow open may need.
+    static let containerOpenTimeout: Duration = .seconds(30)
 }
 
 private let macStartupLogger = Logger(subsystem: "com.pepinillo.app", category: "mac-startup")

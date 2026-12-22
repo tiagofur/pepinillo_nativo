@@ -32,6 +32,8 @@ struct FocusFeature {
         var elapsedSeconds: TimeInterval = 0
         /// When the phase that just finished really ended (#1203).
         var phaseEndedAt: Date?
+        var pauseCount = 0
+        var pausedSeconds: TimeInterval = 0
         var remainingSeconds: TimeInterval?
         var progress: Double?
         var pomodoroNumber: Int?
@@ -629,10 +631,7 @@ struct FocusFeature {
                     },
                     .run { [liveActivity] _ in await liveActivity.end(false) },
                     .run { [soundscapeClient] _ in await soundscapeClient.fadeOut() },
-                    .run { [notificationClient] _ in
-                        await notificationClient.clearActiveSession()
-                        await notificationClient.cancelBreakEnd()
-                    },
+                    .run { [notificationClient] _ in await notificationClient.clearActiveSession() },
                     .run { _ in
                         WidgetSurfaceReload.reloadFocusTasksAndControlCenter()
                     }
@@ -644,13 +643,7 @@ struct FocusFeature {
                 if state.phase == .flow, let prompt = state.currentTaskPrompt {
                     state.taskPrompt = prompt
                 }
-                // Only a skip cancels the reminder: a break that ends by itself
-                // reaches the next phase just before the reminder is due (#1195).
-                let skipsBreak = state.phase.isBreak
-                return .run { [focusClient, notificationClient] _ in
-                    if skipsBreak { await notificationClient.cancelBreakEnd() }
-                    await focusClient.skipPhase()
-                }
+                return .run { [focusClient] _ in await focusClient.skipPhase() }
 
             // MARK: Task Linking
 
@@ -747,9 +740,10 @@ struct FocusFeature {
             // MARK: Engine Event Handlers
 
             case .timerTicked(let sessionState):
-                let previousPhase = state.phase
                 state.elapsedSeconds = sessionState.elapsedSeconds
                 state.phaseEndedAt = sessionState.phaseEndedAt
+                state.pauseCount = sessionState.pauseCount
+                state.pausedSeconds = sessionState.totalPausedDuration
                 state.remainingSeconds = sessionState.remainingSeconds
                 state.progress = sessionState.progress
                 state.phase = sessionState.phase
@@ -784,15 +778,8 @@ struct FocusFeature {
                 let significantChange = abs(elapsed - lastElapsed) >= 1.0 || state.isPaused
 
                 var effects: [Effect<Action>] = []
-                if sessionState.phase.isBreak, !previousPhase.isBreak,
-                   let breakMinutes = breakDurationMinutes(for: sessionState.phase, config: state.config) {
-                    effects.append(.run { [notificationClient] _ in
-                        await notificationClient.scheduleBreakEnd(breakMinutes)
-                    })
-                }
 
                 // Throttle Live Activity to 1Hz (ActivityKit rate limits; display shows whole seconds).
-                // Notification update already runs every 30s.
                 guard significantChange else {
                     return effects.isEmpty ? .none : .merge(effects)
                 }
@@ -805,11 +792,8 @@ struct FocusFeature {
                 let progress = sessionState.progress
                 let pomodoroNumber = state.pomodoroNumber
                 let totalPomodoros = sessionState.totalPomodoros
-                let displayTime = state.displayTime
-                let modeName = mode.rawValue
-                let shouldUpdateNotification = Int(elapsed) > 0 && Int(elapsed) % 30 == 0 && Int(elapsed) != Int(lastElapsed)
 
-                effects.append(.run { [liveActivity, notificationClient] _ in
+                effects.append(.run { [liveActivity] _ in
                     // App-Group writes (off the main actor now)
                     AppGroupDefaults.activeSessionElapsed = elapsed
                     AppGroupDefaults.activeSessionRemaining = remaining
@@ -836,9 +820,6 @@ struct FocusFeature {
                     }
 
                     await liveActivity.update(sessionState, taskTitle)
-                    if shouldUpdateNotification {
-                        await notificationClient.updateActiveSession(displayTime, modeName, phaseLabel)
-                    }
                 })
 
                 return effects.isEmpty ? .none : .merge(effects)
@@ -874,18 +855,33 @@ struct FocusFeature {
                 // S7: persist an abandon taken directly from the engine (see
                 // stopTapped). The stream carries no copy, so this cannot
                 // double-persist. Hold stops carry no new interval (S4).
-                // No teardown/journal: stopTapped already ran those. A Chrono or
-                // Flow stop of a minute or more arrives here marked completed (#1112).
-                let prompt = state.pendingTaskPrompt
-                state.pendingTaskPrompt = nil
-                guard let record = result.focusRecord else { return .none }
-                if result.wasCompleted { state.taskPrompt = prompt }
+                // No teardown: stopTapped already ran it. A Chrono or Flow stop of a
+                // minute or more arrives here marked completed (#1112); stopping is
+                // the only way those modes end, so their journal opens from here.
+                guard let record = result.focusRecord else {
+                    state.pendingTaskPrompt = nil
+                    return .none
+                }
+                if !result.wasCompleted { state.pendingTaskPrompt = nil }
                 return .run { [persistence] send in
                     do {
                         try await persistence.saveSession(record)
                         await send(.delegate(.sessionPersisted))
                     } catch {
                         await send(.delegate(.sessionSaveFailed(record, error.localizedDescription)))
+                        await send(.presentTaskPrompt)
+                        return
+                    }
+                    guard result.wasCompleted else { return }
+                    let prefs = (try? await persistence.fetchPreferences()) ?? UserPreferencesDTO()
+                    if prefs.showJournalAfterSession {
+                        await send(.showJournalSheet(
+                            sessionID: record.id,
+                            modeName: record.mode.rawValue,
+                            actualDuration: record.actualDuration
+                        ))
+                    } else {
+                        await send(.presentTaskPrompt)
                     }
                 }
 
@@ -976,7 +972,6 @@ struct FocusFeature {
                 // we'll get updated state via the next .timerTicked.
                 let soundEnabled = state.config.soundEnabled
                 let hapticEnabled = state.config.hapticEnabled
-                let taskTitle = state.linkedTaskTitle
 
                 // Update widget timer dates for the new phase
                 let mode = state.activeMode ?? state.selectedMode
@@ -1002,18 +997,13 @@ struct FocusFeature {
                 // so stats update in real time without waiting for the full cycle to end.
                 // saveSession internally handles task.completedPomodoros, so we do NOT
                 // call incrementTaskPomodoros separately to avoid double-counting.
-                var phaseNotificationEffect: Effect<Action> = .none
                 var intervalPersistEffect: Effect<Action> = .none
                 var healthLogEffect: Effect<Action> = .none
                 if case .work(let number, let total) = completedPhase, mode == .pomodoro {
-                    let isLongBreak = number >= total
-                    phaseNotificationEffect = .run { [notificationClient] _ in
-                        await notificationClient.scheduleWorkPhaseEnd(number, isLongBreak, taskTitle)
-                    }
                     // Capture values for the persistence effect
                     let workDuration = state.elapsedSeconds
                     let intervalEndedAt = state.phaseEndedAt ?? Date.now
-                    let intervalStartedAt = intervalEndedAt.addingTimeInterval(-workDuration)
+                    let intervalStartedAt = intervalEndedAt.addingTimeInterval(-workDuration - state.pausedSeconds)
                     let sessionID = UUID()
                     state.lastPersistedPomodoroSessionID = sessionID
                     state.lastPersistedPomodoroDuration = workDuration
@@ -1031,7 +1021,9 @@ struct FocusFeature {
                         wasCompleted: true,
                         interruptions: state.interruptions,
                         pomodoroNumber: pomNumber,
-                        linkedTaskID: linkedTaskID
+                        linkedTaskID: linkedTaskID,
+                        pauseCount: state.pauseCount,
+                        totalPauseDuration: state.pausedSeconds
                     )
                     intervalPersistEffect = .run { [persistence] send in
                         do {
@@ -1066,7 +1058,6 @@ struct FocusFeature {
                             HapticManager.phaseComplete(soundEnabled: soundEnabled, hapticEnabled: hapticEnabled)
                         }
                     },
-                    phaseNotificationEffect,
                     intervalPersistEffect,
                     healthLogEffect
                 )
@@ -1164,10 +1155,13 @@ struct FocusFeature {
                 ]
 
                 if wasCompleted {
-                    completionEffects.append(contentsOf: [
-                        .run { [notificationClient] _ in
+                    // Timed modes already queued their alert (PhaseEndAlertReducer).
+                    if result.mode.direction == .countUp {
+                        completionEffects.append(.run { [notificationClient] _ in
                             await notificationClient.scheduleSessionComplete(modeName, taskTitle)
-                        },
+                        })
+                    }
+                    completionEffects.append(contentsOf: [
                         // Donate intent for Siri Suggestions (through the client so
                         // tests never reach the real intents service — #1122).
                         .run { [intentDonation] _ in
@@ -1590,6 +1584,7 @@ struct FocusFeature {
         .ifLet(\.$journal, action: \.journal) {
             SessionJournalFeature()
         }
+        .phaseEndAlerts()
     }
 
     // MARK: - Helpers
@@ -1661,6 +1656,8 @@ struct FocusFeature {
         state.phase = .idle
         state.elapsedSeconds = 0
         state.phaseEndedAt = nil
+        state.pauseCount = 0
+        state.pausedSeconds = 0
         // Preserve pomodoroNumber so the next session starts with correct cycle position
         state.progress = nil
         state.linkedTaskID = nil
@@ -1682,21 +1679,5 @@ struct FocusFeature {
         let m = totalSeconds / 60
         let s = totalSeconds % 60
         return String(format: "%d:%02d", m, s)
-    }
-
-    private func breakDurationMinutes(for phase: FocusPhase, config: FocusConfig) -> Int? {
-        let seconds: TimeInterval?
-        switch phase {
-        case .shortBreak:
-            seconds = config.shortBreakDuration
-        case .longBreak:
-            seconds = config.longBreakDuration
-        case .flowBreak(let duration):
-            seconds = duration
-        default:
-            seconds = nil
-        }
-        guard let seconds else { return nil }
-        return max(1, Int(seconds / 60))
     }
 }

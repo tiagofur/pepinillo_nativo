@@ -116,6 +116,8 @@ struct FocusFeatureReducerTests {
         ) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.start = { _, _, _, _, _, _, _ in }
             $0.focusClient.currentState = { engineSession }
             $0.focusClient.events = { AsyncStream { $0.finish() } }
@@ -143,6 +145,8 @@ struct FocusFeatureReducerTests {
         ) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.start = { _, _, _, _, _, _, _ in }
             $0.focusClient.events = { AsyncStream { $0.finish() } }
             $0.focusClient.currentState = { nil }
@@ -211,6 +215,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.start = { _, _, _, _, _, _, _ in }
             $0.focusClient.events = { AsyncStream { $0.finish() } }
             $0.focusClient.currentState = { nil }
@@ -246,6 +252,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.pause = { }
             $0.focusClient.resume = { }
             $0.focusClient.currentState = { nil }
@@ -295,6 +303,8 @@ struct FocusFeatureReducerTests {
 
         let store = TestStore(initialState: state) {
             FocusFeature()
+        } withDependencies: {
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
         }
         store.exhaustivity = .off
 
@@ -332,6 +342,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.pause = { }
             $0.focusClient.currentState = { nil }
             $0.liveActivityClient.update = { _, _ in }
@@ -371,7 +383,7 @@ struct FocusFeatureReducerTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
         }
 
         store.exhaustivity = .off
@@ -431,6 +443,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.fetchSessions = { _, _ in [] }
         }
         store.exhaustivity = .off
@@ -583,6 +597,8 @@ struct FocusFeatureReducerTests {
         ) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.start = { _, _, _, _, _, _, completedCount in
                 receivedCompletedCount.setValue(completedCount)
             }
@@ -645,6 +661,8 @@ struct FocusFeatureReducerTests {
         ) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -697,6 +715,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.notificationClient.scheduleSessionComplete = { mode, taskTitle in
@@ -731,6 +751,8 @@ struct FocusFeatureReducerTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -825,6 +847,7 @@ struct FocusFeatureReducerTests {
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
         }
         store.exhaustivity = .off
 
@@ -845,6 +868,56 @@ struct FocusFeatureReducerTests {
         )))
         await store.finish()
         #expect(savedSessions.value.count == 1)
+    }
+
+    /// Chrono and Flow only end when the user stops them, so without this their
+    /// journal never appeared.
+    @Test func stoppingACountedChronoOpensItsJournal() async {
+        let result = makeSessionResult(mode: .stopwatch, phase: .freeform, wasCompleted: true, actualDuration: 125)
+        let store = TestStore(initialState: FocusFeature.State()) {
+            FocusFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveSession = { _ in }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.stopAbandoned(result))
+        await store.receive(\.showJournalSheet)
+        #expect(store.state.journal?.sessionID == result.id)
+        #expect(store.state.journal?.durationFormatted == "2:05")
+        await store.finish()
+    }
+
+    @Test func aFinishedPomodoroKeepsItsRealStartAndPauses() async throws {
+        let saved = LockIsolated<[FocusSessionResult]>([])
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        var state = FocusFeature.State()
+        state.isRunning = true
+        state.activeMode = .pomodoro
+        state.elapsedSeconds = 300
+        state.phaseEndedAt = end
+        state.pauseCount = 2
+        state.pausedSeconds = 40
+        let store = TestStore(initialState: state) {
+            FocusFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveSession = { result in saved.withValue { $0.append(result) } }
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.healthClient.isAuthorized = { false }
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.phaseCompleted(.work(number: 1, total: 4)))
+        await store.finish()
+
+        let session = try #require(saved.value.first)
+        #expect(session.startedAt == end.addingTimeInterval(-340))
+        #expect(session.pauseCount == 2)
+        #expect(session.totalPauseDuration == 40)
+        #expect(session.actualDuration == 300)
     }
 
     @Test func stopTappedPersistsAbandonWithoutStreamEvent() async {
@@ -869,7 +942,7 @@ struct FocusFeatureReducerTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
         }
 
         store.exhaustivity = .off
@@ -918,6 +991,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.adoptGhostSession = { mode, config, phase, elapsed, linkedTaskID, prior in
                 adopted.setValue(FocusEngine.GhostResumeSpec(
                     mode: mode,
@@ -971,6 +1046,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -1024,7 +1101,7 @@ struct FocusGhostAdoptTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
             $0.healthClient.isAuthorized = { false }
         }
 
@@ -1064,6 +1141,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -1109,7 +1188,7 @@ struct FocusGhostAdoptTests {
                 savedSessions.withValue { $0.append(result) }
             }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
         }
         store.exhaustivity = .off
 
@@ -1140,7 +1219,7 @@ struct FocusGhostAdoptTests {
                 savedSessions.withValue { $0.append(result) }
             }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
         }
 
         store.exhaustivity = .off
@@ -1175,6 +1254,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -1240,6 +1321,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { result in
                 savedSessions.withValue { $0.append(result) }
             }
@@ -1264,104 +1347,6 @@ struct FocusGhostAdoptTests {
     }
 
     // MARK: - S2 Focus Production Readiness (#175-177)
-
-    @Test func enteringBreakPhaseSchedulesBreakEndNotification() async {
-        let scheduledMinutes = LockIsolated<Int?>(nil)
-
-        var state = FocusFeature.State()
-        state.isRunning = true
-        state.activeMode = .pomodoro
-        state.phase = .work(number: 1, total: 4)
-        state.config.shortBreakDuration = 5 * 60
-
-        let store = TestStore(initialState: state) {
-            FocusFeature()
-        } withDependencies: {
-            $0.notificationClient.scheduleBreakEnd = { minutes in
-                scheduledMinutes.setValue(minutes)
-            }
-            $0.liveActivityClient.update = { _, _ in }
-        }
-
-        store.exhaustivity = .off
-
-        let breakState = FocusSessionState(
-            id: UUID(),
-            mode: .pomodoro,
-            phase: .shortBreak,
-            startedAt: .now,
-            elapsedSeconds: 0,
-            targetDuration: 5 * 60,
-            remainingSeconds: 5 * 60,
-            progress: 0
-        )
-
-        await store.send(.timerTicked(breakState)) {
-            $0.phase = .shortBreak
-            $0.displayTime = "5:00"
-        }
-
-        #expect(scheduledMinutes.value == 5)
-    }
-
-    /// #1195: a stopped or skipped break must not announce its end later.
-    @Test(arguments: [FocusPhase.shortBreak, .longBreak], [true, false])
-    func leavingABreakCancelsItsReminder(phase: FocusPhase, stops: Bool) async {
-        let cancelled = LockIsolated(false)
-        let store = breakReminderStore(phase: phase, cancelled: cancelled)
-        await store.send(stops ? .stopTapped : .skipPhaseTapped)
-        await store.finish()
-        #expect(cancelled.value)
-    }
-
-    @Test func skippingWorkKeepsTheBreakReminder() async {
-        let cancelled = LockIsolated(false)
-        let store = breakReminderStore(phase: .work(number: 1, total: 4), cancelled: cancelled)
-        await store.send(.skipPhaseTapped)
-        await store.finish()
-        #expect(!cancelled.value)
-    }
-
-    @Test func breakThatEndsByItselfKeepsItsReminder() async {
-        let cancelled = LockIsolated(false)
-        let store = breakReminderStore(phase: .shortBreak, cancelled: cancelled)
-        await store.send(.phaseCompleted(.shortBreak))
-        await store.send(.timerTicked(FocusSessionState(
-            id: UUID(),
-            mode: .pomodoro,
-            phase: .work(number: 2, total: 4),
-            startedAt: .now,
-            elapsedSeconds: 0,
-            targetDuration: 1500,
-            remainingSeconds: 1500,
-            progress: 0
-        )))
-        await store.finish()
-        #expect(!cancelled.value)
-    }
-
-    private func breakReminderStore(
-        phase: FocusPhase, cancelled: LockIsolated<Bool>
-    ) -> TestStoreOf<FocusFeature> {
-        var state = FocusFeature.State()
-        state.isRunning = true
-        state.activeMode = .pomodoro
-        state.phase = phase
-        let store = TestStore(initialState: state) {
-            FocusFeature()
-        } withDependencies: {
-            $0.focusClient.abandonSession = { nil }
-            $0.focusClient.skipPhase = {}
-            $0.liveActivityClient.end = { _ in }
-            $0.liveActivityClient.update = { _, _ in }
-            $0.soundscapeClient.fadeOut = {}
-            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
-            $0.notificationClient.clearActiveSession = {}
-            $0.notificationClient.cancelBreakEnd = { cancelled.setValue(true) }
-        }
-        store.exhaustivity = .off
-        return store
-    }
 
     @Test func extendSessionTappedRunsFiveMoreMinutesFromHold() async {
         let extendCalled = LockIsolated(false)
@@ -1503,6 +1488,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.adoptGhostSession = { _, config, _, _, _, _ in adopted.setValue(config) }
             $0.liveActivityClient.isAvailable = { false }
             $0.focusClient.currentState = { nil }
@@ -1571,7 +1558,7 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
         }
@@ -1592,7 +1579,7 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { _ in }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
         }
@@ -1697,6 +1684,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.focusClient.start = { _, _, _, _, _, _, _ in }
             $0.focusClient.events = { AsyncStream { $0.finish() } }
             $0.focusClient.currentState = { nil }
@@ -1769,6 +1758,7 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
             $0.persistenceClient.saveSession = { _ in }
             $0.persistenceClient.fetchPreferences = {
                 var prefs = UserPreferencesDTO()
@@ -1779,7 +1769,7 @@ struct FocusGhostAdoptTests {
             $0.healthClient.logMindfulMinutes = { start, end in
                 loggedIntervals.withValue { $0.append((start, end)) }
             }
-            $0.notificationClient.scheduleWorkPhaseEnd = { _, _, _ in }
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
             $0.notificationClient.scheduleSessionComplete = { _, _ in }
@@ -1807,6 +1797,8 @@ struct FocusGhostAdoptTests {
         let store = TestStore(initialState: FocusFeature.State()) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.persistenceClient.saveSession = { _ in }
             $0.persistenceClient.fetchPreferences = {
                 var prefs = UserPreferencesDTO()
@@ -1901,7 +1893,7 @@ struct FocusCalendarCleanupTests {
             $0.liveActivityClient.end = { _ in }
             $0.soundscapeClient.fadeOut = { }
             $0.notificationClient.clearActiveSession = { }
-            $0.notificationClient.cancelBreakEnd = {}
+            $0.notificationClient.cancelPhaseEnd = {}
             $0.calendarClient.removeFocusEvent = { id in
                 removedIDs.withValue { $0.append(id) }
             }
@@ -1957,6 +1949,8 @@ struct FocusAnchorReDerivationTests {
         let store = TestStore(initialState: state) {
             FocusFeature()
         } withDependencies: {
+            $0.notificationClient.cancelPhaseEnd = {}
+            $0.notificationClient.schedulePhaseEnd = { _, _ in }
             $0.liveActivityClient.update = { _, _ in }
         }
         store.exhaustivity = .off

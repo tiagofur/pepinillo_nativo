@@ -79,7 +79,7 @@ struct DefaultModeCard: View {
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             .accessibilityLabel(
                 isLocked
-                    ? "\(mode.displayName), \(modeTagline)" + String(localized: ", requires Pro")
+                    ? "\(mode.displayName), \(modeTagline)" + String(localized: ", requires Pepinillo+")
                     : "\(mode.displayName), \(modeTagline)"
             )
         }

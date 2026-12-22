@@ -288,6 +288,7 @@ struct MacAppView: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             .help(String(localized: "Settings"))
+            .accessibilityLabel(String(localized: "Settings"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
