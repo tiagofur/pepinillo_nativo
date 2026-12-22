@@ -43,51 +43,28 @@ struct WatchTimerView: View {
         .animation(.easeInOut(duration: 0.18), value: isLuminanceReduced)
     }
 
-    /// Optimistic start: the command may ride the phone's lazy delivery
-    /// queue for up to the TTL — the timer runs locally from the tap and
-    /// reconciles when the authoritative state lands.
+    /// The phone has not confirmed the start yet: no time is shown, because
+    /// there may be no session, and the user can back out (#1199).
     private func pendingStartView(_ pending: WatchPendingStart) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             Spacer(minLength: 0)
 
-            // Full ring + count-up: reads as an intentional connect state,
-            // never as a broken timer. The ring is the real one about to
-            // drain; no fake target duration (the watch cannot know the
-            // user's configured length before the phone confirms).
-            ZStack {
-                Circle()
-                    .stroke(modeColor.opacity(0.2), lineWidth: 8)
-
-                TimelineView(.periodic(from: pending.startedAt, by: 1)) { context in
-                    let elapsed = max(0, context.date.timeIntervalSince(pending.startedAt))
-                    Text(Self.pendingElapsedFormat(elapsed))
-                        .font(.system(.title2, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.7)
-                }
-            }
-
             Image(systemName: pending.mode.systemImage)
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 28, weight: .medium))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(modeColor)
 
             Text(String(localized: "Starting…"))
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(.body, design: .rounded, weight: .medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
             Spacer(minLength: 0)
-        }
-    }
 
-    /// m:ss for the optimistic window (counts up; hours are not a case —
-    /// the TTL gives up long before).
-    private static func pendingElapsedFormat(_ interval: TimeInterval) -> String {
-        let total = Int(interval)
-        let minutes = total / 60
-        let seconds = total % 60
-        return "\(minutes):\(String(format: "%02d", seconds))"
+            Button(String(localized: "Cancel")) {
+                store.send(.cancelPendingStartTapped)
+            }
+        }
     }
 
     /// Wrist-down variant shared by every state: time digits (or pending
@@ -95,21 +72,13 @@ struct WatchTimerView: View {
     @ViewBuilder
     private var reducedView: some View {
         if let pending = store.pendingStart {
-            // Optimistic start, dimmed: mode symbol + local count-up.
             VStack(spacing: 6) {
-                Spacer(minLength: 0)
                 Image(systemName: pending.mode.systemImage)
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
-                TimelineView(.periodic(from: pending.startedAt, by: 1)) { context in
-                    let elapsed = max(0, context.date.timeIntervalSince(pending.startedAt))
-                    Text(Self.pendingElapsedFormat(elapsed))
-                        .font(.system(.title2, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 0)
+                Text(String(localized: "Starting…"))
+                    .font(.system(.body, design: .rounded))
+                    .foregroundStyle(.white)
             }
         } else if store.isSessionActive, !store.isWaiting {
             VStack(spacing: 4) {

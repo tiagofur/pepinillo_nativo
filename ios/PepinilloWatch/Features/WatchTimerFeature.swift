@@ -14,14 +14,14 @@ import WidgetKit
 
 // MARK: - WatchTimerFeature
 
-/// Optimistic start payload: the timer screen shows a local count-up the
-/// moment the user taps Start, while the command may still be sitting in
-/// the lazily-delivered transferUserInfo queue (phone locked/backgrounded
-/// — up to the command TTL). Reconciled by the first authoritative
-/// session state (or cleared with a failure haptic on timeout).
+/// Start payload: the timer screen says "Starting…" the moment the user
+/// taps Start, while the command may still be sitting in the
+/// lazily-delivered transferUserInfo queue (phone locked/backgrounded — up
+/// to the command TTL). It shows no time: there is no session until the
+/// phone confirms (#1199). Reconciled by the first authoritative session
+/// state, cancelled by the user, or cleared with a failure haptic on timeout.
 struct WatchPendingStart: Equatable {
     let mode: FocusMode
-    let startedAt: Date
 }
 
 @Reducer
@@ -87,6 +87,8 @@ struct WatchTimerFeature {
     enum Action: Equatable {
         // User interactions
         case startTapped
+        /// "Cancel" while the phone has not confirmed the start (#1199).
+        case cancelPendingStartTapped
         case pauseResumeTapped
         case stopTapped
         case skipTapped
@@ -202,7 +204,7 @@ struct WatchTimerFeature {
                 // Optimistic start: the command may ride the lazily-delivered
                 // transferUserInfo queue for up to the TTL when the phone is
                 // locked — the timer screen must not stare at idle meanwhile.
-                state.pendingStart = WatchPendingStart(mode: mode, startedAt: Date.now)
+                state.pendingStart = WatchPendingStart(mode: mode)
                 return .merge(
                     .run { [watchClient] send in
                         _ = await watchClient.sendCommand(.startSession(mode: mode.rawValue))
@@ -214,6 +216,23 @@ struct WatchTimerFeature {
                         #endif
                     },
                     Self.pendingStartTimeoutEffect()
+                )
+
+            case .cancelPendingStartTapped:
+                guard state.pendingStart != nil else { return .none }
+                state.pendingStart = nil
+                return .merge(
+                    .cancel(id: CancelID.pendingStart),
+                    .run { [watchClient] _ in
+                        // Nothing left in the queue: the phone may already
+                        // have the start, so it needs a stop.
+                        if await !watchClient.cancelQueuedStart() {
+                            _ = await watchClient.sendCommand(.stopSession)
+                        }
+                        #if os(watchOS)
+                        WKInterfaceDevice.current().play(.stop)
+                        #endif
+                    }
                 )
 
             case .pauseResumeTapped:
