@@ -18,11 +18,13 @@ struct EditProfileView: View {
                 // Avatar
                 avatarSection
 
-                Text(String(localized: "editprofile.applesignin.explanation", defaultValue: "Apple decides whether to share your name and email during Sign in with Apple. You can keep using a private relay email or replace it locally here."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isStaticText)
+                if store.isSignedIn == false {
+                    Text(String(localized: "editprofile.applesignin.explanation", defaultValue: "Apple decides whether to share your name and email during Sign in with Apple. You can keep using a private relay email or replace it locally here."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isStaticText)
+                }
 
                 // Name field
                 VStack(alignment: .leading, spacing: 8) {
@@ -37,18 +39,32 @@ struct EditProfileView: View {
                 }
 
                 // Email field
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(String(localized: "editprofile.email.label", defaultValue: "Email"))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField(String(localized: "auth.field.email", defaultValue: "Email"), text: $store.email)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled(true)
-                    .keyboardType(.emailAddress)
-                    .textContentType(.emailAddress)
-                    .accessibilityLabel(String(localized: "a11y.auth.field.email.label", defaultValue: "Email address"))
+                if store.isSignedIn == false || !store.email.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(String(localized: "editprofile.email.label", defaultValue: "Email"))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        if store.isSignedIn == false {
+                            TextField(String(localized: "auth.field.email", defaultValue: "Email"), text: $store.email)
+                            .textFieldStyle(.roundedBorder)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled(true)
+                            .keyboardType(.emailAddress)
+                            .textContentType(.emailAddress)
+                            .accessibilityLabel(String(localized: "a11y.auth.field.email.label", defaultValue: "Email address"))
+                        } else {
+                            Text(store.email)
+                                .textSelection(.enabled)
+                                .accessibilityLabel(String(localized: "a11y.auth.field.email.label", defaultValue: "Email address"))
+                                .accessibilityValue(store.email)
+                            Text(String(localized: "editprofile.email.readonly", defaultValue: "This is your account email. It can't be changed here."))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 // Error
@@ -78,6 +94,7 @@ struct EditProfileView: View {
             }
             .padding(24)
         }
+        .task { await store.send(.task).finish() }
         .navigationTitle(String(localized: "editprofile.title", defaultValue: "Edit Profile"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -74,6 +74,98 @@ struct EditProfileFeatureTests {
         #expect(user.imageUrl == (removes ? nil : "https://example.com/me.jpg"))
     }
 
+    private func signedInState(imageUrl: String? = nil) -> EditProfileFeature.State {
+        var state = EditProfileFeature.State()
+        state.originalUser = CachedUserDTO(
+            id: "user-123", email: "ana@example.com", name: "Old Name", imageUrl: imageUrl,
+            subscriptionTier: "free", emailVerified: true,
+            createdAt: "2026-04-21T00:00:00Z", updatedAt: "2026-04-21T00:00:00Z"
+        )
+        state.name = "Ana"
+        state.email = "ana@example.com"
+        state.imageUrl = imageUrl
+        return state
+    }
+
+    private func apiUser(imageUrl: String?) -> APIUser {
+        APIUser(
+            id: "user-123", email: "ana@example.com", name: "Ana", imageUrl: imageUrl,
+            subscriptionTier: "free", subscriptionExpiresAt: nil, emailVerified: true,
+            createdAt: "2026-04-21T00:00:00Z", updatedAt: "2026-04-21T00:00:00Z",
+            appleId: nil, appleEmail: nil, appleName: nil, metricsOptIn: false
+        )
+    }
+
+    /// The server rejects any request that carries an email (#618).
+    @Test("Signed-in save never sends the email and clears the photo only when removed", arguments: [false, true])
+    func signedInSaveRequest(removes: Bool) async throws {
+        let request = LockIsolated<UpdateProfileRequest?>(nil)
+        let savedUser = LockIsolated<CachedUserDTO?>(nil)
+        let photo = "https://example.com/me.jpg"
+        let answer = apiUser(imageUrl: removes ? nil : photo)
+        let store = TestStore(initialState: signedInState(imageUrl: photo)) {
+            EditProfileFeature()
+        } withDependencies: {
+            $0.keychainClient.hasTokens = { true }
+            $0.persistenceClient.saveCachedUser = { savedUser.setValue($0) }
+            $0.apiClient.updateMe = { request.setValue($0); return answer }
+        }
+        store.exhaustivity = .off
+
+        if removes { await store.send(.removePhoto) }
+        await store.send(.saveTapped)
+        await store.receive(\.saveResponse.success)
+        await store.finish()
+
+        #expect(request.value == UpdateProfileRequest(name: "Ana", imageUrl: removes ? "" : nil))
+        #expect(savedUser.value?.name == "Ana")
+        #expect(savedUser.value?.imageUrl == (removes ? nil : photo))
+    }
+
+    @Test("A rejected save tells the user and keeps nothing on the device")
+    func rejectedSaveShowsError() async {
+        let didSave = LockIsolated(false)
+        let store = TestStore(initialState: signedInState()) {
+            EditProfileFeature()
+        } withDependencies: {
+            $0.keychainClient.hasTokens = { true }
+            $0.persistenceClient.saveCachedUser = { _ in didSave.setValue(true) }
+            $0.apiClient.updateMe = { _ in throw APIClientError.networkError }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.saveTapped)
+        await store.receive(\.saveResponse.failure) { $0.isLoading = false }
+        await store.finish()
+
+        #expect(store.state.errorMessage?.contains(APIClientError.networkError.userMessage) == true)
+        #expect(!didSave.value)
+    }
+
+    @Test("A name over the server's limit is stopped before sending")
+    func longNameIsRejected() async {
+        var state = signedInState()
+        state.name = String(repeating: "ñ", count: 51)
+        let store = TestStore(initialState: state) { EditProfileFeature() }
+        store.exhaustivity = .off
+
+        await store.send(.saveTapped)
+
+        #expect(store.state.errorMessage != nil)
+        #expect(!store.state.isLoading)
+    }
+
+    @Test("The email is editable only when signed out", arguments: [false, true])
+    func signedInCheck(hasTokens: Bool) async {
+        let store = TestStore(initialState: EditProfileFeature.State()) {
+            EditProfileFeature()
+        } withDependencies: {
+            $0.keychainClient.hasTokens = { hasTokens }
+        }
+        await store.send(.task)
+        await store.receive(.signedInChecked(hasTokens)) { $0.isSignedIn = hasTokens }
+    }
+
     @Test("Routine profile save sends UpdateProfileRequest with metricsOptIn == nil and omits key from JSON (S4)")
     func routineProfileSaveDoesNotSendMetricsOptIn() async throws {
         let capturedRequest = LockIsolated<UpdateProfileRequest?>(nil)

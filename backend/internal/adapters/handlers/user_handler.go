@@ -23,9 +23,10 @@ const (
 )
 
 type updateProfileRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	ImageURL string `json:"imageUrl"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	// ImageURL absent or null keeps the photo; an empty string removes it.
+	ImageURL *string `json:"imageUrl"`
 	// MetricsOptIn is a pointer so omitting it leaves consent unchanged.
 	MetricsOptIn *bool `json:"metricsOptIn"`
 }
@@ -77,15 +78,19 @@ func (h *UserHandler) UpdateMe(c *fiber.Ctx) error {
 	if len(req.Name) > maxProfileNameLength {
 		return fiber.NewError(fiber.StatusBadRequest, "name_too_long")
 	}
-	if len(req.ImageURL) > maxProfileImageURLLength {
+	if req.ImageURL != nil && len(*req.ImageURL) > maxProfileImageURLLength {
 		return fiber.NewError(fiber.StatusBadRequest, "image_url_too_long")
 	}
 
 	if req.Name != "" {
 		user.Name = req.Name
 	}
-	if req.ImageURL != "" {
-		user.ImageURL = &req.ImageURL
+	previousURL := user.ImageURL
+	photoRemoved := req.ImageURL != nil && *req.ImageURL == ""
+	if photoRemoved {
+		user.ImageURL = nil
+	} else if req.ImageURL != nil {
+		user.ImageURL = req.ImageURL
 	}
 	if req.MetricsOptIn != nil {
 		user.MetricsOptIn = *req.MetricsOptIn
@@ -93,6 +98,13 @@ func (h *UserHandler) UpdateMe(c *fiber.Ctx) error {
 
 	if err := h.users.Update(c.Context(), user); err != nil {
 		return err
+	}
+	// The profile no longer shows the photo, so a failed cleanup must not fail
+	// the request; account deletion removes whatever is left.
+	if photoRemoved && previousURL != nil && *previousURL != "" {
+		if err := h.storage.DeleteProfileImage(c.Context(), userID, *previousURL); err != nil {
+			slog.Warn("failed to delete removed profile image", "userID", userID, "error", err)
+		}
 	}
 
 	return c.JSON(user)
