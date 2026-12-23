@@ -44,7 +44,15 @@ struct AppView: View {
     #endif
 
     var body: some View {
-        ZStack {
+        // A row above the app, not an overlay: over it the banner hid the tabs,
+        // Plan's filters and the screen titles for as long as you were offline.
+        VStack(spacing: 0) {
+            if store.isOffline {
+                OfflineBanner()
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .conditionalTransition(.move(edge: .top).combined(with: .opacity))
+            }
             Group {
                 if !store.hasCompletedOnboarding {
                     OnboardingView(
@@ -62,11 +70,12 @@ struct AppView: View {
             .conditionalTransition(.opacity)
             .conditionalAnimation(MotionTokens.smooth, value: store.hasCompletedOnboarding)
         }
-        .overlay(alignment: .top) {
+        .background {
             if store.isOffline {
-                OfflineBanner()
-                    .padding(.top, 4)
-                    .conditionalTransition(.move(edge: .top).combined(with: .opacity))
+                (store.selectedTab == .plan || store.selectedTab == .focus
+                    ? Color.pepinilloSystemBackground
+                    : Color.pepinilloSystemGroupedBackground)
+                    .ignoresSafeArea()
             }
         }
         .animation(MotionTokens.snappy, value: store.isOffline)
@@ -437,16 +446,17 @@ private struct OfflineBanner: View {
         HStack(spacing: 8) {
             Image(systemName: "wifi.slash")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
             Text(String(localized: "You're offline. Changes will sync when you reconnect."))
                 .font(.caption.weight(.medium))
                 .lineLimit(2)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(
             Capsule(style: .continuous)
-                .fill(Color.orange.opacity(0.9))
+                .fill(Color.orange.opacity(0.18))
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "Offline. Changes will sync when you reconnect."))
