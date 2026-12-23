@@ -836,6 +836,41 @@ struct AppFeatureIntegrationTests {
         #expect(AppGroupDefaults.externalCompleteTaskID == nil)
     }
 
+    /// A plan that lapsed while the app was closed leaves a Pepinillo+ mode in
+    /// the widget: opening the app must not greet the user with the paywall.
+    @Test(arguments: [false, true])
+    func widgetModeSyncNeverOpensPaywall(isPro: Bool) async {
+        let savedDefaults = AppGroupDefaultsSnapshot.capture()
+        defer { savedDefaults.restore() }
+
+        AppGroupDefaults.clearExternalCommands()
+        AppGroupDefaults.clearActiveSession()
+        AppGroupDefaults.widgetSelectedMode = FocusMode.flowtime.rawValue
+
+        var initialState = AppFeature.State()
+        initialState.focus.isProUser = isPro
+        let store = TestStore(initialState: initialState) {
+            AppFeature()
+        } withDependencies: {
+            $0.syncModeClient.reconcile = { _ in }
+            $0.keychainClient.hasTokens = { false }
+            $0.syncClient.syncAll = { }
+            $0.webSocketClient.connect = { }
+            $0.webSocketClient.disconnect = { }
+            $0.date = .constant(Date(timeIntervalSince1970: 1_000))
+        }
+        store.exhaustivity = .off
+
+        await store.send(.consumeExternalCommands)
+        await store.finish()
+        await store.skipReceivedActions(strict: false)
+
+        #expect(store.state.focus.showPaywall == false)
+        #expect(store.state.focus.selectedMode == (isPro ? .flowtime : .pomodoro))
+        // Kept for when they subscribe again.
+        #expect(AppGroupDefaults.widgetSelectedMode == FocusMode.flowtime.rawValue)
+    }
+
     @Test func consumeExternalCommandsRoutesCapturedShareTask() async {
         let savedDefaults = AppGroupDefaultsSnapshot.capture()
         defer { savedDefaults.restore() }

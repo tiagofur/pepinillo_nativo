@@ -17,6 +17,7 @@ struct PlanTaskList: View {
     /// Marks the row whose detail is open. Only where both show side by side.
     var showsSelection: Bool = false
     var heroNamespace: Namespace.ID? = nil
+    @Environment(\.scenePhase) private var scenePhase
     @State private var collapsedSections: Set<PlanFilter> = []
     @State private var taskToDelete: UUID?
     @State private var quickAddExpanded: Bool = false
@@ -139,6 +140,10 @@ struct PlanTaskList: View {
         // it is, or Pro users never see their calendar card.
         .onChange(of: store.isProUser) {
             if filter == .today { store.send(.focusGapsAppeared) }
+        }
+        // Back hours later, the gaps on screen may be over.
+        .onChange(of: scenePhase) {
+            if scenePhase == .active, filter == .today { store.send(.focusGapsAppeared) }
         }
         .modifier(PlanSheetsModifier(
             gapsSheetTarget: $gapsSheetGap,
@@ -485,8 +490,13 @@ struct PlanTaskList: View {
     private var addTaskBar: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let left = store.freeTasksLeftHint {
+                // Rows scroll under it: without its own surface it printed
+                // over task titles.
                 FreeTaskLimitHint(left: left)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.horizontal, 16)
             }
             quickAddRow
         }

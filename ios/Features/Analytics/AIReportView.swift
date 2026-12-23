@@ -97,6 +97,7 @@ struct AIReportView: View {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 48))
                 .foregroundStyle(.orange)
+                .accessibilityHidden(true)
 
             Text(String(localized: "Report Generation Failed"))
                 .font(.headline)
@@ -204,6 +205,7 @@ struct AIReportView: View {
                         .font(.caption)
                         .foregroundStyle(theme.pomodoroColor)
                         .padding(.top, 3)
+                        .accessibilityHidden(true)
                     Text(highlight)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)

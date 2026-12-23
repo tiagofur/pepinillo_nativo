@@ -130,6 +130,7 @@ struct AIReportContentView: View {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 40))
                 .foregroundStyle(.orange)
+                .accessibilityHidden(true)
 
             Text(String(localized: "Could not generate report"))
                 .font(.headline)
@@ -228,6 +229,7 @@ struct AIReportContentView: View {
             Image(systemName: "sparkles")
                 .font(.title2)
                 .foregroundStyle(.teal)
+                .accessibilityHidden(true)
 
             Text(report.title)
                 .font(.title3.bold())
@@ -299,6 +301,7 @@ struct AIReportContentView: View {
                         .font(.caption)
                         .foregroundStyle(theme.pomodoroColor)
                         .padding(.top, 3)
+                        .accessibilityHidden(true)
                     Text(highlight)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -325,6 +328,7 @@ struct AIReportContentView: View {
                         .font(.caption)
                         .foregroundStyle(color)
                         .padding(.top, 3)
+                        .accessibilityHidden(true)
                     Text(insight.text)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)

@@ -463,7 +463,9 @@ struct TaskListFeature {
                 let day = Calendar.current.startOfDay(for: now)
                 let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: day)!
                 return .run { [calendarClient] send in
-                    let events = (try? await calendarClient.fetchDayEvents(now, dayEnd)) ?? []
+                    // From the start of the day: a gap opens when a meeting ends,
+                    // so the ones already over still count.
+                    let events = (try? await calendarClient.fetchDayEvents(day, dayEnd)) ?? []
                     let gaps = FocusGaps.computeGaps(events: events, now: now)
                     await send(.focusGapsComputed(gaps))
                 }

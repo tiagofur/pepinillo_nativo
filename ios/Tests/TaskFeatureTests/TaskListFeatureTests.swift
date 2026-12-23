@@ -2237,8 +2237,8 @@ struct TaskListFeatureTests {
         let noon = gregorian.date(from: DateComponents(
             timeZone: .current, year: 2026, month: 11, day: 27, hour: 12
         ))!
-        // The first block ends exactly at noon (= now), so the usable gap
-        // is noon..14:00 — two full hours.
+        // The first block ended an hour ago, so the usable gap runs from
+        // noon (= now) to 14:00 — two full hours.
         let expected = FocusGap(
             start: noon,
             end: noon.addingTimeInterval(2 * 60 * 60)
@@ -2248,9 +2248,11 @@ struct TaskListFeatureTests {
         } withDependencies: {
             $0.calendarClient.isAuthorized = { true }
             $0.calendarClient.fetchDayEvents = { start, _ in
-                #expect(start == noon, "the fetch window starts at now")
+                // A meeting that already ended still opens the current gap, so
+                // the window must cover the whole day, not start at now.
+                #expect(start == Calendar.current.startOfDay(for: noon))
                 return [
-                    DayEvent(start: noon.addingTimeInterval(-3_600), end: noon),
+                    DayEvent(start: noon.addingTimeInterval(-7_200), end: noon.addingTimeInterval(-3_600)),
                     DayEvent(start: noon.addingTimeInterval(2 * 3_600), end: noon.addingTimeInterval(3 * 3_600))
                 ]
             }
