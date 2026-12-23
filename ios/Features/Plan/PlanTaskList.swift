@@ -490,8 +490,13 @@ struct PlanTaskList: View {
     private var addTaskBar: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let left = store.freeTasksLeftHint {
+                // Rows scroll under it: without its own surface it printed
+                // over task titles.
                 FreeTaskLimitHint(left: left)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.horizontal, 16)
             }
             quickAddRow
         }
