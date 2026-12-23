@@ -939,11 +939,14 @@ struct MacPlanView: View {
 
             Spacer()
 
-            Button(actionLabel, action: action)
-                .font(.subheadline.weight(.semibold))
+            Button(action: action) {
+                Text(actionLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .macTouchTarget()
+            }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 4)
         .background {
             if reduceTransparency {
                 RoundedRectangle(cornerRadius: GlassCornerRadius.tile, style: .continuous)

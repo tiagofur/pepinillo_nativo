@@ -302,6 +302,35 @@ struct TaskListFeatureTests {
         #expect(TaskListFeature.planFilteredTasks(store.state.tasks, filter: .today).ids == [])
     }
 
+    @Test("completing from the detail celebrates and offers undo like the list (#1043)")
+    func completingFromDetailSharesTheListFeedback() async {
+        let taskID = UUID(60)
+        let task = makeTask(id: taskID, title: "Today", scheduledForToday: true, isCompleted: false, sortOrder: 0)
+        var initialState = TaskListFeature.State()
+        initialState.tasks = [task]
+        initialState.detail = TaskDetailFeature.State(from: task)
+
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.date = .constant(Date(timeIntervalSince1970: 1_700_000_000))
+            $0.persistenceClient.fetchTask = { _ in basicTaskDTO(id: taskID, title: "Today") }
+            $0.persistenceClient.saveTask = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.detail(.presented(.completionToggled)))
+        await store.receive(.detail(.presented(.delegate(.taskCompletionChanged(taskID, true)))))
+        #expect(store.state.completedCelebrationIDs == [taskID])
+        #expect(store.state.recentlyCompletedTask?.id == taskID)
+
+        await store.send(.detail(.presented(.completionToggled)))
+        await store.receive(.detail(.presented(.delegate(.taskCompletionChanged(taskID, false)))))
+        #expect(store.state.completedCelebrationIDs.isEmpty)
+        #expect(store.state.recentlyCompletedTask == nil)
+        #expect(store.state.tasks[id: taskID]?.isCompleted == false)
+    }
+
     @Test("celebrating tasks stay in their plan list until the window elapses (S1 #1039)")
     func planFilteredTasksRetainsCelebratingTasks() {
         let todayID = UUID(40)

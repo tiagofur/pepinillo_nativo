@@ -1825,7 +1825,8 @@ struct AppFeature {
                  .tasks(.taskDeleted),
                  .tasks(.undoDeleteTask),
                  .tasks(.remindersImported),
-                 .tasks(.detail(.presented(.delegate(.taskDeleted)))):
+                 .tasks(.detail(.presented(.delegate(.taskDeleted)))),
+                 .tasks(.detail(.presented(.delegate(.taskCompletionChanged)))):
                 // Keep focus task list in sync after mutations
                 state.focus.availableTasks = state.tasks.tasks
                 state.focus.dropAnsweredTaskPrompts()
