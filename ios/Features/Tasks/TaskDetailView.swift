@@ -201,6 +201,12 @@ struct TaskDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            subtask.isCompleted
+                                ? String(localized: "Mark task as incomplete")
+                                : String(localized: "Mark task as complete")
+                        )
+                        .accessibilityValue(subtask.title)
 
                         Text(subtask.title)
                             .strikethrough(subtask.isCompleted)
@@ -217,6 +223,7 @@ struct TaskDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(String(localized: "Delete \(subtask.title)"))
                     }
                 }
 

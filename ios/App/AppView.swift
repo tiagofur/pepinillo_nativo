@@ -484,12 +484,14 @@ struct CompactTopTabBar: View {
                     HStack(spacing: 6) {
                         Image(systemName: tab.systemImage)
                             .font(.system(size: 14, weight: .semibold))
+                            .accessibilityHidden(true)
                         Text(tab.title)
                             .font(.subheadline.weight(.medium))
                     }
                     .foregroundStyle(isSelected ? .white : .primary.opacity(0.72))
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Capsule())
                     .background {
                         if isSelected {
                             Capsule()
@@ -499,10 +501,12 @@ struct CompactTopTabBar: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(4)
-        .pepinilloGlass(cornerRadius: 24)
+        .pepinilloGlass(cornerRadius: 26)
         .padding(.top, 8)
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .center)

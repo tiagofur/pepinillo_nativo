@@ -221,6 +221,7 @@ struct WeeklyReviewView: View {
                     Image(systemName: "star.fill")
                         .font(.largeTitle)
                         .foregroundStyle(.yellow)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(String(localized: "Best Day"))
                             .font(.caption)
@@ -319,6 +320,7 @@ struct TrendCard: View {
 
             HStack(spacing: 4) {
                 Image(systemName: trendIcon)
+                    .accessibilityHidden(true)
                     .font(.caption2)
                 Text(delta == 0 ? "—" : (delta > 0 ? "+\(deltaLabel)" : "-\(deltaLabel)"))
                     .font(.caption2)

@@ -309,6 +309,7 @@ struct MacTaskInspectorView: View {
                             ? String(localized: "Mark task as incomplete")
                             : String(localized: "Mark task as complete")
                     )
+                    .accessibilityValue(subtask.title)
 
                     Text(subtask.title)
                         .strikethrough(subtask.isCompleted)
