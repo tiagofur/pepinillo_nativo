@@ -132,6 +132,8 @@ struct MacTaskPickerView: View {
                         dismiss()
                     } label: {
                         Label("Unlink Task", systemImage: "xmark.circle")
+                            .frame(maxWidth: .infinity, minHeight: TouchTargets.macMinimum, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -163,6 +165,9 @@ struct MacTaskPickerView: View {
                                         .foregroundStyle(Color.accentColor)
                                 }
                             }
+                            // The whole row, not only its words, and tall enough for a finger.
+                            .frame(maxWidth: .infinity, minHeight: TouchTargets.macMinimum, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(

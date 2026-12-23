@@ -108,7 +108,10 @@ struct MacStatisticsView: View {
                     date: point.date,
                     minutes: point.totalMinutes,
                     sessions: point.sessionsCompleted,
-                    label: point.date.formatted(.dateTime.weekday(.wide))
+                    // A weekday alone names four different days in a month.
+                    label: store.period == .week
+                        ? point.date.formatted(.dateTime.weekday(.wide))
+                        : point.date.formatted(.dateTime.month(.abbreviated).day())
                 )
             }
         }
@@ -145,7 +148,7 @@ struct MacStatisticsView: View {
     private var summaryHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(durationText(TimeInterval(totalMinutes) * 60))
+                Text(macDurationText(TimeInterval(totalMinutes) * 60))
                     .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -166,7 +169,11 @@ struct MacStatisticsView: View {
                 }
                 if let bestBucket {
                     Label {
-                        Text("Best day: \(bestBucket.label)")
+                        if store.period == .year {
+                            Text("Best week: \(weekRange(bestBucket.date))")
+                        } else {
+                            Text("Best day: \(bestBucket.label)")
+                        }
                     } icon: {
                         Image(systemName: "star")
                             .foregroundStyle(theme.streakColor)
@@ -243,14 +250,14 @@ struct MacStatisticsView: View {
                 .font(.caption)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Text(durationText(app.seconds))
+            Text(macDurationText(app.seconds))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
         .frame(width: 76)
-        .help("\(app.name) · \(durationText(app.seconds))")
-        .accessibilityLabel(Text("\(app.name), \(durationText(app.seconds))"))
+        .help("\(app.name) · \(macDurationText(app.seconds))")
+        .accessibilityLabel(Text("\(app.name), \(macDurationText(app.seconds))"))
     }
 
     // MARK: - Chart
@@ -297,13 +304,23 @@ struct MacStatisticsView: View {
         }
         .chartXSelection(value: $selectedDate)
         .chartXAxis {
-            AxisMarks(values: .stride(by: store.period == .year ? .month : .day)) { _ in
-                AxisGridLine()
-                    .foregroundStyle(.quaternary)
-                AxisValueLabel(format: store.period == .year
-                    ? .dateTime.month(.abbreviated)
-                    : .dateTime.weekday(.narrow))
+            if store.period == .year {
+                AxisMarks(values: .stride(by: .month)) { _ in
+                    AxisGridLine()
+                        .foregroundStyle(.quaternary)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated))
+                        .font(.caption)
+                }
+            } else {
+                AxisMarks(values: labelledDays) { _ in
+                    AxisValueLabel(
+                        format: store.period == .week
+                            ? .dateTime.weekday(.narrow)
+                            : .dateTime.day().month(.abbreviated),
+                        anchor: .top
+                    )
                     .font(.caption)
+                }
             }
         }
         .chartYAxis {
@@ -324,6 +341,15 @@ struct MacStatisticsView: View {
         .accessibilityValue(Text("\(totalMinutes) minutes"))
     }
 
+    /// Noon of each labelled day, the middle of its bar. A month shows one day in
+    /// five, counted back from today: thirty letters say nothing.
+    private var labelledDays: [Date] {
+        let step = store.period == .week ? 1 : 5
+        return buckets.reversed().enumerated()
+            .filter { $0.offset % step == (step == 1 ? 0 : 1) }
+            .map { $0.element.date.addingTimeInterval(12 * 3600) }
+    }
+
     private var bucketUnit: Calendar.Component {
         store.period == .year ? .weekOfYear : .day
     }
@@ -338,12 +364,16 @@ struct MacStatisticsView: View {
 
     /// The exact day, or the week's date range on the Year period.
     private func calloutTitle(for bucket: Bucket) -> String {
-        guard store.period == .year,
-              let week = Calendar.current.dateInterval(of: .weekOfYear, for: bucket.date),
-              let lastDay = Calendar.current.date(byAdding: .day, value: -1, to: week.end)
-        else {
+        guard store.period == .year else {
             return bucket.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
         }
+        return weekRange(bucket.date)
+    }
+
+    private func weekRange(_ date: Date) -> String {
+        guard let week = Calendar.current.dateInterval(of: .weekOfYear, for: date),
+              let lastDay = Calendar.current.date(byAdding: .day, value: -1, to: week.end)
+        else { return date.formatted(.dateTime.day().month(.abbreviated)) }
         return (week.start..<lastDay).formatted(.interval.day().month(.abbreviated))
     }
 
@@ -353,7 +383,7 @@ struct MacStatisticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                Text(durationText(TimeInterval(bucket.minutes) * 60))
+                Text(macDurationText(TimeInterval(bucket.minutes) * 60))
                     .font(.callout.weight(.semibold))
                     .monospacedDigit()
                 Text("\(bucket.sessions) sessions")
@@ -365,15 +395,5 @@ struct MacStatisticsView: View {
         .padding(.vertical, 6)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Formatting
-
-    private func durationText(_ seconds: TimeInterval) -> String {
-        let value = Duration.seconds(max(0, seconds))
-        if seconds < 60 {
-            return value.formatted(.units(allowed: [.seconds], width: .abbreviated))
-        }
-        return value.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 }

@@ -31,6 +31,11 @@ struct PaywallView: View {
             .navigationTitle(String(localized: "Choose Your Plan"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                #if os(macOS)
+                ToolbarItem(placement: .sheetDone) {
+                    Button(String(localized: "Close")) { store.send(.closeTapped) }
+                }
+                #else
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         HapticManager.impact(.light)
@@ -48,6 +53,7 @@ struct PaywallView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Close"))
                 }
+                #endif
             }
             .overlay {
                 // #1040 S5/#1041 S5: the full-screen scrim is ONLY for the

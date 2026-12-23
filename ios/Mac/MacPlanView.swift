@@ -312,21 +312,25 @@ struct MacPlanView: View {
             }
             .width(min: 80, ideal: 100)
 
-            TableColumn(String(localized: "Energy")) { task in
-                MacTaskRowObserver(store: store, taskID: task.id) { current in
-                    energyCell(current)
-                        .frame(minHeight: 30, alignment: .leading)
+            // The open inspector takes these columns' room and shows both values;
+            // keeping them cut the titles short and scrolled the table sideways.
+            if !isInspectorPresented {
+                TableColumn(String(localized: "Energy")) { task in
+                    MacTaskRowObserver(store: store, taskID: task.id) { current in
+                        energyCell(current)
+                            .frame(minHeight: 30, alignment: .leading)
+                    }
                 }
-            }
-            .width(min: 120, ideal: 140)
+                .width(min: 120, ideal: 140)
 
-            TableColumn(String(localized: "Pomodoros")) { task in
-                MacTaskRowObserver(store: store, taskID: task.id) { current in
-                    pomodorosCell(current)
-                        .frame(minHeight: 30, alignment: .leading)
+                TableColumn(String(localized: "Pomodoros")) { task in
+                    MacTaskRowObserver(store: store, taskID: task.id) { current in
+                        pomodorosCell(current)
+                            .frame(minHeight: 30, alignment: .leading)
+                    }
                 }
+                .width(min: 80, ideal: 96)
             }
-            .width(min: 80, ideal: 96)
 
             TableColumn(String(localized: "Due")) { task in
                 MacTaskRowObserver(store: store, taskID: task.id) { current in

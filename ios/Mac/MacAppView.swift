@@ -387,6 +387,11 @@ struct MacAppView: View {
             totalFocusMinutesToday: store.analytics.todayFocusMinutes
         )
         .withAmbientBackground()
+        .onAppear {
+            // Today and the streak are shown here too: without this they read
+            // zero until the Dashboard was opened.
+            if !store.analytics.hasLoadedData { store.send(.analytics(.refresh)) }
+        }
     }
 
     private var planContent: some View {
