@@ -59,6 +59,7 @@ struct EnergyGroupedTaskList: View {
     @Bindable var store: StoreOf<TaskListFeature>
     let filteredTasks: IdentifiedArrayOf<TaskListFeature.TaskItemState>
     let currentDate: Date
+    var selectedTaskID: UUID?
     // «Elegir fecha…» (issue #991 S4) — view-local sheet state.
     @State private var planPickDateTarget: PlanPickTarget?
     @State private var planPickDateDraft: Date = .now
@@ -109,7 +110,8 @@ struct EnergyGroupedTaskList: View {
                                 store.send(.recurrenceChanged(task.id, rule))
                             },
                             onPaywallTapped: { store.send(.paywallRequested) },
-                            isProUser: store.isProUser
+                            isProUser: store.isProUser,
+                            isSelected: task.id == selectedTaskID
                         )
                         .equatable()  // Skip re-render when `task` is unchanged (issue #81)
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {

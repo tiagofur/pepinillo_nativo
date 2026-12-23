@@ -44,8 +44,11 @@ struct TaskPickerView: View {
                                 Text(String(localized: "Unlink Task"))
                                     .foregroundStyle(.red)
                             }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                     }
                 }
 
@@ -87,8 +90,11 @@ struct TaskPickerView: View {
                                             .foregroundStyle(Color.accentColor)
                                     }
                                 }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                             .accessibilityLabel("\(task.title)\(task.id == linkedTaskID ? String(localized: ", currently linked") : "")")
                         }
                     }

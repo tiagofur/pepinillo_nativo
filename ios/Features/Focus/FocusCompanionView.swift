@@ -99,13 +99,10 @@ struct FocusCompanionView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+            .cardTapArea()
         }
         .buttonStyle(.plain)
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(store.linkedTaskTitle.map { String(localized: "Active task: \($0)") }
             ?? String(localized: "No active task"))
         .accessibilityHint(String(localized: "Double tap to change or unlink the task"))
@@ -161,13 +158,10 @@ struct FocusCompanionView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
+            .cardTapArea()
         }
         .buttonStyle(.plain)
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Sounds: \(store.selectedSoundscape.displayName)"))
         .accessibilityHint(String(localized: "Double tap to choose focus audio"))
     }
@@ -293,14 +287,20 @@ struct FocusCompanionView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+            .cardTapArea()
         }
         .buttonStyle(.plain)
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
         .pepinilloGlass(cornerRadius: GlassCornerRadius.card)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Up next: \(task.title)"))
         .accessibilityHint(String(localized: "Double tap to link this task to your session"))
+    }
+}
+
+private extension View {
+    /// Goes inside the button's label: outside it, only the text took taps.
+    func cardTapArea() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: GlassCornerRadius.card))
     }
 }

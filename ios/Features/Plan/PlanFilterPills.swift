@@ -48,8 +48,10 @@ struct PlanFilterPills: View {
             HapticManager.selection()
         } label: {
             HStack(spacing: 6) {
+                // Hidden: the check symbol made Completed always read as selected.
                 Image(systemName: filter.systemImage)
                     .font(.caption)
+                    .accessibilityHidden(true)
                 Text(filter.title)
                     .font(.subheadline.weight(.semibold))
             }
@@ -62,6 +64,8 @@ struct PlanFilterPills: View {
                 namespace: namespace,
                 reduceTransparency: reduceTransparency
             )
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(filter.title)
