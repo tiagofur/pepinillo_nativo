@@ -34,8 +34,8 @@ en prod compose. Variables críticas del runtime en `backend/.env.production`
 ## 2. Releases de clientes
 
 ### iOS / iPadOS / watchOS / macOS
-- Versionado en `ios/project.yml` (`MARKETING_VERSION: "1.3.1"`,
-  `CURRENT_PROJECT_VERSION: "17"`).
+- Versionado en `ios/project.yml` (`MARKETING_VERSION: "1.4.0"`,
+  `CURRENT_PROJECT_VERSION: "18"`).
 - Pipeline por CLI (upload `xcodebuild` + API key p8) documentado en memoria de
   proyecto; screenshots en `ios/apple_store/` y guías vivas en `ios/docs/`
   (`launch-checklist.md`, `app-store-listing.md` — este último protegido por
