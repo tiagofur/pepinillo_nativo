@@ -105,3 +105,33 @@ func TestDeleteProfileImage_IgnoresURLsOutsideTheUser(t *testing.T) {
 	require.NoError(t, storage.DeleteProfileImage(context.Background(), "u1", "https://cdn.test/photos/profiles/u1/1.jpg"))
 	assert.Equal(t, []string{"profiles/u1/2.jpg", "profiles/u2/1.jpg"}, fake.sorted())
 }
+
+func TestListProfileImages_ReturnsEveryAccountFolder(t *testing.T) {
+	storage, _ := newTestStorage(t, "profiles/u1/1.jpg", "profiles/u1/2.jpg", "profiles/u2/1.jpg", "other/file.txt")
+
+	images, err := storage.ListProfileImages(context.Background())
+
+	require.NoError(t, err)
+	var users []string
+	for _, image := range images {
+		users = append(users, image.UserID)
+	}
+	assert.Equal(t, []string{"u1", "u1", "u2"}, users)
+}
+
+func TestOpenStorage_DoesNotCreateAMissingBucket(t *testing.T) {
+	created := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			created = true
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(server.Close)
+
+	_, err := OpenStorage(strings.TrimPrefix(server.URL, "http://"), "access", "secret", "photos", "", false)
+
+	assert.Error(t, err)
+	assert.False(t, created)
+}

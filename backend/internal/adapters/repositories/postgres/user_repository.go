@@ -41,6 +41,27 @@ func (r *UserRepository) GetByID(ctx context.Context, userID string) (*domain.Us
 	return &user, nil
 }
 
+// ExistingIDs returns which of the given account IDs exist. Every ID must be a
+// valid UUID.
+func (r *UserRepository) ExistingIDs(ctx context.Context, ids []string) (map[string]bool, error) {
+	existing := make(map[string]bool, len(ids))
+	// Postgres accepts at most 65535 parameters in one query.
+	const batch = 1000
+	for start := 0; start < len(ids); start += batch {
+		var found []string
+		err := r.db.WithContext(ctx).Model(&domain.User{}).
+			Where("id IN ?", ids[start:min(start+batch, len(ids))]).
+			Pluck("id", &found).Error
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range found {
+			existing[id] = true
+		}
+	}
+	return existing, nil
+}
+
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
 	var user domain.User
 	err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error
