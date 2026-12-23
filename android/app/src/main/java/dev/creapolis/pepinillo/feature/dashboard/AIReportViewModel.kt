@@ -100,7 +100,7 @@ class AIReportViewModel @Inject constructor(
                     null
                 }
                 if (response != null) {
-                    _state.value = _state.value.copy(report = response)
+                    _state.value = _state.value.copy(report = response, usesCloudAi = reportGenerator.usesCloudAi())
                     return@launch
                 }
             }

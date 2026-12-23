@@ -77,7 +77,8 @@ fun AIReportScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    if (state.report != null && !state.isGenerating) {
+                    // Reports made on the device do not use credits.
+                    if (state.report != null && state.usesCloudAi && !state.isGenerating && !state.needsConsent) {
                         Text(
                             text = pluralStringResource(R.plurals.ai_credits_left, state.creditsLeft, state.creditsLeft),
                             style = MaterialTheme.typography.labelSmall,
@@ -429,7 +430,7 @@ private fun InsightCategorySection(category: String, insights: List<ReportInsigh
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = category,
+                text = categoryLabel(category),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.tertiary,
@@ -446,6 +447,15 @@ private fun InsightCategorySection(category: String, insights: List<ReportInsigh
         }
     }
 }
+
+/** Names the categories of on-device reports; the cloud AI already sends display text. */
+@Composable
+private fun categoryLabel(category: String): String = when (category) {
+    "achievement" -> stringResource(R.string.report_category_achievement)
+    "pattern" -> stringResource(R.string.report_category_pattern)
+    "improvement" -> stringResource(R.string.report_category_improvement)
+    else -> category
+}.replaceFirstChar(Char::titlecase)
 
 @Composable
 private fun RecommendationItem(index: Int, text: String) {
