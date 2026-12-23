@@ -138,7 +138,7 @@ struct PlanSplitView: View {
                 .transition(.opacity)
             }
         }
-        .conditionalAnimation(.smooth(duration: 0.32), value: store.detail?.taskID)
+        .conditionalAnimation(MotionTokens.smooth, value: store.detail?.taskID)
     }
 }
 

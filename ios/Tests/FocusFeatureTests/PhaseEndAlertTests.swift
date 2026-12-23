@@ -122,6 +122,19 @@ struct PhaseEndAlertTests {
         #expect(calls.value.last == .schedule(alert(.work(number: 1, startsLongBreak: false)), 1200))
     }
 
+    /// A stale «Halfway there!» hold froze the label after a widget or watch
+    /// pause (#1043).
+    @Test func externalPauseAndResumeDropTheTransientCue() async {
+        let store = store(LockIsolated<[Call]>([]), configure: running(work, elapsed: 750, remaining: 750))
+        await store.send(.midpointReached)
+        #expect(store.state.transientLabelTicks > 0)
+        await store.send(.externalPauseApplied(elapsed: 750, remaining: 750, pausedAt: .now))
+        #expect(store.state.transientLabelTicks == 0)
+        await store.send(.externalResumeApplied(elapsed: 750, remaining: 750))
+        #expect(store.state.transientLabelTicks == 0)
+        await store.finish()
+    }
+
     @Test(arguments: [FocusPhase.work(number: 1, total: 4), .shortBreak, .longBreak], [true, false])
     func leavingAPhaseEarlyCancelsItsAlert(phase: FocusPhase, stops: Bool) async {
         let calls = LockIsolated<[Call]>([])

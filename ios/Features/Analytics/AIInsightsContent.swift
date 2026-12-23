@@ -101,6 +101,8 @@ struct AIReportContentView: View {
         }
         .conditionalTransition(.opacity)
         .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
+        // A cached report arrives without generating.
+        .conditionalAnimation(MotionTokens.smooth, value: store.report == nil)
         // Auto-load ONCE per appearance, at container level — mirroring the
         // sheet. Firing it from `loadingBeforeGenerate` re-triggered
         // generation on every retry-from-error (reviewer round 2).

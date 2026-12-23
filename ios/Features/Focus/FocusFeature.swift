@@ -515,6 +515,7 @@ struct FocusFeature {
                 // switches to "Paused", so a paused break keeps its break color
                 // (app ring, widget, watch) instead of repainting as .paused.
                 state.phaseLabel = FocusPhase.paused.displayName
+                state.transientLabelTicks = 0
                 if let remaining {
                     let duration = max(elapsed + remaining, 1)
                     state.progress = min(max(elapsed / duration, 0), 1)
@@ -582,6 +583,8 @@ struct FocusFeature {
                 state.elapsedSeconds = max(0, elapsed)
                 state.remainingSeconds = remaining
                 state.phaseLabel = state.phase.displayName
+                // As in `resumeTapped`: a stale cue would hold the label ~3 s.
+                state.transientLabelTicks = 0
                 AppGroupDefaults.activeSessionElapsed = max(0, elapsed)
                 AppGroupDefaults.activeSessionRemaining = nil
                 AppGroupDefaults.activeSessionIsPaused = false
@@ -1315,12 +1318,7 @@ struct FocusFeature {
                     .run { [focusClient] _ in await focusClient.startNextPhase() },
                     .run { _ in
                         guard hapticEnabled else { return }
-                        #if os(iOS)
-                        await MainActor.run {
-                            let generator = UIImpactFeedbackGenerator(style: .medium)
-                            generator.impactOccurred()
-                        }
-                        #endif
+                        await HapticManager.impact(.medium)
                     }
                 )
 

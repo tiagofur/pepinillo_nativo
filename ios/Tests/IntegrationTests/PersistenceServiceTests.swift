@@ -490,6 +490,27 @@ struct PersistenceServiceTests {
         #expect(after.pomodoroDuration == TimeInterval(30 * 60))
     }
 
+    @Test("a haptics change from sync reaches the synchronous gate (#1043)", .appGroupDefaultsSerialized)
+    func applyServerPreferenceMirrorsHaptics() throws {
+        let schema = Schema(versionedSchema: SchemaV8.self)
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [config])
+        let service = SwiftDataPersistenceService(context: container.mainContext)
+
+        let savedDirty = PreferenceDirtyTracker.getDirtyKeys()
+        let savedMirror = AppGroupDefaults.hapticFeedbackEnabled
+        defer {
+            PreferenceDirtyTracker.clearAll()
+            PreferenceDirtyTracker.markDirtyKeys(Array(savedDirty))
+            AppGroupDefaults.hapticFeedbackEnabled = savedMirror
+        }
+        PreferenceDirtyTracker.clearAll()
+        AppGroupDefaults.hapticFeedbackEnabled = true
+
+        try service.applyServerPreference(key: "hapticEnabled", value: "false", updatedAt: .now)
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == false)
+    }
+
     @Test("applyServerPreference applies server value for clean keys")
     func applyServerPreferenceAppliesCleanKeys() throws {
         let dir = FileManager.default.temporaryDirectory

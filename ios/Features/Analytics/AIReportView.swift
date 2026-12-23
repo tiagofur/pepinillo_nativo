@@ -51,6 +51,8 @@ struct AIReportView: View {
                 .conditionalTransition(.opacity)
                 // #1040 S3: generating ⇄ report crossfades instead of swapping.
                 .conditionalAnimation(MotionTokens.smooth, value: store.isGenerating)
+                // A cached report arrives without generating.
+                .conditionalAnimation(MotionTokens.smooth, value: store.report == nil)
             }
             .navigationTitle(store.period.displayName + " " + String(localized: "AI Report"))
             .navigationBarTitleDisplayMode(.inline)

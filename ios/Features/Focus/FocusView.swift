@@ -589,7 +589,7 @@ struct FocusView: View {
                 // − duration (configurable modes: TimeBlock, Pomodoro #848)
                 if durationStep != nil {
                     durationStepButton(systemName: "minus", delta: -5)
-                        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                        .conditionalTransition(.scale.combined(with: .opacity))
                 }
 
                 // Start button — capped at 280pt so it stays modest on iPad
@@ -616,7 +616,7 @@ struct FocusView: View {
                 // + duration (configurable modes: TimeBlock, Pomodoro #848)
                 if durationStep != nil {
                     durationStepButton(systemName: "plus", delta: 5)
-                        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                        .conditionalTransition(.scale.combined(with: .opacity))
                 }
                 }
                 .conditionalTransition(.opacity)
