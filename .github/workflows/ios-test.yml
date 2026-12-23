@@ -195,15 +195,12 @@ jobs:
           echo "mode=$suite" >> "$GITHUB_OUTPUT"
           echo "Running $suite test suite"
 
-      # AppFeatureIntegrationTests excluido de ambas puertas: 2 tests fallan
-      # por efectos escapados de suscripción (contaminación cruzada
-      # preexistente que el hueco de #986 escondía) — follow-up #1003.
       - name: Run targeted tests (fast — PR gate)
         if: steps.suite.outputs.mode == 'fast'
         timeout-minutes: 12
         run: |
           set -o pipefail
-          # Fast gate (~60 tests, ~2–3 min). Skips integration + FocusEngine timer
+          # Fast gate (~2–3 min). Skips the persistence and FocusEngine timer
           # suites that intermittently hang the simulator on GHA (issue: 2h stalls).
           xcodebuild \
             -scheme "Pepinillo Dev" \
@@ -218,6 +215,7 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 120 \
             -only-testing:PepinilloTests/TaskListFeatureTests \
+            -only-testing:PepinilloTests/AppFeatureIntegrationTests \
             -only-testing:PepinilloTests/NaturalDateParserTests \
             -only-testing:PepinilloTests/FocusGapsTests \
             -only-testing:PepinilloTests/PaywallFeatureTests \
@@ -301,7 +299,8 @@ jobs:
             -only-testing:PepinilloTests/FocusEngineGhostResumeTests \
             -only-testing:PepinilloTests/FocusFeatureReducerTests \
             -only-testing:PepinilloTests/SiriPauseResumeIntentTests \
-            -only-testing:PepinilloTests/TaskListFeatureTests
+            -only-testing:PepinilloTests/TaskListFeatureTests \
+            -only-testing:PepinilloTests/AppFeatureIntegrationTests
 
       - name: Run every suite (manual — all)
         if: steps.suite.outputs.mode == 'all'
