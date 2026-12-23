@@ -68,6 +68,7 @@ struct MacPlanView: View {
     @Bindable var store: StoreOf<TaskListFeature>
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Derived from the shared reducer state — the sidebar's Plan section owns
     /// the selection (Reminders model); the stage never filters on its own.
@@ -99,6 +100,10 @@ struct MacPlanView: View {
             // once it is, or Pro users never see their calendar card.
             .onChange(of: store.isProUser) {
                 if filter == .today { store.send(.focusGapsAppeared) }
+            }
+            // Back hours later, the gaps on screen may be over.
+            .onChange(of: scenePhase) {
+                if scenePhase == .active, filter == .today { store.send(.focusGapsAppeared) }
             }
             .sheet(item: $gapsSheetGap) { gap in
                 FocusGapTaskPickerSheet(macMinimumFrame: true,
