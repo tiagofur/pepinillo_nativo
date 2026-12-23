@@ -61,18 +61,20 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run ${{ matrix.tasks }}
-        # Maven Central answers 429 to busy runners. Only a failed download is
-        # retried; a compile error or a failing test ends the job at once.
+        # Maven Central answers 429 to busy runners, and a failed plugin download
+        # is reported only as "was not found". Only a failed download is retried;
+        # a compile error or a failing test ends the job at once.
         run: |
           set -o pipefail
+          failed_download="Received status code (429|5[0-9]{2}) from server|Could not (GET|HEAD) '|^Plugin \[id: .* was not found in any of the following sources"
           for attempt in 1 2 3 4; do
             if ./gradlew ${{ matrix.tasks }} --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
               exit 0
             fi
-            if [ "$attempt" = 4 ] || ! grep -qE "Received status code (429|5[0-9]{2}) from server" "$RUNNER_TEMP/gradle.log"; then
+            if [ "$attempt" = 4 ] || ! grep -qE "$failed_download" "$RUNNER_TEMP/gradle.log"; then
               exit 1
             fi
-            echo "::warning::Dependency download refused (attempt $attempt); retrying in $((attempt * 45)) s"
+            echo "::warning::Dependency download failed (attempt $attempt); retrying in $((attempt * 45)) s"
             sleep $((attempt * 45))
           done
 
