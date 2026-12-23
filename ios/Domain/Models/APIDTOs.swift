@@ -230,10 +230,6 @@ public struct RefreshResponse: Codable, Sendable, Equatable {
     public let tokens: APITokens
 }
 
-public struct ImageUploadResponse: Codable, Sendable, Equatable {
-    public let imageUrl: String
-}
-
 // MARK: - Task Sync DTOs
 
 public struct TaskSyncDTO: Codable, Sendable, Equatable {

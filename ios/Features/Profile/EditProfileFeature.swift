@@ -2,14 +2,9 @@
 // Pepinillo — Deep Work Companion for Apple
 //
 // TCA Reducer for editing user profile.
-// Handles name, birth date, and profile image upload.
+// Handles name, email and removing the profile photo.
 
 import Foundation
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
 import ComposableArchitecture
 
 // MARK: - EditProfileFeature
@@ -24,9 +19,7 @@ struct EditProfileFeature {
         var name: String = ""
         var email: String = ""
         var imageUrl: String? = nil
-        var selectedImageData: Data? = nil
         var isLoading = false
-        var isUploading = false
         var errorMessage: String? = nil
         var originalUser: CachedUserDTO? = nil
     }
@@ -35,13 +28,10 @@ struct EditProfileFeature {
 
     enum Action: BindableAction, Equatable {
         case binding(BindingAction<State>)
-        case photoSelected(Data)
         case removePhoto
         case saveTapped
         case cancelTapped
 
-        case uploadBypassed
-        case uploadResponse(Result<ImageUploadResponse, APIClientError>)
         case saveResponse(Result<APIUser, APIClientError>)
 
         case delegate(Delegate)
@@ -75,44 +65,9 @@ struct EditProfileFeature {
             case .binding:
                 return .none
 
-
-            case .photoSelected(let data):
-                state.selectedImageData = data
-                state.errorMessage = nil
-                state.isUploading = true
-                return .run { [keychain] send in
-                    guard await keychain.hasTokens() else {
-                        await send(.uploadBypassed)
-                        return
-                    }
-                    do {
-                        let response = try await apiClient.uploadProfileImage(data, "image/jpeg")
-                        await send(.uploadResponse(.success(response)))
-                    } catch let error as APIClientError {
-                        await send(.uploadResponse(.failure(error)))
-                    } catch {
-                        await send(.uploadResponse(.failure(.networkError)))
-                    }
-                }
-
-            case .uploadBypassed:
-                state.isUploading = false
-                return .none
-
             case .removePhoto:
-                state.selectedImageData = nil
                 state.imageUrl = nil
                 state.errorMessage = nil
-                return .none
-
-            case .uploadResponse(.success(let response)):
-                state.isUploading = false
-                state.imageUrl = response.imageUrl
-                return .none
-
-            case .uploadResponse(.failure(let error)):
-                state.isUploading = false
-                state.errorMessage = String(localized: "Upload failed: \(error.userMessage)")
                 return .none
 
             case .saveTapped:
@@ -126,13 +81,8 @@ struct EditProfileFeature {
                 state.isLoading = true
                 state.errorMessage = nil
                 let originalUser = state.originalUser
-                let currentImageUrl = state.imageUrl
-                let selectedImageData = state.selectedImageData
+                let imageReference = Self.nonBlank(state.imageUrl)
                 return .run { [keychain, persistence, dismiss] send in
-                    let imageReference = Self.resolvedImageReference(
-                        currentImageUrl: currentImageUrl,
-                        selectedImageData: selectedImageData
-                    )
                     let localDTO = Self.makeLocalUser(
                         originalUser: originalUser,
                         name: trimmedName,
@@ -166,10 +116,7 @@ struct EditProfileFeature {
                 let trimmedName = state.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 let trimmedEmail = state.email.trimmingCharacters(in: .whitespacesAndNewlines)
                 let resolvedEmail = trimmedEmail.isEmpty ? apiUser.email : trimmedEmail
-                let imageReference = Self.resolvedImageReference(
-                    currentImageUrl: state.imageUrl ?? apiUser.imageUrl,
-                    selectedImageData: state.selectedImageData
-                )
+                let imageReference = Self.nonBlank(state.imageUrl ?? apiUser.imageUrl)
                 let dto = CachedUserDTO(
                     id: apiUser.id,
                     email: resolvedEmail,
@@ -205,23 +152,9 @@ struct EditProfileFeature {
         }
     }
 
-    private static func resolvedImageReference(currentImageUrl: String?, selectedImageData: Data?) -> String? {
-        if let currentImageUrl, !currentImageUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return currentImageUrl
-        }
-
-        guard let selectedImageData else {
-            return nil
-        }
-        return dataURIString(from: selectedImageData)
-    }
-
-    private static func dataURIString(from data: Data) -> String? {
-        guard let image = PlatformImage(data: data),
-              let jpegData = platformJPEGData(from: image, compressionQuality: 0.78) else {
-            return nil
-        }
-        return "data:image/jpeg;base64,\(jpegData.base64EncodedString())"
+    private static func nonBlank(_ imageUrl: String?) -> String? {
+        guard let imageUrl, !imageUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return imageUrl
     }
 
     private static func makeLocalUser(
@@ -257,24 +190,3 @@ struct EditProfileFeature {
         )
     }
 }
-
-#if canImport(UIKit)
-private typealias PlatformImage = UIImage
-
-private func platformJPEGData(from image: PlatformImage, compressionQuality: CGFloat) -> Data? {
-    image.jpegData(compressionQuality: compressionQuality)
-}
-#elseif canImport(AppKit)
-private typealias PlatformImage = NSImage
-
-private func platformJPEGData(from image: PlatformImage, compressionQuality: CGFloat) -> Data? {
-    guard let tiffRepresentation = image.tiffRepresentation,
-          let bitmap = NSBitmapImageRep(data: tiffRepresentation) else {
-        return nil
-    }
-    return bitmap.representation(
-        using: .jpeg,
-        properties: [.compressionFactor: compressionQuality]
-    )
-}
-#endif

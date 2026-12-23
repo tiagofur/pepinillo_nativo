@@ -27,7 +27,6 @@ public struct APIClient: Sendable {
     public var rcLink: @Sendable (RcLinkRequest) async throws -> RcLinkResponse
     public var getMe: @Sendable () async throws -> APIUser
     public var updateMe: @Sendable (UpdateProfileRequest) async throws -> APIUser
-    public var uploadProfileImage: @Sendable (_ imageData: Data, _ mimeType: String) async throws -> ImageUploadResponse
     public var syncTasks: @Sendable (TaskSyncRequest) async throws -> TaskSyncResponse
     public var createSession: @Sendable (FocusSessionSyncDTO) async throws -> FocusSessionSyncDTO
     public var getAllSessions: @Sendable () async throws -> [FocusSessionSyncDTO]
@@ -58,14 +57,6 @@ extension APIClient: DependencyKey {
             rcLink: { try await helper.post("rc/link", body: $0) },
             getMe: { try await helper.authenticatedGet("users/me") },
             updateMe: { try await helper.authenticatedPut("users/me", body: $0) },
-            uploadProfileImage: { imageData, mimeType in
-                try await helper.authenticatedMultipartUpload(
-                    "users/me/image",
-                    fieldName: "image",
-                    fileData: imageData,
-                    mimeType: mimeType
-                )
-            },
             syncTasks: { request in
                 try await helper.authenticatedPost("tasks/sync", body: request)
             },
@@ -277,31 +268,6 @@ private struct APIHelper: Sendable {
         }
 
         try validateResponse(data: data, response: response)
-    }
-
-    // MARK: - Authenticated multipart upload
-
-    func authenticatedMultipartUpload<Res: Decodable & Sendable>(
-        _ path: String,
-        fieldName: String,
-        fileData: Data,
-        mimeType: String
-    ) async throws -> Res {
-        let boundary = "Boundary-\(UUID().uuidString)"
-        var request = URLRequest(url: try makeURL(path))
-        request.httpMethod = "POST"
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-
-        var body = Data()
-        let fileExtension = mimeType == "image/png" ? "png" : "jpeg"
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"\(fieldName)\"; filename=\"image.\(fileExtension)\"\r\n".data(using: .utf8)!)
-        body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
-        body.append(fileData)
-        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
-        request.httpBody = body
-
-        return try await performAuthenticated(request)
     }
 
     // MARK: - Private helpers

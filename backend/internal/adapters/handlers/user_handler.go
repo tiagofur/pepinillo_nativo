@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -131,6 +132,9 @@ func (h *UserHandler) UploadImage(c *fiber.Ctx) error {
 	}
 
 	url, err := h.storage.UploadProfileImage(c.Context(), userID, fileHeader.Filename, detectedType, data)
+	if errors.Is(err, ports.ErrImageStorageUnavailable) {
+		return fiber.NewError(fiber.StatusServiceUnavailable, err.Error())
+	}
 	if err != nil {
 		return err
 	}

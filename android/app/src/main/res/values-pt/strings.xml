@@ -97,7 +97,6 @@
     <string name="tasks_completed">Tarefas conclu\u00eddas</string>
     <string name="total_sessions">Total de sess\u00f5es</string>
     <string name="profile_edit_title">Editar perfil</string>
-    <string name="profile_edit_photo">Alterar foto</string>
     <string name="profile_label_name">Nome</string>
     <string name="btn_save">Salvar</string>
 
@@ -947,8 +946,6 @@
     <string name="error_timeout">O pedido excedeu o tempo limite. Tente novamente.</string>
     <string name="error_ssl">Não foi possível estabelecer uma ligação segura.</string>
     <string name="error_delete_account_failed">Não foi possível eliminar a sua conta. Tente novamente.</string>
-    <string name="error_upload_failed">Não foi possível enviar a foto. Tente novamente.</string>
-    <string name="error_read_image">Não foi possível ler a imagem selecionada.</string>
     <string name="paywall_no_subscription">Nenhuma subscrição ativa encontrada</string>
     <string name="paywall_restore_failed">Não foi possível restaurar as compras. Tente novamente.</string>
     <string name="paywall_purchase_failed">A compra falhou. Tente novamente.</string>

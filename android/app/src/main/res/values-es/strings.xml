@@ -345,7 +345,6 @@
 
     <!-- Edit Profile -->
     <string name="profile_edit_title">Editar perfil</string>
-    <string name="profile_edit_photo">Cambiar foto</string>
     <string name="profile_label_name">Nombre</string>
     <string name="btn_save">Guardar</string>
 
@@ -940,8 +939,6 @@
     <string name="error_timeout">La solicitud superó el tiempo de espera. Inténtalo de nuevo.</string>
     <string name="error_ssl">No se pudo establecer una conexión segura.</string>
     <string name="error_delete_account_failed">No se pudo eliminar tu cuenta. Inténtalo de nuevo.</string>
-    <string name="error_upload_failed">No se pudo subir la foto. Inténtalo de nuevo.</string>
-    <string name="error_read_image">No se pudo leer la imagen seleccionada.</string>
     <string name="paywall_no_subscription">No se encontró ninguna suscripción activa</string>
     <string name="paywall_restore_failed">No se pudieron restaurar las compras. Inténtalo de nuevo.</string>
     <string name="paywall_purchase_failed">La compra falló. Inténtalo de nuevo.</string>

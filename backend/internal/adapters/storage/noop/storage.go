@@ -3,6 +3,8 @@ package noop
 import (
 	"context"
 	"log/slog"
+
+	"pepinillo/backend/internal/ports"
 )
 
 type Storage struct{}
@@ -11,8 +13,9 @@ func NewStorage() *Storage {
 	return &Storage{}
 }
 
-func (s *Storage) UploadProfileImage(_ context.Context, userID, fileName, contentType string, data []byte) (string, error) {
-	return "", nil
+// UploadProfileImage always fails: an empty URL would look like a saved photo.
+func (s *Storage) UploadProfileImage(context.Context, string, string, string, []byte) (string, error) {
+	return "", ports.ErrImageStorageUnavailable
 }
 
 // Ping is a no-op for the noop backend (R1: keeps the FileStorage contract).

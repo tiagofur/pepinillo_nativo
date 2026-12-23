@@ -528,7 +528,7 @@ struct AccountView: View {
 
     @ViewBuilder
     private var avatarView: some View {
-        if let imageReference = store.profileSummaryUser?.imageUrl {
+        if let imageReference = store.profileSummaryUser?.imageUrl, !imageReference.isEmpty {
             ProfileAvatarImageView(imageReference: imageReference) {
                 Circle()
                     .fill(Color.accentColor.opacity(0.15))

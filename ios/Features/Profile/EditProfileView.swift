@@ -2,22 +2,15 @@
 // Pepinillo — Deep Work Companion for Apple
 //
 // SwiftUI view for editing user profile.
-// Supports name, birth date, and profile image selection via PhotosPicker.
+// Supports name, email and removing the profile photo.
 
 import SwiftUI
-import PhotosUI
 import ComposableArchitecture
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
 
 // MARK: - EditProfileView
 
 struct EditProfileView: View {
     @Bindable var store: StoreOf<EditProfileFeature>
-    @State private var selectedItem: PhotosPickerItem? = nil
 
     var body: some View {
         ScrollView {
@@ -25,7 +18,7 @@ struct EditProfileView: View {
                 // Avatar
                 avatarSection
 
-                Text(String(localized: "editprofile.applesignin.explanation", defaultValue: "Apple decides whether to share your name and email during Sign in with Apple. Profile photo is managed manually in Pepinillo, and you can keep using a private relay email or replace it locally here."))
+                Text(String(localized: "editprofile.applesignin.explanation", defaultValue: "Apple decides whether to share your name and email during Sign in with Apple. You can keep using a private relay email or replace it locally here."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -105,14 +98,7 @@ struct EditProfileView: View {
                     .fill(.secondary.opacity(0.2))
                     .frame(width: 96, height: 96)
 
-                if let selectedImageData = store.selectedImageData,
-                   let selectedImage = PlatformImage(data: selectedImageData) {
-                    platformImage(selectedImage)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 96, height: 96)
-                        .clipShape(Circle())
-                } else if let imageReference = store.imageUrl {
+                if let imageReference = store.imageUrl, !imageReference.isEmpty {
                     ProfileAvatarImageView(imageReference: imageReference) {
                         ProgressView()
                     }
@@ -123,23 +109,10 @@ struct EditProfileView: View {
                         .font(.largeTitle)
                         .foregroundStyle(.secondary)
                 }
-
-                if store.isUploading {
-                    Circle()
-                        .fill(Color.pepinilloSystemFill.opacity(0.7))
-                        .frame(width: 96, height: 96)
-                        .accessibilityHidden(true)
-                    ProgressView().tint(.white)
-                        .accessibilityHidden(true)
-                }
             }
             .accessibilityLabel(String(localized: "a11y.editprofile.avatar.label", defaultValue: "Profile photo"))
-            .accessibilityHint(store.isUploading
-                ? String(localized: "a11y.editprofile.avatar.uploading", defaultValue: "Uploading photo")
-                : String(localized: "a11y.editprofile.avatar.hint", defaultValue: "Tap Change Photo to update or remove your profile photo")
-            )
 
-            if store.imageUrl != nil || store.selectedImageData != nil {
+            if store.imageUrl?.isEmpty == false {
                 Button(String(localized: "editprofile.removephoto.button", defaultValue: "Remove Photo")) {
                     store.send(.removePhoto)
                 }
@@ -147,43 +120,6 @@ struct EditProfileView: View {
                 .foregroundStyle(.red)
                 .accessibilityLabel(String(localized: "editprofile.removephoto.button", defaultValue: "Remove Photo"))
             }
-
-            // Photo picker
-            PhotosPicker(
-                selection: $selectedItem,
-                matching: .images,
-                photoLibrary: .shared()
-            ) {
-                Text(String(localized: "editprofile.changephoto.button", defaultValue: "Change Photo"))
-                    .font(.subheadline)
-            }
-            .disabled(store.isUploading)
-            .accessibilityLabel(String(localized: "a11y.editprofile.photopicker.label", defaultValue: "Profile photo"))
-            .accessibilityHint(String(localized: "a11y.editprofile.photopicker.hint", defaultValue: "Tap to change or remove your profile photo"))
-            .onChange(of: selectedItem) { _, newItem in
-                guard let newItem else { return }
-                Task {
-                    if let data = try? await newItem.loadTransferable(type: Data.self) {
-                        store.send(.photoSelected(data))
-                    }
-                }
-            }
         }
     }
-
-    private func platformImage(_ image: PlatformImage) -> Image {
-#if canImport(UIKit)
-        Image(uiImage: image)
-#elseif canImport(AppKit)
-        Image(nsImage: image)
-#else
-        Image(systemName: "person.circle")
-#endif
-    }
 }
-
-#if canImport(UIKit)
-private typealias PlatformImage = UIImage
-#elseif canImport(AppKit)
-private typealias PlatformImage = NSImage
-#endif

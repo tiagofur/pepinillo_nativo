@@ -343,7 +343,6 @@
 
     <!-- Edit Profile -->
     <string name="profile_edit_title">Edit Profile</string>
-    <string name="profile_edit_photo">Change photo</string>
     <string name="profile_label_name">Name</string>
     <string name="btn_save">Save</string>
 
@@ -933,8 +932,6 @@
     <string name="error_timeout">The request timed out. Please try again.</string>
     <string name="error_ssl">A secure connection could not be established.</string>
     <string name="error_delete_account_failed">Could not delete your account. Please try again.</string>
-    <string name="error_upload_failed">Could not upload the photo. Please try again.</string>
-    <string name="error_read_image">Could not read the selected image.</string>
     <string name="paywall_no_subscription">No active subscription found</string>
     <string name="paywall_restore_failed">Could not restore purchases. Please try again.</string>
     <string name="paywall_purchase_failed">Purchase failed. Please try again.</string>
