@@ -76,5 +76,4 @@ xcodebuild -scheme "PepinilloMac Dev" -destination 'platform=macOS' build
 - Tests: Swift Testing (1,098 `@Test`, 120 suites). Suites que tocan
   `AppGroupDefaults` usan `.serialized` + `AppGroupDefaultsSerialTrait`.
 - CI ejecuta subconjuntos `-only-testing:` (fast/full); local puedes correr la
-  suite completa. Cuarentena conocida:
-  `spotlightTaskDeepLinkOpensTaskDetail` (issue #634).
+  suite completa.

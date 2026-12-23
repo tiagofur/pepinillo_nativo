@@ -132,8 +132,6 @@
 - CI Android ejecuta la suite unitaria completa de `:app` y `:wear` y
   `assembleDebug` de ambos módulos (#1063); los tests instrumentados de Room
   (`MigrationTest`) siguen corriendo solo en local.
-- Test iOS en cuarentena: `spotlightTaskDeepLinkOpensTaskDetail`
-  (`@Test(.disabled())`, TCA 1.26, issue #634).
 - CI iOS ejecuta solo subconjuntos `-only-testing:` (fast/full); no toda la
   suite de 1,098 tests corre en cada PR.
 - Errores HTTP aún no RFC 9457 (envolvente `{"error": ...}` vigente; objetivo

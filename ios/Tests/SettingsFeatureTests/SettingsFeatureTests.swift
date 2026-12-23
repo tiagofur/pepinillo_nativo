@@ -338,6 +338,27 @@ struct SettingsFeatureTests {
         }
     }
 
+    /// HapticManager reads the mirror, never the store (#1037, #1043).
+    @Test("loading and saving preferences update the haptics mirror")
+    func testHapticMirror() async {
+        let saved = AppGroupDefaults.hapticFeedbackEnabled
+        defer { AppGroupDefaults.hapticFeedbackEnabled = saved }
+
+        AppGroupDefaults.hapticFeedbackEnabled = true
+        let loading = makeStore(prefs: customPrefs())
+        loading.exhaustivity = .off
+        await loading.send(.onAppear)
+        await loading.receive(\.preferencesLoaded)
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == false)
+
+        AppGroupDefaults.hapticFeedbackEnabled = true
+        let saving = makeStore()
+        saving.exhaustivity = .off
+        await saving.send(.hapticToggled)
+        await saving.finish()
+        #expect(AppGroupDefaults.hapticFeedbackEnabled == false)
+    }
+
     @Test("Keep screen on toggle flips state")
     func testKeepScreenOnToggle() async {
         let store = makeStore()

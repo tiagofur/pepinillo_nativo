@@ -83,5 +83,3 @@ xcodebuild -project Pepinillo.xcodeproj -scheme "PepinilloMac Dev" -configuratio
 - Suites que tocan `AppGroupDefaults` se marcan `.serialized`
   (`AppGroupDefaultsSerialTrait`); en CI los subconjuntos corren con
   `-parallel-testing-enabled NO`.
-- Cuarentena conocida: `spotlightTaskDeepLinkOpensTaskDetail`
-  (`@Test(.disabled())`, issue #634).

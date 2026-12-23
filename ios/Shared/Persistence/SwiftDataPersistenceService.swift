@@ -1132,6 +1132,10 @@ public final class SwiftDataPersistenceService {
         }
 
         try savePreferences(prefs)
+        // HapticManager reads this mirror, not the store (#1043).
+        if key == "hapticEnabled" {
+            AppGroupDefaults.hapticFeedbackEnabled = prefs.hapticEnabled
+        }
     }
 
     // MARK: - Wipe Operations

@@ -355,10 +355,10 @@ struct AuthView: View {
         // pure-SwiftUI material instead of the interactive glass capsule.
         Button {
             let nonce = AppleAuthHelper.generateNonce()
-            currentNonce = nonce
-            AppleSignInCoordinator.shared.start(rawNonce: nonce) { result in
+            let started = AppleSignInCoordinator.shared.start(rawNonce: nonce) { result in
                 handleAppleSignInResult(result)
             }
+            if started { currentNonce = nonce }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "apple.logo")

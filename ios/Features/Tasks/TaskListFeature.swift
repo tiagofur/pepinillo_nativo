@@ -701,39 +701,7 @@ struct TaskListFeature {
                     }
                 }
 
-                guard isCompleted else {
-                    if state.recentlyCompletedTask?.id == id {
-                        state.recentlyCompletedTask = nil
-                    }
-                    // An un-complete during the celebration drops the row now (#1039 S1).
-                    state.completedCelebrationIDs.remove(id)
-                    return .merge(
-                        persist,
-                        .cancel(id: _UndoTimerID.completionCelebration(id))
-                    )
-                }
-
-                guard let completedTask = state.tasks[id: id] else {
-                    // External completion for a task not loaded here: persist only.
-                    return persist
-                }
-                state.recentlyCompletedTask = completedTask
-                // Celebration window (#1039 S1): keep the row mounted so the
-                // check bounce + strikethrough play, then let the list animate
-                // the exit.
-                state.completedCelebrationIDs.insert(id)
-                let celebrationExit = Effect<Action>.run { send in
-                    try await Task.sleep(for: .nanoseconds(550_000_000))
-                    await send(.completionCelebrationElapsed(id))
-                }
-                .cancellable(id: _UndoTimerID.completionCelebration(id), cancelInFlight: false)
-                let dismissUndo = Effect<Action>.run { send in
-                    try await Task.sleep(for: .seconds(5))
-                    await send(.completionUndoTimerExpired(id))
-                }
-                .cancellable(id: _UndoTimerID.completionUndoTimer(id), cancelInFlight: false)
-
-                return .merge(persist, dismissUndo, celebrationExit)
+                return .merge(persist, completionFeedback(&state, id: id, isCompleted: isCompleted))
 
             case .undoCompleteTask:
                 guard let task = state.recentlyCompletedTask else { return .none }
@@ -1022,10 +990,11 @@ struct TaskListFeature {
                 return .send(.taskDeleted(id))
 
             case .detail(.presented(.delegate(.taskCompletionChanged(let id, let isCompleted)))):
-                // Detail is the source of truth — sync the list row
+                // Detail is the source of truth and saves the task itself —
+                // sync the list row, with the same celebration and undo (#1043).
                 state.tasks[id: id]?.isCompleted = isCompleted
                 state.tasks[id: id]?.completedAt = isCompleted ? date.now : nil
-                return .none
+                return completionFeedback(&state, id: id, isCompleted: isCompleted)
 
             case .detail(.presented(.delegate(.taskUpdated(let dto)))):
                 // Sync any change from the detail back to the list row
@@ -1209,6 +1178,39 @@ struct TaskListFeature {
         .ifLet(\.$detail, action: \.detail) {
             TaskDetailFeature()
         }
+    }
+
+    /// Celebration and undo banner for a completion already applied to
+    /// `state.tasks`, shared by the list and the detail (#1043). Un-completing
+    /// clears both.
+    private func completionFeedback(_ state: inout State, id: UUID, isCompleted: Bool) -> Effect<Action> {
+        guard isCompleted else {
+            if state.recentlyCompletedTask?.id == id {
+                state.recentlyCompletedTask = nil
+            }
+            // An un-complete during the celebration drops the row now (#1039 S1).
+            state.completedCelebrationIDs.remove(id)
+            return .cancel(id: _UndoTimerID.completionCelebration(id))
+        }
+
+        // External completion for a task not loaded here: nothing to show.
+        guard let completedTask = state.tasks[id: id] else { return .none }
+        state.recentlyCompletedTask = completedTask
+        // Celebration window (#1039 S1): keep the row mounted so the check
+        // bounce + strikethrough play, then let the list animate the exit.
+        state.completedCelebrationIDs.insert(id)
+        return .merge(
+            .run { send in
+                try await Task.sleep(for: .seconds(5))
+                await send(.completionUndoTimerExpired(id))
+            }
+            .cancellable(id: _UndoTimerID.completionUndoTimer(id), cancelInFlight: false),
+            .run { send in
+                try await Task.sleep(for: .nanoseconds(550_000_000))
+                await send(.completionCelebrationElapsed(id))
+            }
+            .cancellable(id: _UndoTimerID.completionCelebration(id), cancelInFlight: false)
+        )
     }
 
     /// Free-tier cap for concurrent active tasks (issue #216). Premium is unlimited.

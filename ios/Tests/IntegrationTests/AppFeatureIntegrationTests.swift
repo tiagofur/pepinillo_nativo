@@ -66,63 +66,69 @@ struct AppFeatureIntegrationTests {
         }
     }
 
-    // QUARANTINED: taskTapped never arrives within 5s although the observer
-    // demonstrably runs (pendingDeepLinkTaskID is consumed) and the lookup
-    // data is present (tasks contains the id). Static analysis exhausted:
-    // composition order, case reachability, stub coverage, merge-vs-send and
-    // timeout headroom all verified. Needs live debugging with Xcode
-    // breakpoints at AppFeature.tasksLoaded observer + the merge return.
-    // Re-enable after root-causing; see Sprint-5 stabilization notes.
-    // QUARANTINED: taskTapped never arrives although the observer demonstrably
-    // runs (pendingDeepLinkTaskID is consumed) and the lookup data is present
-    // (tasks contains the id) — verified via temporary #expect probes.
-    // Static analysis exhausted: composition order, case reachability, stub
-    // coverage, merge-vs-send, timeout headroom. Prime suspect: effect
-    // delivery downstream of the firing observer under TCA 1.26.
-    // Needs live debugging with Xcode breakpoints at AppFeature.tasksLoaded
-    // observer + the merge return. Re-enable after root-causing.
-    @Test(.disabled())
-    func spotlightTaskDeepLinkOpensTaskDetail() async throws {
-        let taskID = UUID()
-        let taskState = TaskListFeature.TaskItemState.from(
-            TaskItemDTO(
-                id: taskID,
-                title: "Spotlight task",
-                isCompleted: false,
-                energyLevel: .shallow,
-                estimatedPomodoros: 1,
-                scheduledForToday: true
-            )
-        )
-
-        let store = TestStore(initialState: AppFeature.State()) {
+    // #634: the old version sent `.tasksLoaded` by hand while `.onAppear` was
+    // loading too. The first load consumed the pending ID and the non-exhaustive
+    // store skipped its `.taskTapped`, so the receive waited for nothing.
+    private func deepLinkStore(
+        _ state: AppFeature.State = .init(), stored: [TaskItemDTO]
+    ) -> TestStoreOf<AppFeature> {
+        let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
-            $0.syncModeClient.reconcile = { _ in }
-            $0.keychainClient.hasTokens = { false }
-            $0.syncClient.syncAll = { }
-            $0.webSocketClient.connect = { }
-            $0.webSocketClient.disconnect = { }
-            $0.persistenceClient.resolveAchievements = { derived in derived }
-            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
             $0.persistenceClient.generateRecurringTasks = { }
-            $0.persistenceClient.fetchTasks = { [TaskItemDTO(id: taskID, title: "Spotlight task")] }
+            $0.persistenceClient.fetchTasks = { stored }
             $0.watchConnectivityClient.sendTasks = { _ in }
         }
         store.exhaustivity = .off
+        return store
+    }
 
-        let url = try #require(URL(string: "pepinillo://task/\(taskID.uuidString)"))
-        await store.send(.appURLReceived(url)) {
+    private func taskURL(_ id: UUID) throws -> URL {
+        try #require(URL(string: "pepinillo://task/\(id.uuidString)"))
+    }
+
+    @Test func spotlightTaskDeepLinkOpensTaskDetail() async throws {
+        let task = TaskItemDTO(id: UUID(), title: "Spotlight task")
+        let store = deepLinkStore(stored: [task])
+
+        await store.send(.appURLReceived(try taskURL(task.id))) {
             $0.selectedTab = .plan
-            $0.pendingDeepLinkTaskID = taskID
+            $0.pendingDeepLinkTaskID = task.id
         }
-
-        await store.send(.tasks(.tasksLoaded([taskState])))
-        await store.receive(.tasks(.taskTapped(taskID)))
+        await store.receive(.tasks(.taskTapped(task.id)))
 
         #expect(store.state.pendingDeepLinkTaskID == nil)
-        #expect(store.state.tasks.detail?.taskID == taskID)
         #expect(store.state.tasks.detail?.title == "Spotlight task")
+    }
+
+    /// The usual case: the app is already running with its list loaded, where
+    /// the link only switched to Plan (#634).
+    @Test func taskDeepLinkOpensDetailWhenTasksAreAlreadyLoaded() async throws {
+        let task = TaskItemDTO(id: UUID(), title: "Loaded task")
+        var state = AppFeature.State()
+        state.tasks.tasks = [.from(task)]
+        state.tasks.hasLoadedData = true
+        let store = deepLinkStore(state, stored: [task])
+
+        await store.send(.appURLReceived(try taskURL(task.id))) {
+            $0.selectedTab = .plan
+        }
+        await store.receive(.tasks(.taskTapped(task.id)))
+
+        #expect(store.state.pendingDeepLinkTaskID == nil)
+        #expect(store.state.tasks.detail?.taskID == task.id)
+    }
+
+    @Test func taskDeepLinkReloadsForATaskCreatedOutsideTheApp() async throws {
+        let task = TaskItemDTO(id: UUID(), title: "Created by Siri")
+        var state = AppFeature.State()
+        state.tasks.hasLoadedData = true
+        let store = deepLinkStore(state, stored: [task])
+
+        await store.send(.appURLReceived(try taskURL(task.id)))
+        await store.receive(.tasks(.taskTapped(task.id)))
+
+        #expect(store.state.tasks.detail?.taskID == task.id)
     }
 
     @Test func onboardingCompletedSetsFlag() async {

@@ -706,8 +706,16 @@ struct AppFeature {
                 case "task":
                     guard let taskID = Self.taskID(from: url) else { return .none }
                     state.selectedTab = .plan
+                    // Once the list is loaded `.onAppear` does nothing, so no
+                    // `.tasksLoaded` would come to open the task (#634).
+                    if state.tasks.tasks[id: taskID] != nil {
+                        state.pendingDeepLinkTaskID = nil
+                        return .send(.tasks(.taskTapped(taskID)))
+                    }
                     state.pendingDeepLinkTaskID = taskID
-                    return .send(.tasks(.onAppear))
+                    // Loaded without it: another process (Siri, a widget) may
+                    // have created it, so read the store again.
+                    return .send(.tasks(state.tasks.hasLoadedData ? .refresh : .onAppear))
                 case "focus":
                     state.selectedTab = .focus
                     return .none
@@ -1817,7 +1825,8 @@ struct AppFeature {
                  .tasks(.taskDeleted),
                  .tasks(.undoDeleteTask),
                  .tasks(.remindersImported),
-                 .tasks(.detail(.presented(.delegate(.taskDeleted)))):
+                 .tasks(.detail(.presented(.delegate(.taskDeleted)))),
+                 .tasks(.detail(.presented(.delegate(.taskCompletionChanged)))):
                 // Keep focus task list in sync after mutations
                 state.focus.availableTasks = state.tasks.tasks
                 state.focus.dropAnsweredTaskPrompts()

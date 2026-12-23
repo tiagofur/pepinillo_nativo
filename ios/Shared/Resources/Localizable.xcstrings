@@ -5298,78 +5298,6 @@
         }
       }
     },
-    "adhdbreak.backtofocus.button" : {
-      "comment" : "ADHDBreakView — dismiss button",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to Focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver al enfoque"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltar ao foco"
-          }
-        }
-      }
-    },
-    "adhdbreak.instruction" : {
-      "comment" : "ADHDBreakView — instruction with duration interpolation",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a guided activity for your %lld-minute break"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige una actividad guiada para tu descanso de %lld minutos"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha uma atividade guiada para o seu intervalo de %lld minutos"
-          }
-        }
-      }
-    },
-    "adhdbreak.title" : {
-      "comment" : "ADHDBreakView — sheet title",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Break Time"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo de descanso"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hora do intervalo"
-          }
-        }
-      }
-    },
     "Admin" : {
       "localizations" : {
         "es" : {
@@ -9040,108 +8968,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada colhido ainda"
-          }
-        }
-      }
-    },
-    "dashboard.hero.focused.label %@" : {
-      "comment" : "VoiceOver label for focus time stat card",
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enfocado: %@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focado: %@"
-          }
-        }
-      }
-    },
-    "dashboard.hero.group.label" : {
-      "comment" : "VoiceOver group label for the hero stat cards row",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Today's Stats"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estadísticas de hoy"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estatísticas de hoje"
-          }
-        }
-      }
-    },
-    "dashboard.hero.sessions.label %lld" : {
-      "comment" : "VoiceOver label for sessions stat card",
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sesiones completadas"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sessões concluídas"
-          }
-        }
-      }
-    },
-    "dashboard.hero.streak.label %lld" : {
-      "comment" : "VoiceOver label for the streak stat card — reads as 'Streak: N days'",
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Racha: %lld días"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sequência: %lld dias"
-          }
-        }
-      }
-    },
-    "dashboard.hero.streak.none" : {
-      "comment" : "VoiceOver label for streak card when the user has no active streak",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "No streak yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin racha activa"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem sequência ativa"
           }
         }
       }
@@ -25093,6 +24919,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível carregar as opções de compra"
+          }
+        }
+      }
+    },
+    "Couldn't load your review" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar tu resumen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar seu resumo"
+          }
+        }
+      }
+    },
+    "Your sessions are still saved. Try again in a moment." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus sesiones siguen guardadas. Inténtalo de nuevo en un momento."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas sessões continuam salvas. Tente de novo em instantes."
           }
         }
       }
