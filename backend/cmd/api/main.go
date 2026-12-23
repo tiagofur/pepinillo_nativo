@@ -206,6 +206,7 @@ func main() {
 		)
 		if err != nil {
 			slog.Warn("minio unavailable, using noop storage", "error", err)
+			fileStorage = noopStorage.NewUnavailableStorage()
 		} else {
 			fileStorage = storage
 		}
@@ -266,6 +267,7 @@ func main() {
 	)
 	// Wire OAuth into AuthService so DeleteAccount can revoke Apple tokens (#196).
 	authService.SetOAuthService(oauthService)
+	authService.SetFileStorage(fileStorage)
 
 	focusRepo := postgres.NewFocusRepository(db)
 

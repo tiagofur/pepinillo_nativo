@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"io"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 
@@ -133,9 +134,17 @@ func (h *UserHandler) UploadImage(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	previousURL := user.ImageURL
 	user.ImageURL = &url
 	if err := h.users.Update(c.Context(), user); err != nil {
 		return err
+	}
+	// The new photo is already saved, so a failed cleanup must not fail the
+	// request; account deletion removes whatever is left.
+	if url != "" && previousURL != nil && *previousURL != url {
+		if err := h.storage.DeleteProfileImage(c.Context(), userID, *previousURL); err != nil {
+			slog.Warn("failed to delete previous profile image", "userID", userID, "error", err)
+		}
 	}
 
 	return c.JSON(fiber.Map{"imageUrl": url})
