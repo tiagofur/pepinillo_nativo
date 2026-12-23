@@ -103,7 +103,8 @@ jobs:
       # A checkout dates every file "now", so Xcode took the whole app for
       # modified and rebuilt it on top of a restored DerivedData. Dating each
       # file from its git blob hash changes the date only when the content
-      # changes (#1230). Dates land between 2001 and 2010.
+      # changes (#1230). Dates land between 2001 and 2010. Xcode 26.3 still
+      # relinks the macro plugins, which rebuilds TCA and the targets using it.
       - name: Date sources by content
         run: |
           git ls-files -s -z -- . ../contracts/fixtures | python3 -c '
