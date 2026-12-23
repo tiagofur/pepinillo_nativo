@@ -888,7 +888,10 @@ struct AppFeature {
                 // Sync idle mode selection from widget to app if no session is running
                 if !state.focus.isRunning, let widgetModeID = AppGroupDefaults.widgetSelectedMode,
                    let widgetMode = FocusMode(rawValue: widgetModeID),
-                   widgetMode != state.focus.selectedMode {
+                   widgetMode != state.focus.selectedMode,
+                   // A plan that lapsed leaves a locked mode here; selecting it
+                   // would open the paywall every time the app comes forward.
+                   widgetMode.isFreeTier || state.focus.isProUser {
                     return .merge(completeTaskEffect, capturedTaskEffect, .send(.focus(.modeSelected(widgetMode))))
                 }
 
