@@ -1,8 +1,5 @@
 package dev.creapolis.pepinillo.feature.profile
 
-import android.content.Context
-import android.net.Uri
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,11 +7,9 @@ import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.auth.AuthStore
 import dev.creapolis.pepinillo.core.auth.SessionManager
 import dev.creapolis.pepinillo.core.billing.SubscriptionManager
-import dev.creapolis.pepinillo.core.network.NetworkResult
 import dev.creapolis.pepinillo.core.network.UpdateProfileRequest
 import dev.creapolis.pepinillo.data.local.entity.UserEntity
 import dev.creapolis.pepinillo.data.repository.SessionRepository
-import dev.creapolis.pepinillo.core.network.PepinilloApiClient
 import dev.creapolis.pepinillo.data.repository.UserRepository
 import dev.creapolis.pepinillo.data.sync.SyncWebSocketClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,8 +37,6 @@ data class ProfileUiState(
     val errorRes: Int? = null,
     val isEditSheetVisible: Boolean = false,
     val editName: String = "",
-    val editImageUrl: String? = null,
-    val isUploading: Boolean = false,
     val isSaving: Boolean = false,
 )
 
@@ -52,7 +45,6 @@ class ProfileViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val sessionRepository: SessionRepository,
     private val authStore: AuthStore,
-    private val apiClient: PepinilloApiClient,
     private val syncWebSocketClient: SyncWebSocketClient,
     private val subscriptionManager: SubscriptionManager,
     private val sessionManager: SessionManager,
@@ -199,7 +191,6 @@ class ProfileViewModel @Inject constructor(
             it.copy(
                 isEditSheetVisible = true,
                 editName = user?.name ?: "",
-                editImageUrl = user?.imageUrl,
             )
         }
     }
@@ -220,36 +211,6 @@ class ProfileViewModel @Inject constructor(
                     isEditSheetVisible = !result.isSuccess,
                     errorRes = if (result.isFailure) R.string.error_unknown else null,
                 )
-            }
-        }
-    }
-
-    fun uploadPhoto(context: Context, uri: Uri) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isUploading = true) }
-            try {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return@launch
-                val bytes = inputStream.readBytes()
-                inputStream.close()
-                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
-                when (val result = apiClient.uploadProfileImage(bytes, mimeType)) {
-                    is NetworkResult.Success -> {
-                        _uiState.update {
-                            it.copy(
-                                isUploading = false,
-                                editImageUrl = result.data.imageUrl,
-                            )
-                        }
-                    }
-                    is NetworkResult.Error -> {
-                        _uiState.update { it.copy(isUploading = false, errorRes = R.string.error_upload_failed) }
-                    }
-                    is NetworkResult.NetworkError -> {
-                        _uiState.update { it.copy(isUploading = false, errorRes = R.string.error_no_connection) }
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isUploading = false, errorRes = R.string.error_read_image) }
             }
         }
     }

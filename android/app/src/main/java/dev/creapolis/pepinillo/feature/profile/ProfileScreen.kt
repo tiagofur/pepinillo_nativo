@@ -49,9 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
@@ -131,30 +131,11 @@ fun ProfileScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val imageUrl = uiState.user?.imageUrl
-                        if (imageUrl != null) {
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = stringResource(R.string.profile_photo_desc),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                    }
+                    ProfileAvatar(
+                        imageUrl = uiState.user?.imageUrl,
+                        size = 72.dp,
+                        contentDescription = stringResource(R.string.profile_photo_desc),
+                    )
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
@@ -314,12 +295,10 @@ fun ProfileScreen(
     }
 
     if (uiState.isEditSheetVisible) {
-        val context = LocalContext.current
         EditProfileSheet(
             uiState = uiState,
             onDismiss = { viewModel.hideEditSheet() },
             onSave = { name -> viewModel.saveProfile(name) },
-            onPhotoSelected = { uri -> viewModel.uploadPhoto(context, uri) },
         )
     }
 
@@ -374,6 +353,34 @@ fun ProfileScreen(
 }
 
 // ── Reusable components ──
+
+/** The account photo, or a person icon when there is none (the server may send it empty). */
+@Composable
+internal fun ProfileAvatar(imageUrl: String?, size: Dp, contentDescription: String?) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!imageUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Person,
+                contentDescription = null,
+                modifier = Modifier.size(size / 2),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
 
 @Composable
 private fun ProfileCard(content: @Composable () -> Unit) {
