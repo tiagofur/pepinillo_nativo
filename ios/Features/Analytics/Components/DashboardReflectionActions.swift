@@ -16,7 +16,7 @@ struct DashboardReflectionActions: View {
     var monthlyPreview: String? = nil
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
             ReflectionCard(
                 icon: "calendar.badge.clock",
                 title: String(localized: "Weekly Review"),
@@ -63,7 +63,7 @@ struct ReflectionCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)

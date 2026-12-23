@@ -1,8 +1,9 @@
 // MacSwiftUICompatibility.swift
 // Pepinillo — no-op SwiftUI shims for iOS-first shared views on native macOS.
 
-#if os(macOS)
 import SwiftUI
+
+#if os(macOS)
 
 enum UIKeyboardType {
     case emailAddress
@@ -35,3 +36,15 @@ extension View {
     }
 }
 #endif
+
+extension ToolbarItemPlacement {
+    /// The button that closes a sheet: top right on iPhone and iPad, and bottom
+    /// right on the Mac, where `.automatic` leaves it at the bottom left.
+    static var sheetDone: ToolbarItemPlacement {
+        #if os(macOS)
+        .confirmationAction
+        #else
+        .topBarTrailing
+        #endif
+    }
+}

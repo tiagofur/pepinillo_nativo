@@ -47,6 +47,14 @@ enum ExportService {
         }
     }
 
+    /// Dated, so exporting again to the same folder keeps the earlier files.
+    private static func fileName(_ kind: String, _ ext: String, _ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd_HHmmss"
+        return "pepinillo_\(kind)_\(formatter.string(from: date)).\(ext)"
+    }
+
     // MARK: - CSV Generation
 
     /// Generates CSV file(s) for the given payload and returns their URLs.
@@ -58,14 +66,14 @@ enum ExportService {
         var urls: [URL] = []
 
         if !payload.tasks.isEmpty {
-            let url = directory.appendingPathComponent("pepinillo_tasks.csv")
+            let url = directory.appendingPathComponent(fileName("tasks", "csv", payload.generatedAt))
             let csv = buildTasksCSV(tasks: payload.tasks)
             try csv.write(to: url, atomically: true, encoding: .utf8)
             urls.append(url)
         }
 
         if !payload.sessions.isEmpty {
-            let url = directory.appendingPathComponent("pepinillo_sessions.csv")
+            let url = directory.appendingPathComponent(fileName("sessions", "csv", payload.generatedAt))
             let csv = buildSessionsCSV(sessions: payload.sessions)
             try csv.write(to: url, atomically: true, encoding: .utf8)
             urls.append(url)
@@ -170,9 +178,9 @@ enum ExportService {
         payload: ExportPayload,
         directory: URL
     ) async throws -> URL {
-        let url = directory.appendingPathComponent("pepinillo_report.pdf")
+        let url = directory.appendingPathComponent(fileName("report", "pdf", payload.generatedAt))
         // US Letter, in points at 72 dpi.
-        let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
+        var pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
         let margin: CGFloat = 48
         let contentWidth = pageRect.width - margin * 2
 
@@ -197,25 +205,29 @@ enum ExportService {
             pageHeight: pageRect.height - margin * 2
         )
 
-        let data = UIGraphicsPDFRenderer(bounds: pageRect).pdfData { ctx in
-            for page in pages {
-                ctx.beginPage()
-                var y = margin
-                for index in page {
-                    renderers[index].render { size, draw in
-                        // SwiftUI draws from the bottom left; UIKit's page starts at the top.
-                        ctx.cgContext.saveGState()
-                        ctx.cgContext.translateBy(x: margin, y: y + size.height)
-                        ctx.cgContext.scaleBy(x: 1, y: -1)
-                        draw(ctx.cgContext)
-                        ctx.cgContext.restoreGState()
-                    }
-                    y += heights[index]
-                }
-            }
+        // Core Graphics, not UIKit: the Mac app draws the same report.
+        guard let context = CGContext(url as CFURL, mediaBox: &pageRect, nil) else {
+            throw ExportError.pdfRenderFailed
         }
-
-        try data.write(to: url)
+        for page in pages {
+            context.beginPDFPage(nil)
+            // The page starts at the bottom left, as SwiftUI's drawing does.
+            var top = pageRect.height - margin
+            for index in page {
+                renderers[index].render { size, draw in
+                    context.saveGState()
+                    context.translateBy(x: margin, y: top - size.height)
+                    draw(context)
+                    context.restoreGState()
+                }
+                top -= heights[index]
+            }
+            context.endPDFPage()
+        }
+        context.closePDF()
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ExportError.pdfRenderFailed
+        }
         return url
     }
 

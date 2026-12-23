@@ -71,6 +71,39 @@ struct MacAppView: View {
             .sheet(isPresented: paywallPresentation) {
                 paywallSheet
             }
+            .sheet(item: $store.scope(state: \.calendar, action: \.calendar)) { calendarStore in
+                NavigationStack {
+                    CalendarView(store: calendarStore)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(String(localized: "Done")) {
+                                    store.send(.calendarSheetDismissed)
+                                }
+                            }
+                        }
+                }
+                .frame(width: 560, height: 640)
+            }
+            .sheet(
+                item: $store.scope(state: \.analytics.weeklyReview, action: \.analytics.weeklyReview)
+            ) { reviewStore in
+                WeeklyReviewView(
+                    store: reviewStore,
+                    isProUser: store.subscriptionState.isPro,
+                    analyticsStore: store.scope(state: \.analytics, action: \.analytics)
+                )
+                .frame(width: 560, height: 640)
+            }
+            .sheet(
+                item: $store.scope(state: \.analytics.monthlyReview, action: \.analytics.monthlyReview)
+            ) { reviewStore in
+                MonthlyReviewView(
+                    store: reviewStore,
+                    isProUser: store.subscriptionState.isPro,
+                    analyticsStore: store.scope(state: \.analytics, action: \.analytics)
+                )
+                .frame(width: 560, height: 640)
+            }
             .resumeSessionSheet(store: store)
             // #1049 S1: single celebration overlay — the duplicate over the
             // NavigationSplitView stacked two CelebrationViews (double confetti,

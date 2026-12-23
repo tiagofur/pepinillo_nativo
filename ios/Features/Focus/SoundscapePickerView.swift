@@ -88,7 +88,7 @@ struct SoundscapePickerView: View {
             .navigationTitle(String(localized: "Soundscape"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .sheetDone) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
             }
