@@ -370,6 +370,12 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "429":
           $ref: "#/components/responses/TooManyRequestsError"
+        "503":
+          description: "No se pudo enviar el email (`email_delivery_failed`); se puede reintentar."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /auth/reset-password:
     post:
@@ -437,6 +443,12 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "503":
+          description: "No se pudo enviar el email (`email_delivery_failed`); se puede reintentar."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /auth/account:
     delete:
@@ -525,6 +537,12 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "409":
           $ref: "#/components/responses/ConflictError"
+        "503":
+          description: "No se pudo enviar el email (`email_delivery_failed`); se puede reintentar."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /auth/confirm-email-change:
     post:

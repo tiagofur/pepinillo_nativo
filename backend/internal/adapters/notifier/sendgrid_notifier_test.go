@@ -103,36 +103,6 @@ func TestSendGridNotifier_NilWithEmptyAPIKey(t *testing.T) {
 	assert.Nil(t, notifier, "should return nil with empty API key")
 }
 
-func TestFallbackNotifier_SendPasswordResetCode(t *testing.T) {
-	ctx := context.Background()
-
-	// Create FallbackNotifier with nil SendGrid (will use LogNotifier)
-	fallback := NewFallbackNotifier("", "noreply@test.com", "TestApp")
-	
-	err := fallback.SendPasswordResetCode(ctx, "user@example.com", "123456")
-	assert.NoError(t, err, "LogNotifier should not return error")
-}
-
-func TestFallbackNotifier_SendEmailVerificationCode(t *testing.T) {
-	ctx := context.Background()
-
-	// Create FallbackNotifier with nil SendGrid (will use LogNotifier)
-	fallback := NewFallbackNotifier("", "noreply@test.com", "TestApp")
-	
-	err := fallback.SendEmailVerificationCode(ctx, "user@example.com", "123456")
-	assert.NoError(t, err, "LogNotifier should not return error")
-}
-
-func TestFallbackNotifier_SendEmailChangeVerification(t *testing.T) {
-	ctx := context.Background()
-
-	// Create FallbackNotifier with nil SendGrid (will use LogNotifier)
-	fallback := NewFallbackNotifier("", "noreply@test.com", "TestApp")
-	
-	err := fallback.SendEmailChangeVerification(ctx, "old@example.com", "new@example.com", "123456")
-	assert.NoError(t, err, "LogNotifier should not return error")
-}
-
 func TestLogNotifier_SendPasswordResetCode(t *testing.T) {
 	ctx := context.Background()
 	notifier := NewLogNotifier()

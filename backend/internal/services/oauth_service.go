@@ -134,7 +134,7 @@ func (s *OAuthService) resolveGoogleLogin(ctx context.Context, tokenInfo *google
 
 	existing, err := s.users.GetByEmail(ctx, tokenInfo.Email)
 	if err != nil {
-		slog.Error("LoginWithGoogle: failed to get user by email", "email", tokenInfo.Email, "error", err)
+		slog.Error("LoginWithGoogle: failed to get user by email", "error", err)
 		return nil, nil, err
 	}
 
@@ -185,7 +185,7 @@ func (s *OAuthService) resolveGoogleLogin(ctx context.Context, tokenInfo *google
 	}
 
 	if err := s.users.Create(ctx, user); err != nil {
-		slog.Error("LoginWithGoogle: failed to create new user", "email", tokenInfo.Email, "error", err)
+		slog.Error("LoginWithGoogle: failed to create new user", "error", err)
 		return nil, nil, err
 	}
 

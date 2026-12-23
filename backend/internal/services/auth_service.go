@@ -228,7 +228,7 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	if err := s.authStore.StorePasswordResetCode(ctx, email, code, 15*60); err != nil {
 		return err
 	}
-	return s.notifier.SendPasswordResetCode(ctx, email, code)
+	return emailDeliveryError(s.notifier.SendPasswordResetCode(ctx, email, code))
 }
 
 func (s *AuthService) ResetPassword(ctx context.Context, email, code, newPassword string) error {
@@ -498,7 +498,15 @@ func (s *AuthService) ResendVerificationCode(ctx context.Context, email string) 
 	if err := s.authStore.StoreEmailVerificationCode(ctx, email, code, 15*60); err != nil {
 		return err
 	}
-	return s.notifier.SendEmailVerificationCode(ctx, email, code)
+	return emailDeliveryError(s.notifier.SendEmailVerificationCode(ctx, email, code))
+}
+
+// emailDeliveryError tags a notifier failure so handlers can answer 503.
+func emailDeliveryError(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", ErrEmailDeliveryFailed, err)
 }
 
 func (s *AuthService) RequestEmailChange(ctx context.Context, userID, newEmail string) (*domain.User, error) {
@@ -539,7 +547,9 @@ func (s *AuthService) RequestEmailChange(ctx context.Context, userID, newEmail s
 	}
 
 	if err := s.notifier.SendEmailChangeVerification(ctx, user.Email, newEmail, code); err != nil {
-		return nil, err
+		// Without a delivered code the change can never be confirmed.
+		_ = s.users.RollbackEmailChange(ctx, userID)
+		return nil, emailDeliveryError(err)
 	}
 
 	updated, err := s.users.GetByID(ctx, userID)

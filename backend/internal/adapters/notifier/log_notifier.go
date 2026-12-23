@@ -5,6 +5,7 @@ import (
 	"log/slog"
 )
 
+// LogNotifier writes codes to the log. Development only: see Select.
 type LogNotifier struct{}
 
 func NewLogNotifier() *LogNotifier {
