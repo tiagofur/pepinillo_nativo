@@ -12,6 +12,7 @@ var (
 	ErrInvalidRefreshToken         = errors.New("invalid_refresh_token")
 	ErrInvalidResetCode            = errors.New("invalid_reset_code")
 	ErrInvalidVerificationCode     = errors.New("verification_code_invalid")
+	ErrEmailDeliveryFailed         = errors.New("email_delivery_failed")
 	ErrEmailAlreadyVerified        = errors.New("email_already_verified")
 	ErrEmailChangeNotPending       = errors.New("email_change_not_pending")
 	ErrSameEmail                   = errors.New("same_email")

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log/slog"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -177,6 +178,9 @@ func (h *AuthHandler) ForgotPassword(c *fiber.Ctx) error {
 		if errors.Is(err, services.ErrInvalidEmail) {
 			return fiber.NewError(fiber.StatusBadRequest, err.Error())
 		}
+		if errors.Is(err, services.ErrEmailDeliveryFailed) {
+			return emailDeliveryUnavailable(err)
+		}
 		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
@@ -278,6 +282,9 @@ func (h *AuthHandler) ResendVerification(c *fiber.Ctx) error {
 		if errors.Is(err, services.ErrEmailAlreadyVerified) {
 			return fiber.NewError(fiber.StatusBadRequest, err.Error())
 		}
+		if errors.Is(err, services.ErrEmailDeliveryFailed) {
+			return emailDeliveryUnavailable(err)
+		}
 		return err
 	}
 
@@ -313,6 +320,9 @@ func (h *AuthHandler) RequestEmailChange(c *fiber.Ctx) error {
 		}
 		if errors.Is(err, services.ErrSameEmail) {
 			return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		}
+		if errors.Is(err, services.ErrEmailDeliveryFailed) {
+			return emailDeliveryUnavailable(err)
 		}
 		return err
 	}
@@ -377,4 +387,11 @@ func (h *AuthHandler) CancelEmailChange(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"message": "email_change_cancelled",
 	})
+}
+
+// emailDeliveryUnavailable keeps the cause in the logs and gives the client a
+// stable code it can retry on.
+func emailDeliveryUnavailable(err error) error {
+	slog.Error("email delivery failed", "error", err)
+	return fiber.NewError(fiber.StatusServiceUnavailable, services.ErrEmailDeliveryFailed.Error())
 }

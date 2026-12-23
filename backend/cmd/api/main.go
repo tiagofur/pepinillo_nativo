@@ -206,6 +206,7 @@ func main() {
 		)
 		if err != nil {
 			slog.Warn("minio unavailable, using noop storage", "error", err)
+			fileStorage = noopStorage.NewUnavailableStorage()
 		} else {
 			fileStorage = storage
 		}
@@ -219,16 +220,13 @@ func main() {
 	wsManager := websocket.NewManager(wsHub)
 	slog.Info("WebSocket Hub and Manager initialized")
 
-	// Email provider: SendGrid if API key present, else fallback to log notifier
-	var emailNotifier ports.Notifier
-	if cfg.EmailProvider == "sendgrid" && cfg.SendGridAPIKey != "" {
-		emailNotifier = notifier.NewFallbackNotifier(cfg.SendGridAPIKey, cfg.SendGridFromEmail, cfg.SendGridFromName)
-	} else {
-		emailNotifier = notifier.NewLogNotifier()
-		if cfg.EmailProvider == "sendgrid" {
-			slog.Warn("EMAIL_PROVIDER=sendgrid but SENDGRID_API_KEY not set, using log notifier")
-		}
-	}
+	emailNotifier := notifier.Select(notifier.Options{
+		Provider:       cfg.EmailProvider,
+		SendGridAPIKey: cfg.SendGridAPIKey,
+		FromEmail:      cfg.SendGridFromEmail,
+		FromName:       cfg.SendGridFromName,
+		Production:     cfg.Environment == "production",
+	})
 
 	authService := services.NewAuthService(
 		userRepo,
@@ -266,6 +264,7 @@ func main() {
 	)
 	// Wire OAuth into AuthService so DeleteAccount can revoke Apple tokens (#196).
 	authService.SetOAuthService(oauthService)
+	authService.SetFileStorage(fileStorage)
 
 	focusRepo := postgres.NewFocusRepository(db)
 

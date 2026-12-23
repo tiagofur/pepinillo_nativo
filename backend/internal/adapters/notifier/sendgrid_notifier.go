@@ -12,8 +12,6 @@ import (
 
 	"github.com/sendgrid/sendgrid-go"
 	"github.com/sendgrid/sendgrid-go/helpers/mail"
-
-	"pepinillo/backend/internal/ports"
 )
 
 type SendGridNotifier struct {
@@ -80,10 +78,9 @@ func (n *SendGridNotifier) sendEmail(ctx context.Context, toEmail, subject, plai
 
 	response, err := n.client.SendWithContext(ctx, message)
 	if err != nil {
-		slog.Error("sendgrid send failed", "error", err, "toEmail", toEmail)
+		slog.Error("sendgrid send failed", "error", err)
 		observability.CaptureError(err, map[string]string{
 			"stage":    "sendgrid_send",
-			"toEmail":  toEmail,
 			"provider": "sendgrid",
 		})
 		return fmt.Errorf("failed to send email: %w", err)
@@ -93,12 +90,11 @@ func (n *SendGridNotifier) sendEmail(ctx context.Context, toEmail, subject, plai
 		slog.Error("sendgrid non-2xx response",
 			"status", response.StatusCode,
 			"body", response.Body,
-			"toEmail", toEmail,
 		)
 		return fmt.Errorf("email service returned status %d", response.StatusCode)
 	}
 
-	slog.Info("email sent", "toEmail", toEmail, "status", response.StatusCode)
+	slog.Info("email sent", "status", response.StatusCode)
 	return nil
 }
 
@@ -229,71 +225,6 @@ func (n *SendGridNotifier) getEmailChangeEmailTemplate(oldEmail, newEmail, code 
 </body>
 </html>
 `, oldEmail, newEmail, code, oldEmail)
-}
-
-func LogNotifierWithFallback(apiKey, fromEmail, fromName string) ports.Notifier {
-	sendgrid := NewSendGridNotifier(apiKey, fromEmail, fromName)
-	if sendgrid != nil {
-		slog.Info("sendgrid notifier enabled")
-		return sendgrid
-	}
-
-	slog.Info("sendgrid not configured, using log notifier")
-	return NewLogNotifier()
-}
-
-type FallbackNotifier struct {
-	sendgrid *SendGridNotifier
-	log      *LogNotifier
-}
-
-func NewFallbackNotifier(apiKey, fromEmail, fromName string) ports.Notifier {
-	sg := NewSendGridNotifier(apiKey, fromEmail, fromName)
-	logNotifier := NewLogNotifier()
-
-	if sg != nil {
-		slog.Info("sendgrid notifier enabled with log fallback")
-		return &FallbackNotifier{
-			sendgrid: sg,
-			log:      logNotifier,
-		}
-	}
-
-	slog.Info("sendgrid not configured, using log notifier only")
-	return logNotifier
-}
-
-func (f *FallbackNotifier) SendPasswordResetCode(ctx context.Context, email, code string) error {
-	if f.sendgrid != nil {
-		if err := f.sendgrid.SendPasswordResetCode(ctx, email, code); err != nil {
-			slog.Warn("sendgrid failed, falling back to log notifier", "error", err)
-			return f.log.SendPasswordResetCode(ctx, email, code)
-		}
-		return nil
-	}
-	return f.log.SendPasswordResetCode(ctx, email, code)
-}
-
-func (f *FallbackNotifier) SendEmailVerificationCode(ctx context.Context, email, code string) error {
-	if f.sendgrid != nil {
-		if err := f.sendgrid.SendEmailVerificationCode(ctx, email, code); err != nil {
-			slog.Warn("sendgrid failed, falling back to log notifier", "error", err)
-			return f.log.SendEmailVerificationCode(ctx, email, code)
-		}
-		return nil
-	}
-	return f.log.SendEmailVerificationCode(ctx, email, code)
-}
-
-func (f *FallbackNotifier) SendEmailChangeVerification(ctx context.Context, oldEmail, newEmail, code string) error {
-	if f.sendgrid != nil {
-		if err := f.sendgrid.SendEmailChangeVerification(ctx, oldEmail, newEmail, code); err != nil {
-			slog.Warn("sendgrid failed, falling back to log notifier", "error", err)
-			return f.log.SendEmailChangeVerification(ctx, oldEmail, newEmail, code)
-		}
-		return nil
-	}
-	return f.log.SendEmailChangeVerification(ctx, oldEmail, newEmail, code)
 }
 
 func GetEmailFromEnv() string {

@@ -29,6 +29,9 @@ type AuthService struct {
 	// oauthService is used for best-effort Apple token revocation during account
 	// deletion (#196). May be nil in tests.
 	oauthService *OAuthService
+	// fileStorage holds uploaded profile images, removed on account deletion
+	// (#618). May be nil in tests.
+	fileStorage ports.FileStorage
 }
 
 type AuthTokens struct {
@@ -55,6 +58,11 @@ func NewAuthService(users ports.UserRepository, authStore ports.AuthStore, notif
 // Apple token revocation (#196). Called after both services are constructed.
 func (s *AuthService) SetOAuthService(oauth *OAuthService) {
 	s.oauthService = oauth
+}
+
+// SetFileStorage wires the storage whose profile images DeleteAccount removes.
+func (s *AuthService) SetFileStorage(storage ports.FileStorage) {
+	s.fileStorage = storage
 }
 
 func (s *AuthService) Register(ctx context.Context, email, name, password string) (*domain.User, *AuthTokens, error) {
@@ -220,7 +228,7 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	if err := s.authStore.StorePasswordResetCode(ctx, email, code, 15*60); err != nil {
 		return err
 	}
-	return s.notifier.SendPasswordResetCode(ctx, email, code)
+	return emailDeliveryError(s.notifier.SendPasswordResetCode(ctx, email, code))
 }
 
 func (s *AuthService) ResetPassword(ctx context.Context, email, code, newPassword string) error {
@@ -319,7 +327,16 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, currentPasswor
 // The appleAuthorizationCode is captured client-side at SIWA time and carries a
 // short lifetime, so revocation may legitimately fail — that is logged and does
 // NOT abort the deletion (#196).
+//
+// Profile images go first: if storage fails, the account and session are still
+// intact and the user can retry. Deleting the user first would orphan them.
 func (s *AuthService) DeleteAccount(ctx context.Context, userID string, appleAuthorizationCode *string) error {
+	if s.fileStorage != nil {
+		if err := s.fileStorage.DeleteProfileImages(ctx, userID); err != nil {
+			return fmt.Errorf("delete account: %w", err)
+		}
+	}
+
 	_ = s.behaviorLogger.LogEvent(ctx, userID, "account_deleted", map[string]any{})
 
 	// Best-effort Apple token revocation for SIWA users (#196). Never blocks
@@ -481,7 +498,15 @@ func (s *AuthService) ResendVerificationCode(ctx context.Context, email string) 
 	if err := s.authStore.StoreEmailVerificationCode(ctx, email, code, 15*60); err != nil {
 		return err
 	}
-	return s.notifier.SendEmailVerificationCode(ctx, email, code)
+	return emailDeliveryError(s.notifier.SendEmailVerificationCode(ctx, email, code))
+}
+
+// emailDeliveryError tags a notifier failure so handlers can answer 503.
+func emailDeliveryError(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", ErrEmailDeliveryFailed, err)
 }
 
 func (s *AuthService) RequestEmailChange(ctx context.Context, userID, newEmail string) (*domain.User, error) {
@@ -522,7 +547,9 @@ func (s *AuthService) RequestEmailChange(ctx context.Context, userID, newEmail s
 	}
 
 	if err := s.notifier.SendEmailChangeVerification(ctx, user.Email, newEmail, code); err != nil {
-		return nil, err
+		// Without a delivered code the change can never be confirmed.
+		_ = s.users.RollbackEmailChange(ctx, userID)
+		return nil, emailDeliveryError(err)
 	}
 
 	updated, err := s.users.GetByID(ctx, userID)
