@@ -4326,7 +4326,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingresá el código de 6 dígitos de la página de cuenta web"
+            "value" : "Ingresa el código de 6 dígitos de la página de cuenta web"
           }
         },
         "pt" : {
@@ -4559,7 +4559,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresá el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web."
+            "value" : "¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresa el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web."
           }
         },
         "pt" : {
@@ -4583,7 +4583,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo vincular la compra en este momento. Intentá de nuevo en un rato."
+            "value" : "No se pudo vincular la compra en este momento. Intenta de nuevo en un rato."
           }
         },
         "pt" : {
@@ -4607,7 +4607,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ese código no es válido o ya venció. Generá uno nuevo en la web."
+            "value" : "Ese código no es válido o ya venció. Genera uno nuevo en la web."
           }
         },
         "pt" : {
@@ -4655,7 +4655,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingresá los 6 dígitos del código que muestra la página de cuenta web."
+            "value" : "Ingresa los 6 dígitos del código que muestra la página de cuenta web."
           }
         },
         "pt" : {
@@ -4727,7 +4727,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traé tu compra a la web"
+            "value" : "Trae tu compra a la web"
           }
         },
         "pt" : {
@@ -8291,7 +8291,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciá o detené una sesión de enfoque."
+            "value" : "Inicia o detén una sesión de enfoque."
           }
         },
         "pt" : {
@@ -10672,7 +10672,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisá tu bandeja de entrada"
+            "value" : "Revisa tu bandeja de entrada"
           }
         },
         "pt" : {
@@ -14766,7 +14766,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenlo liviano — guardá el trabajo profundo para mañana."
+            "value" : "Mantenlo liviano — guarda el trabajo profundo para mañana."
           }
         },
         "pt" : {
