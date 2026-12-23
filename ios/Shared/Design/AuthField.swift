@@ -28,6 +28,8 @@ struct AuthField: View {
                     TextField(placeholder, text: $text)
                 }
             }
+            // The card is the field's frame; the Mac default draws a second one.
+            .textFieldStyle(.plain)
             .font(.body)
             .autocorrectionDisabled(true)
             #if os(iOS)
@@ -47,8 +49,12 @@ struct AuthField: View {
                         .font(.system(size: 16))
                         .contentTransition(.symbolEffect(.replace))
                         .animation(reduceMotion ? nil : MotionTokens.snappy, value: trailingIcon)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Keeps the icon where it was: only the hit area grows.
+                .padding(.trailing, -12)
             }
         }
         .padding(.horizontal, 16)

@@ -24,13 +24,16 @@ struct HelpSupportView: View {
             // MARK: - FAQ
             Section(String(localized: "Frequently Asked Questions")) {
                 ForEach(FAQItem.all) { item in
-                    FAQRow(item: item, isExpanded: expandedFAQ == item.id)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                expandedFAQ = expandedFAQ == item.id ? nil : item.id
-                            }
+                    // A real button, so VoiceOver and the keyboard can open it.
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            expandedFAQ = expandedFAQ == item.id ? nil : item.id
                         }
+                    } label: {
+                        FAQRow(item: item, isExpanded: expandedFAQ == item.id)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
 
@@ -91,6 +94,7 @@ private struct FAQRow: View {
                     .foregroundStyle(.tertiary)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     .animation(.easeInOut(duration: 0.2), value: isExpanded)
+                    .accessibilityHidden(true)
             }
 
             if isExpanded {

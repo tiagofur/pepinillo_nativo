@@ -276,6 +276,8 @@ struct PlanTaskList: View {
                             .conditionalTransition(.opacity)
                     }
                 }
+                // The first card keeps off the filter bar's divider.
+                .padding(.top, 8)
                 // #1039 S3: the prompt/gaps header breathes with the content
                 // instead of pushing the list around in dead frames.
                 .conditionalAnimation(MotionTokens.snappy, value: store.energySuggestionDismissed)
