@@ -245,8 +245,8 @@ struct TaskDetailView: View {
                             Spacer()
                         }
                         .foregroundStyle(.secondary)
-                        .padding(.vertical, 8)
-                        .padding(.top, 4)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -508,6 +508,7 @@ struct TaskDetailView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)

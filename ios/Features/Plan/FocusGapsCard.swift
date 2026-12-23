@@ -87,6 +87,8 @@ struct FocusGapsCard: View {
                             Image(systemName: "play.circle")
                                 .foregroundStyle(.tint)
                         }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(

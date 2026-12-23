@@ -166,14 +166,21 @@ private struct ResumeSessionView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button(String(localized: "Resume"), action: onResume)
+            VStack(spacing: 12) {
+                Button(action: onResume) {
+                    Text(String(localized: "Resume")).frame(maxWidth: 280)
+                }
                 .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 52)
-            Button(String(localized: "Discard"), action: onDiscard)
+                Button(action: onDiscard) {
+                    Text(String(localized: "Discard")).frame(maxWidth: 280)
+                }
                 .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 52)
+            }
+            #if os(macOS)
+            .controlSize(.extraLarge)
+            #else
+            .controlSize(.large)
+            #endif
         }
         .padding(24)
     }
