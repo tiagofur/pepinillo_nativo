@@ -329,7 +329,8 @@ struct MacAppView: View {
 
     @ViewBuilder
     private var selectedContent: some View {
-        // #1050 S1: tab changes crossfade instead of hard-swapping.
+        // No crossfade between sections: with both alive at once the toolbar kept
+        // half of each, and Plan lost its New Task button and its search field.
         Group {
             switch store.selectedTab {
             case .focus:
@@ -343,8 +344,6 @@ struct MacAppView: View {
                     .systemContentBackground(grouped: true)
             }
         }
-        .conditionalTransition(.opacity)
-        .conditionalAnimation(MotionTokens.smooth, value: store.selectedTab)
     }
 
     private var focusContent: some View {
