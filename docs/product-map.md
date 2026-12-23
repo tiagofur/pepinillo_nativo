@@ -10,9 +10,9 @@
 
 | Plataforma | Estado | Base local | Build |
 | :--- | :--- | :--- | :--- |
-| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, 1.3.0 publicada; `main` en v1.3.1 build 17) | SwiftData `SchemaV8` (CloudKit-safe `#1055`, `PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
+| **iOS (iPhone/iPad)** | Activa, App Store (`com.pepinillo.app`, 1.3.1 build 17 enviada a Apple el 2026-12-15; `main` en v1.4.0 build 18) | SwiftData `SchemaV8` (CloudKit-safe `#1055`, `PepinilloLocal.sqlite` en App Group) | `xcodebuild -scheme "Pepinillo Dev"` |
 | **watchOS** | Activa, companion completo (timer/tasks/dashboard) | Compartida con iOS vía `WatchConnectivityClient` (ticks 1 Hz) | scheme `Pepinillo Dev` (embed watch) |
-| **macOS (`PepinilloMac`)** | Activa, App Store (`com.pepinillo.app`, 1.3.0 publicada; `main` en v1.3.1 build 17 con Live Activities Mac en SDK 27.3+; menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV8` local; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
+| **macOS (`PepinilloMac`)** | Activa, App Store (`com.pepinillo.app`, 1.3.1 build 17 enviada a Apple el 2026-12-15; `main` en v1.4.0 build 18 con Live Activities Mac en SDK 27.3+; menu bar + Notch + Quick Capture + Spotlight + Dock arc) | SwiftData `SchemaV8` local; **nota**: `syncModeClient.reconcile` aún no cableado en `MacAppBootstrap` | scheme `PepinilloMac Dev` |
 | **Android (phone/tablet)** | Activa, Play Store (`dev.creapolis.pepinillo`; 3.1.0 publicada, `main` lleva v3.2.0 build 32 lista para envío con Live Updates Android 16+ — #1074) | Room v16 (7 entidades, `schemas/` 8–16; auto-reparación `users.birthDate` #1082) | `./gradlew :app:assembleDebug` |
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
 | **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000021`) | `go test ./...`, `deploy.yml` |
