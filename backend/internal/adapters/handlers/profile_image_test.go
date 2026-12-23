@@ -85,3 +85,43 @@ func TestUploadImage_WithoutStorageFailsAndKeepsThePhoto(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, uploadPhoto(t, users, noop.NewStorage()))
 	assert.Equal(t, current, *users.byID["u1"].ImageURL)
 }
+
+// #618: an explicit empty imageUrl removes the photo; leaving it out never does.
+func TestUpdateMe_RemovesThePhotoOnlyWhenAsked(t *testing.T) {
+	cases := map[string]struct {
+		body    string
+		wantURL string
+		deleted []string
+	}{
+		"other change": {`{"name":"Ana"}`, "https://cdn.test/old.png", nil},
+		"null":         {`{"name":"Ana","imageUrl":null}`, "https://cdn.test/old.png", nil},
+		"removed":      {`{"name":"Ana","imageUrl":""}`, "", []string{"https://cdn.test/old.png"}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			users := newFakeUserRepository()
+			current := "https://cdn.test/old.png"
+			_ = users.Create(t.Context(), &domain.User{ID: "u1", Email: "a@example.com", ImageURL: &current})
+			// A failed cleanup must not fail the request.
+			storage := &fakePhotoStorage{deleteErr: assert.AnError}
+			app := fiber.New()
+			app.Put("/me", func(c *fiber.Ctx) error {
+				c.Locals("userID", "u1")
+				return NewUserHandler(users, storage).UpdateMe(c)
+			})
+			req := httptest.NewRequest(http.MethodPut, "/me", bytes.NewBufferString(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			resp, err := app.Test(req)
+			require.NoError(t, err)
+
+			assert.Equal(t, http.StatusOK, resp.StatusCode)
+			assert.Equal(t, "Ana", users.byID["u1"].Name)
+			assert.Equal(t, tc.deleted, storage.deleted)
+			if tc.wantURL == "" {
+				assert.Nil(t, users.byID["u1"].ImageURL)
+			} else {
+				assert.Equal(t, tc.wantURL, *users.byID["u1"].ImageURL)
+			}
+		})
+	}
+}

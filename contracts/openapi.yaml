@@ -3001,6 +3001,7 @@ components:
         imageUrl:
           type: string
           maxLength: 2048
+          description: Una cadena vacía quita la foto. Si se omite, no cambia.
         metricsOptIn:
           type: boolean
           description: Opt-in/out de métricas de uso agregadas. Si se omite, no cambia.
