@@ -10118,6 +10118,29 @@
         }
       }
     },
+    "editprofile.email.readonly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is your account email. It can't be changed here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el correo de tu cuenta. No se puede cambiar aquí."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o e-mail da sua conta. Não é possível alterá-lo aqui."
+          }
+        }
+      }
+    },
     "editprofile.name.label" : {
       "comment" : "Edit Profile — name field label",
       "extractionState" : "extracted_with_value",
@@ -10166,6 +10189,29 @@
         }
       }
     },
+    "editprofile.name.toolong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That name is too long."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese nombre es demasiado largo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse nome é longo demais."
+          }
+        }
+      }
+    },
     "editprofile.removephoto.button" : {
       "comment" : "Edit Profile — remove photo button",
       "extractionState" : "extracted_with_value",
@@ -10210,6 +10256,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar alterações"
+          }
+        }
+      }
+    },
+    "editprofile.save.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes were not saved. %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se guardaron los cambios. %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas alterações não foram salvas. %@"
           }
         }
       }

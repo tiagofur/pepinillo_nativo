@@ -155,7 +155,8 @@ struct ProfileFeature {
                     emailVerified: apiUser.emailVerified,
                     appleId: apiUser.appleId,
                     createdAt: apiUser.createdAt,
-                    updatedAt: apiUser.updatedAt
+                    updatedAt: apiUser.updatedAt,
+                    metricsOptIn: apiUser.metricsOptIn
                 )
                 state.user = dto
                 return .run { _ in

@@ -20,6 +20,9 @@ struct EditProfileFeature {
         var email: String = ""
         var imageUrl: String? = nil
         var isLoading = false
+        /// Nil until checked. A signed-in email only changes through the
+        /// server's verification flow, so it is read-only here (#618).
+        var isSignedIn: Bool? = nil
         var errorMessage: String? = nil
         var originalUser: CachedUserDTO? = nil
     }
@@ -28,6 +31,8 @@ struct EditProfileFeature {
 
     enum Action: BindableAction, Equatable {
         case binding(BindingAction<State>)
+        case task
+        case signedInChecked(Bool)
         case removePhoto
         case saveTapped
         case cancelTapped
@@ -65,6 +70,15 @@ struct EditProfileFeature {
             case .binding:
                 return .none
 
+            case .task:
+                return .run { [keychain] send in
+                    await send(.signedInChecked(await keychain.hasTokens()))
+                }
+
+            case .signedInChecked(let isSignedIn):
+                state.isSignedIn = isSignedIn
+                return .none
+
             case .removePhoto:
                 state.imageUrl = nil
                 state.errorMessage = nil
@@ -78,53 +92,57 @@ struct EditProfileFeature {
                     state.errorMessage = String(localized: "Name cannot be empty")
                     return .none
                 }
+                // The server's limit, in bytes.
+                guard trimmedName.utf8.count <= 100 else {
+                    state.errorMessage = String(localized: "editprofile.name.toolong", defaultValue: "That name is too long.")
+                    return .none
+                }
                 state.isLoading = true
                 state.errorMessage = nil
                 let originalUser = state.originalUser
                 let imageReference = Self.nonBlank(state.imageUrl)
-                return .run { [keychain, persistence, dismiss] send in
-                    let localDTO = Self.makeLocalUser(
-                        originalUser: originalUser,
-                        name: trimmedName,
-                        email: trimmedEmail,
-                        imageReference: imageReference
-                    )
-                    try? await persistence.saveCachedUser(localDTO)
-
+                let removedPhoto = imageReference == nil && Self.nonBlank(originalUser?.imageUrl) != nil
+                return .run { [apiClient, keychain, persistence, dismiss] send in
                     guard await keychain.hasTokens() else {
+                        let localDTO = Self.makeLocalUser(
+                            originalUser: originalUser,
+                            name: trimmedName,
+                            email: trimmedEmail,
+                            imageReference: imageReference
+                        )
+                        try? await persistence.saveCachedUser(localDTO)
                         await send(.delegate(.profileUpdated(localDTO)))
                         await dismiss()
                         return
                     }
 
+                    // Signed in, the server owns the profile: nothing is kept on
+                    // the device unless it accepted the change, because the next
+                    // refresh would silently undo it. An empty imageUrl clears
+                    // the photo; nil leaves it alone.
                     do {
-                        let request = UpdateProfileRequest(
+                        let user = try await apiClient.updateMe(UpdateProfileRequest(
                             name: trimmedName,
-                            email: trimmedEmail.isEmpty ? nil : trimmedEmail,
-                            imageUrl: imageReference?.hasPrefix("data:image") == true ? nil : imageReference
-                        )
-                        let user = try await apiClient.updateMe(request)
+                            imageUrl: removedPhoto ? "" : nil
+                        ))
                         await send(.saveResponse(.success(user)))
+                    } catch let error as APIClientError {
+                        await send(.saveResponse(.failure(error)))
                     } catch {
-                        await send(.delegate(.profileUpdated(localDTO)))
-                        await dismiss()
+                        await send(.saveResponse(.failure(.serverError(0))))
                     }
                 }
 
             case .saveResponse(.success(let apiUser)):
                 state.isLoading = false
-                let trimmedName = state.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                let trimmedEmail = state.email.trimmingCharacters(in: .whitespacesAndNewlines)
-                let resolvedEmail = trimmedEmail.isEmpty ? apiUser.email : trimmedEmail
-                let imageReference = Self.nonBlank(state.imageUrl ?? apiUser.imageUrl)
                 let dto = CachedUserDTO(
                     id: apiUser.id,
-                    email: resolvedEmail,
-                    name: trimmedName.isEmpty ? apiUser.name : trimmedName,
-                    imageUrl: imageReference,
+                    email: apiUser.email,
+                    name: apiUser.name,
+                    imageUrl: Self.nonBlank(apiUser.imageUrl),
                     subscriptionTier: apiUser.subscriptionTier,
                     subscriptionExpiresAt: apiUser.subscriptionExpiresAt,
-                    emailVerified: resolvedEmail == apiUser.email ? apiUser.emailVerified : false,
+                    emailVerified: apiUser.emailVerified,
                     appleId: apiUser.appleId,
                     createdAt: apiUser.createdAt, updatedAt: apiUser.updatedAt,
                     metricsOptIn: apiUser.metricsOptIn
@@ -137,7 +155,10 @@ struct EditProfileFeature {
 
             case .saveResponse(.failure(let error)):
                 state.isLoading = false
-                state.errorMessage = error.userMessage
+                state.errorMessage = String(
+                    localized: "editprofile.save.failed",
+                    defaultValue: "Your changes were not saved. \(error.userMessage)"
+                )
                 return .none
 
             case .cancelTapped:
