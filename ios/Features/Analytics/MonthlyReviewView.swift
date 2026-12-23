@@ -107,6 +107,7 @@ struct MonthlyReviewView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 48))
                 .foregroundStyle(.purple)
+                .accessibilityHidden(true)
 
             Text(String(localized: "AI Insights requires Pepinillo+"))
                 .font(.title3.bold())
@@ -151,6 +152,7 @@ struct MonthlyReviewView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.largeTitle)
                 .foregroundStyle(.green)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Completion Rate"))
                     .font(.caption)

@@ -110,6 +110,7 @@ struct WeeklyReviewView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 48))
                 .foregroundStyle(.teal)
+                .accessibilityHidden(true)
 
             Text(String(localized: "AI Insights requires Pepinillo+"))
                 .font(.title3.bold())
@@ -274,6 +275,7 @@ struct WeeklyReviewView: View {
             Image(systemName: "flame.fill")
                 .font(.largeTitle)
                 .foregroundStyle(theme.streakColor)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Current Streak"))
                     .font(.caption)
