@@ -12,6 +12,7 @@ Mapa rápido para agentes que tocan `backend/**`. Contrato HTTP canónico:
 ```text
 backend/
 ├── cmd/api/main.go            # Composition root: config, migraciones, Sentry, Fiber, workers, shutdown
+├── cmd/orphan-photos/         # Mantenimiento: lista fotos de cuentas eliminadas; borra solo con -delete N
 ├── internal/
 │   ├── config/                # config.go fail-closed (JWT_SECRET, REFRESH_TOKEN_HASH_KEY, CORS, APPLE_BUNDLE_ID)
 │   ├── domain/                # Entidades puras + reglas (EffectiveTierAt, ResolveSyncTimestamp, FocusMode/Phase)

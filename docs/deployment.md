@@ -31,6 +31,19 @@ en prod compose. Variables críticas del runtime en `backend/.env.production`
 (`internal/config/config.go`). Rollback: redeploy del compose anterior o
 `git revert` + push (el workflow repite deploy).
 
+### Fotos de cuentas eliminadas
+
+Las cuentas borradas antes del PR #1253 dejaron su foto en el almacén. En el VPS:
+
+```bash
+docker exec pepinillo-api ./orphan-photos
+```
+
+Solo lista: no borra nada. Al final indica el comando para borrar, que exige el
+número exacto de fotos (`-delete N`) y no se puede deshacer. Se niega a borrar si
+ninguna foto pertenece a una cuenta existente, señal de que apunta a otra base
+de datos.
+
 ## 2. Releases de clientes
 
 ### iOS / iPadOS / watchOS / macOS

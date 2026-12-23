@@ -19,7 +19,18 @@ type Storage struct {
 	publicBaseURL string
 }
 
+// NewStorage connects to the bucket and creates it when it is missing.
 func NewStorage(endpoint, accessKey, secretKey, bucket, publicBaseURL string, useSSL bool) (*Storage, error) {
+	return connect(endpoint, accessKey, secretKey, bucket, publicBaseURL, useSSL, true)
+}
+
+// OpenStorage connects to a bucket that must already exist. Maintenance tools
+// use it so that a wrong setting is an error instead of a new empty bucket.
+func OpenStorage(endpoint, accessKey, secretKey, bucket, publicBaseURL string, useSSL bool) (*Storage, error) {
+	return connect(endpoint, accessKey, secretKey, bucket, publicBaseURL, useSSL, false)
+}
+
+func connect(endpoint, accessKey, secretKey, bucket, publicBaseURL string, useSSL, create bool) (*Storage, error) {
 	client, err := miniogo.New(endpoint, &miniogo.Options{
 		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure: useSSL,
@@ -34,6 +45,9 @@ func NewStorage(endpoint, accessKey, secretKey, bucket, publicBaseURL string, us
 		return nil, err
 	}
 	if !exists {
+		if !create {
+			return nil, fmt.Errorf("bucket %q does not exist", bucket)
+		}
 		if err := client.MakeBucket(ctx, bucket, miniogo.MakeBucketOptions{}); err != nil {
 			return nil, err
 		}
@@ -90,6 +104,28 @@ func (s *Storage) DeleteProfileImages(ctx context.Context, userID string) error 
 		}
 	}
 	return nil
+}
+
+// ProfileImage is one stored photo and the account folder it belongs to.
+type ProfileImage struct {
+	UserID       string
+	Size         int64
+	LastModified time.Time
+}
+
+// ListProfileImages returns every stored profile photo.
+func (s *Storage) ListProfileImages(ctx context.Context) ([]ProfileImage, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var images []ProfileImage
+	for object := range s.client.ListObjects(ctx, s.bucket, miniogo.ListObjectsOptions{Prefix: "profiles/", Recursive: true}) {
+		if object.Err != nil {
+			return nil, fmt.Errorf("list profile images: %w", object.Err)
+		}
+		userID, _, _ := strings.Cut(strings.TrimPrefix(object.Key, "profiles/"), "/")
+		images = append(images, ProfileImage{UserID: userID, Size: object.Size, LastModified: object.LastModified})
+	}
+	return images, nil
 }
 
 func profilePrefix(userID string) string {
