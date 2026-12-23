@@ -6,7 +6,6 @@
 import Testing
 import Foundation
 import ComposableArchitecture
-import UIKit
 @testable import Pepinillo
 
 @Suite("EditProfileFeature")
@@ -53,25 +52,26 @@ struct EditProfileFeatureTests {
         await store.receive(.delegate(.profileUpdated(localUser)))
     }
 
-    @Test("Photo selection bypasses backend upload when no tokens exist")
-    func photoSelectionBypassesUploadWithoutTokens() async {
-        let store = TestStore(initialState: EditProfileFeature.State()) {
+    @Test("Saving keeps an existing photo, and removing it clears it", arguments: [false, true])
+    func existingPhotoIsKeptUnlessRemoved(removes: Bool) async throws {
+        let savedUser = LockIsolated<CachedUserDTO?>(nil)
+        var state = EditProfileFeature.State()
+        state.name = "Tiago"
+        state.imageUrl = "https://example.com/me.jpg"
+        let store = TestStore(initialState: state) {
             EditProfileFeature()
         } withDependencies: {
             $0.keychainClient.hasTokens = { false }
+            $0.persistenceClient.saveCachedUser = { savedUser.setValue($0) }
         }
+        store.exhaustivity = .off
 
-        let imageData = UIImage(systemName: "person.fill")?.jpegData(compressionQuality: 0.8) ?? Data()
+        if removes { await store.send(.removePhoto) }
+        await store.send(.saveTapped)
+        await store.finish()
 
-        await store.send(.photoSelected(imageData)) {
-            $0.selectedImageData = imageData
-            $0.isUploading = true
-            $0.errorMessage = nil
-        }
-
-        await store.receive(.uploadBypassed) {
-            $0.isUploading = false
-        }
+        let user = try #require(savedUser.value)
+        #expect(user.imageUrl == (removes ? nil : "https://example.com/me.jpg"))
     }
 
     @Test("Routine profile save sends UpdateProfileRequest with metricsOptIn == nil and omits key from JSON (S4)")
