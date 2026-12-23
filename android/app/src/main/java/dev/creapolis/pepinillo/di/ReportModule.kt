@@ -22,7 +22,8 @@ object ReportModule {
         onDeviceGenerator: OnDeviceReportGenerator,
         templateGenerator: TemplateReportGenerator,
         featureGate: FeatureGate,
+        aiConsent: dev.creapolis.pepinillo.domain.report.AiConsentStore,
     ): ReportGenerator {
-        return ReportGeneratorImpl(remoteGenerator, onDeviceGenerator, templateGenerator, featureGate)
+        return ReportGeneratorImpl(remoteGenerator, onDeviceGenerator, templateGenerator, featureGate, aiConsent)
     }
 }

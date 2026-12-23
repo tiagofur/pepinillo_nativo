@@ -6,6 +6,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 interface ReportGenerator {
+    /** True when the user has the AI plan but has not been asked for permission yet. */
+    fun needsConsent(): Boolean
+
+    /** True when [generate] will send statistics to the cloud AI. */
+    fun usesCloudAi(): Boolean
+
     suspend fun generate(payload: ReportPayload): AIReportResponse
 }
 
@@ -15,11 +21,16 @@ class ReportGeneratorImpl @Inject constructor(
     private val onDeviceGenerator: OnDeviceReportGenerator,
     private val templateGenerator: TemplateReportGenerator,
     private val featureGate: FeatureGate,
+    private val aiConsent: AiConsentStore,
 ) : ReportGenerator {
-    override suspend fun generate(payload: ReportPayload): AIReportResponse {
-        val canUseAI = featureGate.canUseAI()
+    override fun needsConsent(): Boolean =
+        featureGate.canUseAI() && aiConsent.current() == AiConsent.Undecided
 
-        if (canUseAI) {
+    override fun usesCloudAi(): Boolean =
+        featureGate.canUseAI() && aiConsent.current() == AiConsent.Granted
+
+    override suspend fun generate(payload: ReportPayload): AIReportResponse {
+        if (usesCloudAi()) {
             val remoteResult = remoteGenerator.generate(payload)
             if (remoteResult != null) return remoteResult
         }

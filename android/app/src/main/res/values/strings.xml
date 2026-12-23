@@ -168,7 +168,7 @@
     <string name="ai_report_period_week">Week</string>
     <string name="ai_report_period_month">Month</string>
     <string name="ai_report_generating">Generating your report\u2026</string>
-    <string name="ai_report_generating_subtitle">AI is analyzing your productivity data</string>
+    <string name="ai_report_generating_subtitle">Google Gemini is analyzing your focus statistics</string>
     <string name="ai_report_error_title">Report Generation Failed</string>
     <string name="ai_report_retry">Retry</string>
     <string name="ai_report_regenerate">Regenerate</string>
@@ -1052,4 +1052,14 @@
     <string name="journal_session_ended">Session ended</string>
     <string name="settings_battery_recommended">Recommended: keeps the timer running in the background</string>
     <string name="dashboard_focus_score_pending">After %1$d days of focus</string>
+    <string name="ai_consent_title">Use Google\u2019s AI for your report?</string>
+    <string name="ai_consent_sent">To write it, we send your focus statistics to our server and to Google Gemini: minutes, sessions, pauses, times, modes and internal task identifiers.</string>
+    <string name="ai_consent_not_sent">We don\u2019t send your task titles or notes, your name or your email.</string>
+    <string name="ai_consent_choice">If you prefer, we create a simpler report on your device. You can change this in Settings.</string>
+    <string name="ai_consent_allow">Allow and create report</string>
+    <string name="ai_consent_decline">Create it on my device</string>
+    <string name="ai_consent_policy">Privacy policy</string>
+    <string name="ai_report_generating_local">It\u2019s being created on your device</string>
+    <string name="settings_cloud_ai_title">Reports with Google Gemini</string>
+    <string name="settings_cloud_ai_body">Sends your focus statistics to our server and to Google Gemini. Never your task titles or notes, your name or your email. When off, reports are created on your device.</string>
 </resources>

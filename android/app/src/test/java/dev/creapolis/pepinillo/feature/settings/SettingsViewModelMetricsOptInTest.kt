@@ -96,6 +96,7 @@ class SettingsViewModelMetricsOptInTest {
         syncStatusManager = syncStatusManager,
         authStore = authStore,
         userRepository = userRepository,
+        aiConsent = mockk(relaxed = true),
     )
 
     @Test

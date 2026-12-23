@@ -13,6 +13,8 @@ import dev.creapolis.pepinillo.core.billing.SubscriptionTier
 import dev.creapolis.pepinillo.core.auth.AuthStore
 import dev.creapolis.pepinillo.core.billing.SubscriptionState
 import dev.creapolis.pepinillo.data.local.entity.DailyStatsEntity
+import dev.creapolis.pepinillo.domain.report.AiConsent
+import dev.creapolis.pepinillo.domain.report.AiConsentStore
 import dev.creapolis.pepinillo.domain.streak.StreakProtectionService
 import dev.creapolis.pepinillo.core.network.UpdateProfileRequest
 import dev.creapolis.pepinillo.data.local.preferences.UserPreferences
@@ -86,7 +88,19 @@ class SettingsViewModel @Inject constructor(
     private val syncStatusManager: SyncStatusManager,
     private val authStore: AuthStore,
     private val userRepository: UserRepository,
+    private val aiConsent: AiConsentStore,
 ) : ViewModel() {
+
+    /** Cloud AI permission; null hides the switch because the plan has no cloud AI. */
+    val cloudAiAllowed: StateFlow<Boolean?> = combine(
+        authStore.isLoggedIn,
+        featureGate.subscriptionState,
+        aiConsent.consent,
+    ) { isLoggedIn, subscription, consent ->
+        if (isLoggedIn && subscription.canSync) consent == AiConsent.Granted else null
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setCloudAiAllowed(allowed: Boolean) = aiConsent.set(allowed)
 
     private val _metricsOptIn = MutableStateFlow(false)
     private val _isUpdatingMetricsOptIn = MutableStateFlow(false)

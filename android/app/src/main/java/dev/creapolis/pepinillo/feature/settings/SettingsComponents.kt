@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.feature.settings
 
+import androidx.compose.foundation.selection.toggleable
 import java.util.Calendar
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
@@ -222,6 +223,42 @@ internal fun PrivacyConsentSection(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun CloudAiConsentSection(allowed: Boolean, onToggle: (Boolean) -> Unit) {
+    SettingsCard {
+        Column(modifier = Modifier.padding(vertical = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = allowed, role = Role.Switch, onValueChange = onToggle),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_cloud_ai_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = allowed,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_cloud_ai_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

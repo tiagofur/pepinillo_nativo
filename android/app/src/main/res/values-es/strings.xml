@@ -168,7 +168,7 @@
     <string name="ai_report_period_week">Semana</string>
     <string name="ai_report_period_month">Mes</string>
     <string name="ai_report_generating">Generando tu informe\u2026</string>
-    <string name="ai_report_generating_subtitle">La IA est\u00e1 analizando tus datos de productividad</string>
+    <string name="ai_report_generating_subtitle">Google Gemini está analizando tus estadísticas de enfoque</string>
     <string name="ai_report_error_title">Error al generar el informe</string>
     <string name="ai_report_retry">Reintentar</string>
     <string name="ai_report_regenerate">Regenerar</string>
@@ -1061,4 +1061,14 @@
     <string name="journal_session_ended">Sesión terminada</string>
     <string name="settings_battery_recommended">Recomendado: mantiene el temporizador en segundo plano</string>
     <string name="dashboard_focus_score_pending">Tras %1$d días de enfoque</string>
+    <string name="ai_consent_title">\u00bfUsar la IA de Google para tu informe?</string>
+    <string name="ai_consent_sent">Para redactarlo, enviamos tus estadísticas de enfoque a nuestro servidor y a Google Gemini: minutos, sesiones, pausas, horarios, modos e identificadores internos de tareas.</string>
+    <string name="ai_consent_not_sent">No enviamos los títulos ni las notas de tus tareas, tu nombre ni tu correo.</string>
+    <string name="ai_consent_choice">Si lo prefieres, creamos un informe más sencillo en tu dispositivo. Puedes cambiarlo en Ajustes.</string>
+    <string name="ai_consent_allow">Permitir y crear informe</string>
+    <string name="ai_consent_decline">Crearlo en mi dispositivo</string>
+    <string name="ai_consent_policy">Política de privacidad</string>
+    <string name="ai_report_generating_local">Se está creando en tu dispositivo</string>
+    <string name="settings_cloud_ai_title">Informes con Google Gemini</string>
+    <string name="settings_cloud_ai_body">Envía tus estadísticas de enfoque a nuestro servidor y a Google Gemini. Nunca los títulos ni las notas de tus tareas, tu nombre ni tu correo. Si lo desactivas, los informes se crean en tu dispositivo.</string>
 </resources>

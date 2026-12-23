@@ -75,9 +75,12 @@ class TemplateReportGenerator @Inject constructor(
         }
 
         val bestDay = payload.patterns.bestDayOfWeek
-        val bestDayHighlight = context.getString(R.string.report_highlight_best_day, bestDay)
+        // Empty when the period has no focus time.
+        val bestDayHighlight = bestDay.takeIf { it.isNotEmpty() }?.let {
+            context.getString(R.string.report_highlight_best_day, it.replaceFirstChar(Char::titlecase))
+        }
 
-        return listOf(focusHighlight, completionHighlight, bestDayHighlight)
+        return listOfNotNull(focusHighlight, completionHighlight, bestDayHighlight)
     }
 
     // -- Insights --
@@ -94,13 +97,15 @@ class TemplateReportGenerator @Inject constructor(
             )
         }
 
-        // Pattern insight (always)
+        // Pattern insight, only when there is focus time to describe
         val peakHours = payload.patterns.peakHourRange
         val dominantMode = payload.patterns.dominantMode ?: "Pomodoro"
-        insights += ReportInsight(
-            category = "pattern",
-            text = context.getString(R.string.report_insight_pattern, peakHours, dominantMode),
-        )
+        if (peakHours.isNotEmpty()) {
+            insights += ReportInsight(
+                category = "pattern",
+                text = context.getString(R.string.report_insight_pattern, peakHours, dominantMode),
+            )
+        }
 
         // Improvement: high interruptions
         val sessions = payload.summary.totalSessions
