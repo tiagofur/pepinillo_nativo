@@ -54,9 +54,6 @@ struct AppFeatureIntegrationTests {
             $0.webSocketClient.disconnect = { }
             $0.persistenceClient.resolveAchievements = { derived in derived }
             $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
-            // Issue #986: sin este mock, efectos escapados de tests de
-            // suscripción hermanos consultan hasTokens fuera de scope durante
-            // este test (el suite dejó de correr en CI por el hueco de filtros).
             $0.keychainClient.hasTokens = { true }
         }
 
