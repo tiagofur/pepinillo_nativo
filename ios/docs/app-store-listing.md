@@ -224,7 +224,7 @@ Start with **Yes, we collect data from this app**. Use the following answers for
 | Diagnostics | Performance Data | Sentry performance tracing and app-hang monitoring when the submitted non-debug build has a non-empty DSN | No | No | App Functionality |
 | Diagnostics | Other Diagnostic Data | Sentry diagnostic context and automatic breadcrumbs when the submitted non-debug build has a non-empty DSN | No | No | App Functionality |
 
-Do not select Analytics as a purpose for the focus history above. The current implementation uses it to provide the user's own productivity features, not to measure Pepinillo's audience or product performance. The repository's Production configuration leaves `SENTRY_DSN` empty; keep the three Diagnostics types only if the final submitted build injects a DSN and actually enables Sentry.
+Do not select Analytics as a purpose for the focus history above. The current implementation uses it to provide the user's own productivity features, not to measure Pepinillo's audience or product performance. The repository leaves `SENTRY_DSN` empty, and since 1.4.0 (18) release archives take it from the local `ios/Config/Secrets.xcconfig`; keep the three Diagnostics types while the submitted build carries a DSN.
 
 Apple instructs developers who retain IP addresses to choose a data type based on how the address is used. Pepinillo uses the source IP temporarily as a security rate-limit key—not for location, technical diagnostics, or as its persistent client-generated device ID—so **Other Data Types** is the conservative fit. It is marked linked because the raw network identifier is not de-identified before its short in-memory retention, and App Functionality covers security and fraud prevention.
 
