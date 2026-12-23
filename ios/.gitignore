@@ -28,6 +28,7 @@ authkey*.p8
 # Environment / secrets
 .env
 .env.*
+Config/Secrets.xcconfig
 
 # Claude Code
 .claude/
