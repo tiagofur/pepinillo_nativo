@@ -21,13 +21,15 @@ struct TaskRow: View, Equatable {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var onPaywallTapped: (() -> Void)?
     var isProUser: Bool = false
+    /// The task open in the detail pane beside the list (iPad).
+    var isSelected: Bool = false
 
     // Equatable by visual state only (issue #81). Closures are intentionally
     // ignored: they change identity on every parent re-render but do not affect
     // what the row draws, so skipping the re-render when `task` is unchanged is
     // correct and avoids re-running chipData/Calendar math per row.
     nonisolated static func == (lhs: TaskRow, rhs: TaskRow) -> Bool {
-        lhs.task == rhs.task && lhs.isProUser == rhs.isProUser
+        lhs.task == rhs.task && lhs.isProUser == rhs.isProUser && lhs.isSelected == rhs.isSelected
     }
 
     var body: some View {
@@ -39,7 +41,7 @@ struct TaskRow: View, Equatable {
                 HStack(spacing: 12) {
                     completionButton
                     taskInfo
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if !task.isCompleted {
                         focusButton
                     }
@@ -48,14 +50,15 @@ struct TaskRow: View, Equatable {
                 // check's replace+bounce animate when `isCompleted` flips; the
                 // list's smooth animation then plays the exit.
                 .conditionalAnimation(MotionTokens.snappy, value: task.isCompleted)
-                .padding(.horizontal, 16)
+                // The 44pt buttons at both ends already carry their own margin.
+                .padding(.horizontal, 8)
                 .padding(.vertical, 12)
             }
-            .background(cardBackgroundTint)
+            .background(isSelected ? Color.accentColor.opacity(0.14) : cardBackgroundTint)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(cardBorderColor, lineWidth: 1)
+                    .stroke(isSelected ? Color.accentColor : cardBorderColor, lineWidth: isSelected ? 2 : 1)
             )
             .shadow(
                 color: cardShadowColor,
@@ -66,6 +69,7 @@ struct TaskRow: View, Equatable {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
             // Energy level
             Menu {

@@ -14,6 +14,8 @@ struct PlanTaskList: View {
     @Bindable var store: StoreOf<TaskListFeature>
     let filter: PlanFilter
     var showsTitle: Bool = true
+    /// Marks the row whose detail is open. Only where both show side by side.
+    var showsSelection: Bool = false
     var heroNamespace: Namespace.ID? = nil
     @State private var collapsedSections: Set<PlanFilter> = []
     @State private var taskToDelete: UUID?
@@ -26,6 +28,10 @@ struct PlanTaskList: View {
     /// state; the launch flows through the reducer delegate.
     @State private var gapsSheetGap: FocusGap?
     @FocusState private var quickAddFocused: Bool
+
+    private var selectedTaskID: UUID? {
+        showsSelection ? store.detail?.taskID : nil
+    }
 
     // MARK: - Filtered tasks
 
@@ -307,7 +313,8 @@ struct PlanTaskList: View {
                 EnergyGroupedTaskList(
                     store: store,
                     filteredTasks: tasks,
-                    currentDate: Date.now
+                    currentDate: Date.now,
+                    selectedTaskID: selectedTaskID
                 )
                 .conditionalTransition(.opacity)
             } else {
@@ -340,7 +347,8 @@ struct PlanTaskList: View {
                             store.send(.recurrenceChanged(task.id, rule))
                         },
                         onPaywallTapped: { store.send(.paywallRequested) },
-                        isProUser: store.isProUser
+                        isProUser: store.isProUser,
+                        isSelected: task.id == selectedTaskID
                     )
                     .equatable()  // Skip re-render when `task` is unchanged (issue #81)
                     .modifier(OptionalMatchedSource(id: task.id, namespace: heroNamespace))

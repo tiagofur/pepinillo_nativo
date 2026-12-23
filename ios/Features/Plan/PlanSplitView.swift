@@ -54,7 +54,8 @@ struct PlanSplitView: View {
                     PlanTaskList(
                         store: store,
                         filter: store.selectedPlanFilter,
-                        showsTitle: false
+                        showsTitle: false,
+                        showsSelection: true
                     )
                     .navigationTitle(store.selectedPlanFilter.title)
                     .navigationBarTitleDisplayMode(.inline)
