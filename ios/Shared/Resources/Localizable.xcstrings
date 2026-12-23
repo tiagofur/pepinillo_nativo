@@ -24923,6 +24923,38 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
+    "Couldn't load your review" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar tu resumen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar seu resumo"
+          }
+        }
+      }
+    },
+    "Your sessions are still saved. Try again in a moment." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus sesiones siguen guardadas. Inténtalo de nuevo en un momento."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas sessões continuam salvas. Tente de novo em instantes."
+          }
+        }
+      }
+    },
             "value" : "Tiempo Total de Enfoque"
           }
         },

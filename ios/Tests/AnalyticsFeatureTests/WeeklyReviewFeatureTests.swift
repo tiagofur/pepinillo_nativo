@@ -58,6 +58,52 @@ struct WeeklyReviewFeatureTests {
         }
     }
 
+    // MARK: - Load failure (#1043)
+
+    private struct LoadError: Error {}
+
+    @Test("a failed weekly load leaves the spinner and can be retried")
+    func testLoadFailure() async {
+        let fails = LockIsolated(true)
+        let store = TestStore(initialState: WeeklyReviewFeature.State()) {
+            WeeklyReviewFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchSessions = { _, _ in
+                if fails.value { throw LoadError() }
+                return []
+            }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onAppear)
+        await store.receive(\.loadFailed)
+        #expect(!store.state.isLoading)
+        #expect(store.state.loadFailed)
+
+        fails.setValue(false)
+        await store.send(.onAppear)
+        #expect(!store.state.loadFailed)
+        await store.receive(\.dataLoaded)
+        #expect(!store.state.isLoading)
+    }
+
+    @Test("a failed monthly load leaves the spinner")
+    func testMonthlyLoadFailure() async {
+        #expect(MonthlyReviewFeature.State().isLoading)
+        let store = TestStore(initialState: MonthlyReviewFeature.State()) {
+            MonthlyReviewFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchSessions = { _, _ in throw LoadError() }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onAppear)
+        await store.receive(\.loadFailed)
+        #expect(!store.state.isLoading)
+        #expect(store.state.loadFailed)
+    }
+
     // MARK: - dataLoaded — Basic Population
 
     @Test("dataLoaded populates all state fields")

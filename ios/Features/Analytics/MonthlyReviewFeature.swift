@@ -17,6 +17,7 @@ struct MonthlyReviewFeature {
         // #1040 S2: start loading — the view shows progress on the first frame
         // instead of flashing zeroed content before the fetch resolves.
         var isLoading: Bool = true
+        var loadFailed: Bool = false
 
         // Current month
         var currentMonthMinutes: Int = 0
@@ -66,6 +67,7 @@ struct MonthlyReviewFeature {
     enum Action: Equatable {
         case onAppear
         case dataLoaded(MonthlyData)
+        case loadFailed
         case dismiss
     }
 
@@ -107,6 +109,7 @@ struct MonthlyReviewFeature {
 
             case .onAppear:
                 state.isLoading = true
+                state.loadFailed = false
                 return .run { send in
                     let calendar = Calendar.current
                     let today = calendar.startOfDay(for: Date.now)
@@ -199,7 +202,14 @@ struct MonthlyReviewFeature {
                         modeDistribution: distribution,
                         completionRate: completionRate
                     )))
+                } catch: { _, send in
+                    await send(.loadFailed)
                 }
+
+            case .loadFailed:
+                state.isLoading = false
+                state.loadFailed = true
+                return .none
 
             case .dataLoaded(let data):
                 state.isLoading = false

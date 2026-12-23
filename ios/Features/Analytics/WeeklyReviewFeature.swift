@@ -16,6 +16,7 @@ struct WeeklyReviewFeature {
         // #1040 S2: start loading — the view shows progress on the first frame
         // instead of flashing zeroed content before the fetch resolves.
         var isLoading: Bool = true
+        var loadFailed: Bool = false
 
         // Current week
         var currentWeekMinutes: Int = 0
@@ -66,6 +67,7 @@ struct WeeklyReviewFeature {
     enum Action: Equatable {
         case onAppear
         case dataLoaded(WeeklyData)
+        case loadFailed
         case dismiss
     }
 
@@ -90,6 +92,7 @@ struct WeeklyReviewFeature {
 
             case .onAppear:
                 state.isLoading = true
+                state.loadFailed = false
                 return .run { send in
                     let calendar = Calendar.current
                     let today = calendar.startOfDay(for: Date.now)
@@ -174,7 +177,14 @@ struct WeeklyReviewFeature {
                         modeDistribution: distribution,
                         currentStreakDays: streak.current
                     )))
+                } catch: { _, send in
+                    await send(.loadFailed)
                 }
+
+            case .loadFailed:
+                state.isLoading = false
+                state.loadFailed = true
+                return .none
 
             case .dataLoaded(let data):
                 state.isLoading = false

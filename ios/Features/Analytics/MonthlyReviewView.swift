@@ -68,6 +68,8 @@ struct MonthlyReviewView: View {
                     ProgressView()
                         .padding(.top, 60)
                         .conditionalTransition(.opacity)
+                } else if store.loadFailed {
+                    ReviewLoadFailedView { store.send(.onAppear) }
                 } else {
                     comparisonCards
                     completionRateCard
