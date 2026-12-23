@@ -1,8 +1,16 @@
 package ports
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+// ErrImageStorageUnavailable means no storage can keep uploaded images.
+var ErrImageStorageUnavailable = errors.New("image_storage_unavailable")
 
 type FileStorage interface {
+	// UploadProfileImage stores an image and returns its URL, or
+	// ErrImageStorageUnavailable when there is nowhere to keep it.
 	UploadProfileImage(ctx context.Context, userID, fileName, contentType string, data []byte) (string, error)
 	// DeleteProfileImage removes one uploaded image, given the URL returned by
 	// UploadProfileImage. URLs that are not this user's own uploads (for example

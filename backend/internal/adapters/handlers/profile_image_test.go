@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"pepinillo/backend/internal/adapters/storage/noop"
 	"pepinillo/backend/internal/domain"
 	"pepinillo/backend/internal/ports"
 )
@@ -32,7 +33,7 @@ func (f *fakePhotoStorage) DeleteProfileImage(_ context.Context, _, url string) 
 	return f.deleteErr
 }
 
-func uploadPhoto(t *testing.T, users *fakeUserRepository, storage *fakePhotoStorage) int {
+func uploadPhoto(t *testing.T, users *fakeUserRepository, storage ports.FileStorage) int {
 	t.Helper()
 	app := fiber.New()
 	app.Post("/image", func(c *fiber.Ctx) error {
@@ -74,4 +75,13 @@ func TestUploadImage_FirstPhotoDeletesNothing(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, uploadPhoto(t, users, storage))
 	assert.Empty(t, storage.deleted)
+}
+
+func TestUploadImage_WithoutStorageFailsAndKeepsThePhoto(t *testing.T) {
+	users := newFakeUserRepository()
+	current := "https://lh3.googleusercontent.com/me"
+	_ = users.Create(t.Context(), &domain.User{ID: "u1", Email: "a@example.com", ImageURL: &current})
+
+	assert.Equal(t, http.StatusServiceUnavailable, uploadPhoto(t, users, noop.NewStorage()))
+	assert.Equal(t, current, *users.byID["u1"].ImageURL)
 }

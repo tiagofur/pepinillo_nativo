@@ -777,6 +777,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "503":
+          description: "El servidor no tiene almacén de imágenes (`image_storage_unavailable`); la foto actual no cambia."
 
   /billing/verify-receipt:
     post:
