@@ -474,6 +474,28 @@ struct FocusFeatureReducerTests {
         }
     }
 
+    @Test func suggestionForTheChosenModeIsNotShown() async {
+        let store = TestStore(initialState: FocusFeature.State()) { FocusFeature() }
+        await store.send(.modeSuggested(ModeSuggestion(suggestedMode: .pomodoro, confidence: 1, reason: "")))
+    }
+
+    @Test func suggestionLeavesWhenItsModeIsChosen() async {
+        var state = FocusFeature.State()
+        state.isProUser = true
+        let store = TestStore(initialState: state) { FocusFeature() }
+        store.exhaustivity = .off
+        let suggestion = ModeSuggestion(suggestedMode: .flowtime, confidence: 1, reason: "")
+        await store.send(.modeSuggested(suggestion)) { $0.modeSuggestion = suggestion }
+        await store.send(.modeSelected(.flowtime)) { $0.modeSuggestion = nil }
+    }
+
+    @Test func suggestionIsIgnoredDuringASession() async {
+        var state = FocusFeature.State()
+        state.isRunning = true
+        let store = TestStore(initialState: state) { FocusFeature() }
+        await store.send(.modeSuggested(ModeSuggestion(suggestedMode: .flowtime, confidence: 1, reason: "")))
+    }
+
     /// Issue #799: dropping a Plan task on the Mac sidebar's Focus row while
     /// a session is in flight only re-links — the running timer is untouched.
     @Test func linkTaskDuringRunningSessionKeepsTheTimer() async {

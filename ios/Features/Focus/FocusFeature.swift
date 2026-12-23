@@ -254,6 +254,7 @@ struct FocusFeature {
                     state.showPaywall = true
                     return .none
                 }
+                if state.modeSuggestion?.suggestedMode == mode { state.modeSuggestion = nil }
                 state.selectedMode = mode
                 state.modeIcon = mode.systemImage
                 updateIdleDisplay(&state)
@@ -271,6 +272,7 @@ struct FocusFeature {
                     state.showPaywall = true
                     return .none
                 }
+                state.modeSuggestion = nil
                 state.taskPrompt = nil
                 state.isRunning = true
                 state.isPaused = false
@@ -1461,7 +1463,10 @@ struct FocusFeature {
             // MARK: Mode Intelligence
 
             case .modeSuggested(let suggestion):
-                state.modeSuggestion = suggestion
+                // "Try Pomodoro" with Pomodoro already chosen says nothing.
+                // Nor can the mode change once a session runs.
+                let isUseful = !state.isRunning && suggestion?.suggestedMode != state.selectedMode
+                state.modeSuggestion = isUseful ? suggestion : nil
                 return .none
 
             case .modeSuggestionAccepted:
