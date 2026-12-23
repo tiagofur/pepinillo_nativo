@@ -307,6 +307,9 @@ struct PlanTaskList: View {
             // Flat list mode (existing behaviour, reordering intact)
             let taskIDs = tasks.map(\.id)
             List {
+                if filter.allowsManualOrder, store.sortOrder != .custom, tasks.contains(where: { !$0.isCompleted }) {
+                    manualOrderHint
+                }
                 ForEach(tasks) { task in
                     TaskRow(
                         task: task,
@@ -359,16 +362,24 @@ struct PlanTaskList: View {
                     }
                 }
                 .onMove { source, destination in
+                    // The rows on screen, not positions: they are filtered (#1227).
+                    var orderedIDs = taskIDs
+                    orderedIDs.move(fromOffsets: source, toOffset: destination)
+                    guard orderedIDs != taskIDs else { return }
                     // #1039 S9: drop feedback — the gate lives in HapticManager (F1).
                     HapticManager.impact(.light)
-                    store.send(.taskMoved(source, destination))
+                    store.send(.planTasksReordered(orderedIDs))
                 }
                 // #1039 S1 (judge B): while a celebrating row is visible the
                 // view's order (sortedPlanTasks hoists it last) diverges from
                 // the reducer's index mapping — drag-to-reorder pauses for the
                 // 0.55 s window instead of persisting wrong sortOrders.
-                // Upcoming goes by date, so there is nothing to drag (#1024).
-                .moveDisabled(!store.completedCelebrationIDs.isEmpty || filter == .upcoming)
+                // Only the custom sort shows a manual order (#1024, #1227).
+                .moveDisabled(
+                    !store.completedCelebrationIDs.isEmpty
+                        || !filter.allowsManualOrder
+                        || store.sortOrder != .custom
+                )
             }
             #if os(macOS)
             .listStyle(.inset)
@@ -385,6 +396,30 @@ struct PlanTaskList: View {
         }
         // #1039 S5: grouped ⇄ flat crossfades instead of an instant swap.
         .conditionalAnimation(MotionTokens.snappy, value: store.isGroupedByEnergy)
+    }
+
+    /// Says why the rows do not drag and switches to the sort that lets them,
+    /// as on Android (#1071, #1227).
+    private var manualOrderHint: some View {
+        Button {
+            store.send(.sortOrderChanged(.custom))
+            HapticManager.selection()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .accessibilityHidden(true)
+                Text("Sorted by \(store.sortOrder.displayName) · Switch to Custom to drag and reorder")
+                    .multilineTextAlignment(.leading)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
     }
 
     // MARK: - Empty State Helpers

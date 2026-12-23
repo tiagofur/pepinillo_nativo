@@ -1615,7 +1615,7 @@ struct TaskListFeatureTests {
         #expect(filtered.ids == [inboxID])
     }
 
-    @Test func taskMovedInInboxFilterReordersOnlyVisibleTasks() async {
+    @Test func reorderInInboxMovesOnlyVisibleTasks() async {
         let inboxA = UUID(0)
         let todayB = UUID(1)
         let inboxC = UUID(2)
@@ -1640,8 +1640,8 @@ struct TaskListFeatureTests {
 
         store.exhaustivity = .off
 
-        // Inbox shows [A, C, D]. SwiftUI onMove(0, 2) inserts before index 2 -> [C, A, D].
-        await store.send(.taskMoved(IndexSet(integer: 0), 2)) {
+        // Inbox shows [A, C, D]; A goes after C.
+        await store.send(.planTasksReordered([inboxC, inboxA, inboxD])) {
             $0.tasks[id: inboxC]?.sortOrder = 0
             $0.tasks[id: inboxA]?.sortOrder = 2
             $0.tasks[id: inboxD]?.sortOrder = 3
@@ -1659,7 +1659,7 @@ struct TaskListFeatureTests {
         #expect(TaskListFeature.planFilteredTasks(store.state.tasks, filter: .inbox).ids == [inboxC, inboxA, inboxD])
     }
 
-    @Test func taskMovedInTodayFilterPreservesNonTodayTasks() async {
+    @Test func reorderInTodayPreservesOtherTasks() async {
         let todayA = UUID(0)
         let inboxB = UUID(1)
         let todayC = UUID(2)
@@ -1681,8 +1681,8 @@ struct TaskListFeatureTests {
 
         store.exhaustivity = .off
 
-        // Today shows [A, C]. SwiftUI onMove(0, 2) moves past the last row -> [C, A].
-        await store.send(.taskMoved(IndexSet(integer: 0), 2)) {
+        // Today shows [A, C]; A goes last.
+        await store.send(.planTasksReordered([todayC, todayA])) {
             $0.tasks[id: todayC]?.sortOrder = 0
             $0.tasks[id: todayA]?.sortOrder = 2
             $0.tasks[id: inboxB]?.sortOrder = 1
@@ -2138,6 +2138,67 @@ struct TaskListFeatureTests {
 
         #expect(store.state.tasks[id: untouched]?.sortOrder == 3)
         #expect(savedOrder.value.map(\.id) == [third, first, second, untouched])
+    }
+
+    @Test("Another sort never rewrites the manual order (#1227)", arguments: TaskListFeature.SortOrder.allCases)
+    func reorderNeedsCustomSort(sortOrder: TaskListFeature.SortOrder) async {
+        let ids = (0..<3).map { UUID($0) }
+        var initialState = TaskListFeature.State()
+        initialState.sortOrder = sortOrder
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: ids.enumerated().map { index, id in
+            makeTask(id: id, title: "\(index)", scheduledForToday: false, isCompleted: false, sortOrder: index)
+        })
+        let saves = LockIsolated(0)
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveTaskOrder = { _ in saves.withValue { $0 += 1 } }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.planTasksReordered([ids[1], ids[0], ids[2]]))
+        await store.finish()
+
+        let isCustom = sortOrder == .custom
+        #expect(saves.value == (isCustom ? 1 : 0))
+        #expect(store.state.tasks.map(\.id) == (isCustom ? [ids[1], ids[0], ids[2]] : ids))
+    }
+
+    @Test("Tasks tied on the manual order keep the new order (#1227)")
+    func reorderSeparatesTiedTasks() async {
+        let ids = (0..<3).map { UUID($0) }
+        var initialState = TaskListFeature.State()
+        initialState.tasks = IdentifiedArrayOf(uniqueElements: ids.map {
+            makeTask(id: $0, title: "Tied", scheduledForToday: false, isCompleted: false, sortOrder: 0)
+        })
+        let store = TestStore(initialState: initialState) {
+            TaskListFeature()
+        } withDependencies: {
+            $0.persistenceClient.saveTaskOrder = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.planTasksReordered([ids[2], ids[0], ids[1]]))
+
+        let shown = TaskListFeature.sortedPlanTasks(store.state.tasks, filter: .inbox, sortOrder: .custom)
+        #expect(shown.map(\.id) == [ids[2], ids[0], ids[1]])
+        #expect(shown.map(\.sortOrder) == [0, 1, 2])
+    }
+
+    @Test("A Mac row ends where it is dropped, the last place included (#1227)")
+    func reorderedIDsLandOnTheTarget() {
+        let id = (0..<4).map { UUID($0) }
+        func drop(_ moving: [Int], onto target: Int) -> [Int] {
+            TaskListFeature.reorderedIDs(id, moving: Set(moving.map { id[$0] }), onto: id[target])
+                .map { id.firstIndex(of: $0)! }
+        }
+        #expect(drop([0], onto: 1) == [1, 0, 2, 3], "one place down")
+        #expect(drop([0], onto: 3) == [1, 2, 3, 0], "to the end")
+        #expect(drop([3], onto: 0) == [3, 0, 1, 2], "to the top")
+        #expect(drop([2], onto: 1) == [0, 2, 1, 3], "one place up")
+        #expect(drop([0, 1], onto: 3) == [2, 3, 0, 1], "several at once")
+        #expect(drop([1], onto: 1) == [0, 1, 2, 3], "on itself")
+        #expect(TaskListFeature.reorderedIDs(id, moving: [UUID(9)], onto: id[0]) == id, "not in the list")
     }
 
     // MARK: «Huecos de hoy» (#992 S1/S5)

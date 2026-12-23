@@ -28705,6 +28705,28 @@
         }
       }
     },
+    "Sorted by %@ · Switch to Custom to drag and reorder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorted by %@ · Switch to Custom to drag and reorder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenado por %@ · Cambia a Personalizado para arrastrar y reordenar"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenado por %@ · Mude para Personalizado para arrastar e reordenar"
+          }
+        }
+      }
+    },
     "Planned for %@" : {
       "localizations" : {
         "en" : {

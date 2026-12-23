@@ -266,9 +266,9 @@ struct TaskListFeature {
         /// clears the planned date and restores the original text.
         case undoParsedDateTask
         case parsedDateUndoTimerExpired(UUID)
-        case taskMoved(IndexSet, Int)
-        /// Reorder the visible native Plan table by the given task IDs. Unlike
-        /// `taskMoved`, this does not depend on the shared sidebar filter.
+        /// The visible Plan tasks in their new manual order. IDs, never positions:
+        /// the list may be sorted or filtered, so a position means nothing here
+        /// (#179, #1227).
         case planTasksReordered([UUID])
         case energyLevelChanged(UUID, EnergyLevel)
         case priorityChanged(UUID, TaskPriority)
@@ -875,50 +875,19 @@ struct TaskListFeature {
                 }
                 return .none
 
-            case .taskMoved(let source, let destination):
-                // PlanTaskList drag indices refer to the active Plan filter subset,
-                // not the full task array (issue #179).
-                let tasksSnapshot = state.tasks
-                let now = date.now
-                var filtered = Self.planFilteredTasks(
-                    state.tasks,
-                    filter: state.selectedPlanFilter,
-                    celebrating: state.completedCelebrationIDs,
-                    now: now
-                )
-                guard !filtered.isEmpty else { return .none }
-
-                let sortOrders = filtered.map(\.sortOrder)
-                filtered.move(fromOffsets: source, toOffset: destination)
-
-                for (index, id) in filtered.ids.enumerated() {
-                    state.tasks[id: id]?.sortOrder = sortOrders[index]
-                }
-                state.tasks.sort { $0.sortOrder < $1.sortOrder }
-
-                let order = state.tasks.map { (id: $0.id, sortOrder: $0.sortOrder) }
-                return .run { send in
-                    do {
-                        // Batch the reorder in a single transaction instead of N
-                        // sequential saveTask round-trips (issue #74).
-                        try await persistence.saveTaskOrder(order)
-                        WidgetCenter.shared.reloadTimelines(ofKind: "TasksHomeScreenWidget")
-                    } catch {
-                        await send(.mutationFailed(.reorder(
-                            tasks: tasksSnapshot,
-                            message: error.localizedDescription
-                        )))
-                    }
-                }
-
             case .planTasksReordered(let orderedIDs):
-                guard !orderedIDs.isEmpty else { return .none }
+                // Under another sort the list would not show the new order (#1227).
+                guard state.sortOrder == .custom, !orderedIDs.isEmpty else { return .none }
                 let orderedSet = Set(orderedIDs)
                 let currentTasks = state.tasks.filter { orderedSet.contains($0.id) }
                 guard currentTasks.count == orderedIDs.count else { return .none }
 
                 let previousTasks = state.tasks
-                let sortOrders = currentTasks.map(\.sortOrder).sorted()
+                // Tied values (synced or imported tasks) could not keep the order.
+                var sortOrders = currentTasks.map(\.sortOrder).sorted()
+                for index in sortOrders.indices.dropFirst() {
+                    sortOrders[index] = max(sortOrders[index], sortOrders[index - 1] + 1)
+                }
                 for (index, id) in orderedIDs.enumerated() {
                     state.tasks[id: id]?.sortOrder = sortOrders[index]
                 }
