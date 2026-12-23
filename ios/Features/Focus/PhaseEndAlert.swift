@@ -68,7 +68,9 @@ where Base.State == FocusFeature.State, Base.Action == FocusFeature.Action {
 
     func reduce(into state: inout Base.State, action: Base.Action) -> Effect<Base.Action> {
         let before = state
-        let effect = base.reduce(into: &state, action: action)
+        // `_reduce`, as the library's own operators do: calling `reduce` on
+        // another reducer is deprecated.
+        let effect = base._reduce(into: &state, action: action)
         return .merge(effect, alertEffect(before: before, after: state, action: action))
     }
 
