@@ -53,8 +53,12 @@ xcodebuild -project Pepinillo.xcodeproj -scheme "PepinilloMac Dev" -configuratio
 CI: `.github/workflows/ios-test.yml` (macos-15, `xcodegen generate`, trust de
 macros, simulador iPhone 16/17) ejecuta solo subconjuntos `-only-testing:`
 (fast en PR, +suites de migración/persistencia/engine en push a `main`) con
-**caché de DerivedData** para build incremental (frío ~32 min → caliente
-~15 min, issue #902). La cadena watch se compila dentro del job (la app iOS la
+**caché de DerivedData** para build incremental (issue #902) y una única caché
+de paquetes (`.spm-cache`, ~1,8 GB) que `test` escribe desde `main` y
+`macos-build` solo lee, para que ambas quepan en los 10 GB del repo (#1230).
+Tras el checkout, cada archivo recibe una fecha derivada de su hash de git: sin
+eso Xcode recompila toda la app aunque DerivedData se restaure. Con Xcode 26.3
+los módulos que usan macros (TCA) y sus dependientes se recompilan igualmente. La cadena watch se compila dentro del job (la app iOS la
 embebe a nivel de target); iPad comparte target con iPhone (app universal).
 **El target Mac compila en CI desde #1020**: el job `macos-build` del mismo
 workflow (runner `xcode-27`, Xcode 27.x) compila `PepinilloMac Staging` sin

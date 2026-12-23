@@ -88,33 +88,51 @@ jobs:
           xcodebuild -version
           echo "version=$(xcodebuild -version | awk 'NR==1{print $2}')" >> "$GITHUB_OUTPUT"
 
+      # Only .spm-cache, shared with `macos-build` (#1230). The global SwiftPM
+      # cache repeats the same repositories and artifacts: with it, the two
+      # package caches filled the repo's 10 GB and evicted DerivedData.
       - name: Restore Swift Package Manager cache
         id: spm
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('ios/project.yml', 'ios/**/Package.resolved') }}
+          path: ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
+          key: ${{ runner.os }}-packages-${{ hashFiles('ios/project.yml', 'ios/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-spm-
+            ${{ runner.os }}-packages-
+
+      # A checkout dates every file "now", so Xcode took the whole app for
+      # modified and rebuilt it on top of a restored DerivedData. Dating each
+      # file from its git blob hash changes the date only when the content
+      # changes (#1230). Dates land between 2001 and 2010. Xcode 26.3 still
+      # relinks the macro plugins, which rebuilds TCA and the targets using it.
+      - name: Date sources by content
+        run: |
+          git ls-files -s -z -- . ../contracts/fixtures | python3 -c '
+          import os, sys
+          for entry in filter(None, sys.stdin.buffer.read().split(b"\0")):
+              meta, path = entry.split(b"\t", 1)
+              date = 1_000_000_000 + int(meta.split()[1][:7], 16)
+              os.utime(path, (date, date), follow_symlinks=False)
+          '
 
       # Incremental build cache: restore the closest previous DerivedData and
       # let xcodebuild rebuild only what the diff touched. The key pins the
       # Xcode version (image bumps invalidate cleanly) and hashes every file
       # under ios/ (sources, assets, xcconfigs, project.yml). Saved only from
-      # main (see the job comment for the eviction rationale).
+      # main (see the job comment for the eviction rationale). The `content`
+      # prefix keeps out entries built before sources were dated by content.
       - name: Restore DerivedData cache
         id: dd
         uses: actions/cache/restore@v4
         with:
           path: ios/DerivedData
-          key: ${{ runner.os }}-xcode${{ steps.xcode.outputs.version }}-dd-${{ hashFiles('ios/**') }}
+          key: ${{ runner.os }}-xcode${{ steps.xcode.outputs.version }}-dd-content-${{ hashFiles('ios/**') }}
           restore-keys: |
-            ${{ runner.os }}-xcode${{ steps.xcode.outputs.version }}-dd-
+            ${{ runner.os }}-xcode${{ steps.xcode.outputs.version }}-dd-content-
 
-      - name: Cache Homebrew downloads
-        uses: actions/cache@v4
+      - name: Restore Homebrew downloads
+        id: brew
+        uses: actions/cache/restore@v4
         with:
           path: ~/Library/Caches/Homebrew
           key: ${{ runner.os }}-brew-v1
@@ -325,21 +343,28 @@ jobs:
       # Canonical caches are written by main only (issue #921): PR builds
       # consume main's cache without adding entries, so the 10 GB repo cache
       # stops evicting the warm DerivedData every PR run used to push out.
+      # An exact hit is not saved again: the entry exists, so the upload would
+      # be compressed and then rejected.
       - name: Save Swift Package Manager cache
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.spm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: |
-            ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
-            ~/Library/Caches/org.swift.swiftpm
+          path: ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
           key: ${{ steps.spm.outputs.cache-primary-key }}
 
       - name: Save DerivedData cache
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.dd.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ios/DerivedData
           key: ${{ steps.dd.outputs.cache-primary-key }}
+
+      - name: Save Homebrew downloads
+        if: github.event_name == 'push' && steps.brew.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: ${{ steps.brew.outputs.cache-primary-key }}
 
   # macOS compile gate (#1020). Restores the `macos-build` job that #909
   # retired until GitHub shipped a macOS 27 SDK image; `xcode-27` is that
@@ -373,16 +398,14 @@ jobs:
       - name: Print Xcode version
         run: xcodebuild -version
 
+      # Read-only here: `test` writes the shared package cache from main.
       - name: Restore Swift Package Manager cache
-        id: spm
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode27-spm-${{ hashFiles('ios/project.yml', 'ios/**/Package.resolved') }}
+          path: ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
+          key: ${{ runner.os }}-packages-${{ hashFiles('ios/project.yml', 'ios/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-spm-
+            ${{ runner.os }}-packages-
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -427,13 +450,3 @@ jobs:
               test -f "$bundle/Resources/$language.lproj/Localizable.strings" || { echo "::error::$bundle has no $language texts"; exit 1; }
             done
           done
-
-      - name: Save Swift Package Manager cache
-        if: github.event_name == 'push'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ${{ env.CLONED_SOURCE_PACKAGES_PATH }}
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ steps.spm.outputs.cache-primary-key }}
-
