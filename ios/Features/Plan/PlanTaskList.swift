@@ -129,6 +129,11 @@ struct PlanTaskList: View {
                 store.send(.focusGapsAppeared)
             }
         }
+        // Opened on Today at launch, the plan is not known yet: ask again once
+        // it is, or Pro users never see their calendar card.
+        .onChange(of: store.isProUser) {
+            if filter == .today { store.send(.focusGapsAppeared) }
+        }
         .modifier(PlanSheetsModifier(
             gapsSheetTarget: $gapsSheetGap,
             datePickTarget: $planPickDateTarget,
