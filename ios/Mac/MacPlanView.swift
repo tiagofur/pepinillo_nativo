@@ -187,9 +187,23 @@ struct MacPlanView: View {
                   store.detail?.taskID != id else { return }
             store.send(.taskTapped(id))
         }
-        .onChange(of: store.detail?.taskID) { _, newValue in
-            if newValue == nil {
+        // `initial`: a deep link can set the detail before this view exists.
+        .onChange(of: store.detail?.taskID, initial: true) { _, newValue in
+            guard let newValue else {
                 isInspectorPresented = false
+                return
+            }
+            // Keep a multi-selection that already includes the inspected task.
+            if !selection.contains(newValue) {
+                selection = [newValue]
+            }
+            isInspectorPresented = true
+        }
+        // Collapsing the column by dragging must also clear the detail, or
+        // reopening the same task by link would change nothing.
+        .onChange(of: isInspectorPresented) { _, isPresented in
+            if !isPresented, store.detail != nil {
+                store.send(.taskDetailDismissed)
             }
         }
         .onChange(of: tasks.map(\.id)) { _, ids in

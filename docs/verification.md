@@ -78,11 +78,6 @@ reportará el `GET /healthz` eliminado como breaking change contra
 hace falta romper un endpoint real, etiqueta el PR `contract-break` con
 aprobación humana.
 
-### iOS tests en cuarentena (conocidos)
-- `AppFeatureIntegrationTests.spotlightTaskDeepLinkOpensTaskDetail`:
-  `@Test(.disabled())` — deep-link `pepinillo://task/` no entrega el efecto con
-  TCA 1.26 (issue #634).
-
 ---
 
 ## 2. Reglas de verificación
