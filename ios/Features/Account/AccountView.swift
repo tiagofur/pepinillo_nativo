@@ -458,7 +458,12 @@ struct AccountView: View {
                 .padding(.leading, 52)
 
             NavigationLink {
-                AboutView(store: Store(initialState: AboutFeature.State()) { AboutFeature() })
+                AboutView(store: Store(
+                    initialState: AboutFeature.State(
+                        isProUser: store.subscriptionState.isPro,
+                        planName: store.subscriptionState.tierName
+                    )
+                ) { AboutFeature() })
             } label: {
                 HStack {
                     Label(String(localized: "About Pepinillo"), systemImage: "info.circle")

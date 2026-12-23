@@ -65,7 +65,7 @@ struct AboutView: View {
                             .foregroundStyle(.green)
                     } label: {
                         Label {
-                            Text("Pepinillo+")
+                            Text(store.planName)
                                 .fontWeight(.medium)
                         } icon: {
                             Image(systemName: "crown.fill")
@@ -109,7 +109,9 @@ struct AboutView: View {
 
             // Footer
             Section {
-                Text("© \(Calendar.current.component(.year, from: Date())) Creapolis Dev")
+                Text(verbatim: AboutFeature.State.copyright(
+                    year: Calendar(identifier: .gregorian).component(.year, from: Date())
+                ))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .center)

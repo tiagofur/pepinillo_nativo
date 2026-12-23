@@ -13,8 +13,15 @@ struct AboutFeature {
     @ObservableState
     struct State: Equatable {
         var isProUser: Bool = false
+        /// Plan shown when paid: Pepinillo+ or Everywhere/AI+.
+        var planName: String = "Pepinillo+"
         var appVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         var buildNumber: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+
+        /// The year goes in as text: as a number it is grouped ("2,026").
+        static func copyright(year: Int) -> String {
+            "© \(String(year)) Creapolis Dev"
+        }
     }
 
     enum Action: Equatable {
