@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import { app, PREMIUM_THEMES, type ThemeName } from '$lib/stores/app.svelte';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { ai } from '$lib/stores/ai.svelte';
+	import Switch from '$lib/design/Switch.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import { LOCALES, type MessageKey } from '$lib/i18n/messages';
 	import Icon from '$lib/design/Icon.svelte';
@@ -59,6 +61,19 @@
 	{#if auth.configured}
 		{#if auth.user}
 			<AccountServer />
+			{#if ai.isPremium}
+				<div class="card section">
+					<div class="switch-row">
+						<h2>{t('ai.consent.setting')}</h2>
+						<Switch
+							checked={ai.consent === 'granted'}
+							onchange={(next) => ai.setConsent(next)}
+							label={t('ai.consent.setting')}
+						/>
+					</div>
+					<p class="hint">{t('ai.consent.sent')} {t('ai.consent.notSent')}</p>
+				</div>
+			{/if}
 		{:else}
 			<AuthPanel />
 		{/if}
@@ -156,6 +171,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+	}
+
+	.switch-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
 	}
 
 	.hint {

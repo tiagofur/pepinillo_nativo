@@ -6,8 +6,9 @@
  */
 import { auth } from '$lib/stores/auth.svelte';
 import { app } from '$lib/stores/app.svelte';
+import { readAiConsent, writeAiConsent, type AiConsent } from '$lib/data/local/aiConsent';
 
-export type AiStatus = 'idle' | 'loading' | 'ready' | 'gated' | 'error' | 'offline';
+export type AiStatus = 'idle' | 'consent' | 'loading' | 'ready' | 'gated' | 'error' | 'offline';
 
 interface AiState<T> {
 	status: AiStatus;
@@ -30,14 +31,40 @@ class AIStore {
 		return app.tier === 'everywhere' && auth.user !== null;
 	}
 
+	/** Answer given in this page load; wins over storage, which may be blocked. */
+	private answer = $state<{ userId: string; consent: AiConsent } | null>(null);
+
+	get consent(): AiConsent {
+		const userId = auth.user?.id;
+		if (!userId) return 'undecided';
+		if (this.answer?.userId === userId) return this.answer.consent;
+		return readAiConsent(userId);
+	}
+
+	/** Records the answer. Withdrawing it also clears what is on screen. */
+	setConsent(granted: boolean): void {
+		const userId = auth.user?.id;
+		if (!userId) return;
+		writeAiConsent(userId, granted);
+		this.answer = { userId, consent: granted ? 'granted' : 'declined' };
+		this.reset();
+	}
+
+	/** Why a surface must not call the API, or null when it may. */
+	private blocked(): 'gated' | 'consent' | null {
+		if (!this.isPremium) return 'gated';
+		return this.consent === 'granted' ? null : 'consent';
+	}
+
 	private get api() {
 		return auth.api;
 	}
 
 	/** Daily tip for the dashboard card. */
 	async loadDailyTip(): Promise<void> {
-		if (!this.isPremium) {
-			this.dailyTip = { status: 'gated', data: null };
+		const blocked = this.blocked();
+		if (blocked) {
+			this.dailyTip = { status: blocked, data: null };
 			return;
 		}
 		if (this.dailyTip.status === 'ready') return;
@@ -51,8 +78,9 @@ class AIStore {
 	}
 
 	async loadBurnoutRisk(): Promise<void> {
-		if (!this.isPremium) {
-			this.burnoutRisk = { status: 'gated', data: null };
+		const blocked = this.blocked();
+		if (blocked) {
+			this.burnoutRisk = { status: blocked, data: null };
 			return;
 		}
 		if (this.burnoutRisk.status === 'ready') return;
@@ -66,8 +94,9 @@ class AIStore {
 	}
 
 	async loadOptimalHours(): Promise<void> {
-		if (!this.isPremium) {
-			this.optimalHours = { status: 'gated', data: null };
+		const blocked = this.blocked();
+		if (blocked) {
+			this.optimalHours = { status: blocked, data: null };
 			return;
 		}
 		if (this.optimalHours.status === 'ready') return;
@@ -82,8 +111,9 @@ class AIStore {
 
 	/** Weekly report insights for the review sheet AI tab. */
 	async loadWeeklyInsights(): Promise<void> {
-		if (!this.isPremium) {
-			this.weeklyInsights = { status: 'gated', data: null };
+		const blocked = this.blocked();
+		if (blocked) {
+			this.weeklyInsights = { status: blocked, data: null };
 			return;
 		}
 		this.weeklyInsights = { status: 'loading', data: null };

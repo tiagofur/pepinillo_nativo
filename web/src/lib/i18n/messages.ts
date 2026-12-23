@@ -516,6 +516,13 @@ export type MessageKey =
 	| 'ai.insights'
 	| 'ai.optimalHours'
 	| 'ai.burnout'
+	| 'ai.consent.title'
+	| 'ai.consent.sent'
+	| 'ai.consent.notSent'
+	| 'ai.consent.allow'
+	| 'ai.consent.decline'
+	| 'ai.consent.off'
+	| 'ai.consent.setting'
 	| 'settings.dailyReminder'
 	| 'settings.reminderHour'
 	| 'settings.reminderMinute'
@@ -1080,6 +1087,13 @@ const en: Dict = {
 	'ai.insights': 'Insights',
 	'ai.optimalHours': 'Optimal hours',
 	'ai.burnout': 'Burnout risk',
+	'ai.consent.title': 'Use Google’s AI for your insights?',
+	'ai.consent.sent': 'We send summaries of your focus to our server and to Google Gemini: task and session counts, times and your category names.',
+	'ai.consent.notSent': 'We don’t send your task titles or notes, your name or your email.',
+	'ai.consent.allow': 'Allow',
+	'ai.consent.decline': 'Not now',
+	'ai.consent.off': 'AI is off, so nothing is sent to Google Gemini.',
+	'ai.consent.setting': 'Insights with Google Gemini',
 	'settings.dailyReminder': 'Daily reminder',
 	'settings.reminderHour': 'Hour',
 	'settings.reminderMinute': 'Minute',
@@ -1712,6 +1726,13 @@ const es: Dict = {
 	'ai.insights': 'Insights',
 	'ai.optimalHours': 'Horas óptimas',
 	'ai.burnout': 'Riesgo de burnout',
+	'ai.consent.title': '¿Usar la IA de Google para tus insights?',
+	'ai.consent.sent': 'Enviamos resúmenes de tu enfoque a nuestro servidor y a Google Gemini: cantidad de tareas y sesiones, horarios y los nombres de tus categorías.',
+	'ai.consent.notSent': 'No enviamos los títulos ni las notas de tus tareas, tu nombre ni tu correo.',
+	'ai.consent.allow': 'Permitir',
+	'ai.consent.decline': 'Ahora no',
+	'ai.consent.off': 'La IA está desactivada: no se envía nada a Google Gemini.',
+	'ai.consent.setting': 'Insights con Google Gemini',
 	'settings.dailyReminder': 'Recordatorio diario',
 	'settings.reminderHour': 'Hora',
 	'settings.reminderMinute': 'Minuto',
@@ -2315,6 +2336,13 @@ const pt: Dict = {
 	'ai.insights': 'Insights',
 	'ai.optimalHours': 'Horas ideais',
 	'ai.burnout': 'Risco de burnout',
+	'ai.consent.title': 'Usar a IA do Google nos seus insights?',
+	'ai.consent.sent': 'Enviamos resumos do seu foco ao nosso servidor e ao Google Gemini: quantidade de tarefas e sessões, horários e os nomes das suas categorias.',
+	'ai.consent.notSent': 'Não enviamos os títulos nem as notas das suas tarefas, seu nome ou seu e-mail.',
+	'ai.consent.allow': 'Permitir',
+	'ai.consent.decline': 'Agora não',
+	'ai.consent.off': 'A IA está desativada: nada é enviado ao Google Gemini.',
+	'ai.consent.setting': 'Insights com Google Gemini',
 	'settings.dailyReminder': 'Lembrete diário',
 	'settings.reminderHour': 'Hora',
 	'settings.reminderMinute': 'Minuto',

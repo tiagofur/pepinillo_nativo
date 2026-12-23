@@ -3,6 +3,7 @@
 	import { dashboard } from '$lib/stores/dashboard.svelte';
 	import { ai } from '$lib/stores/ai.svelte';
 	import { app } from '$lib/stores/app.svelte';
+	import AiConsent from '$lib/features/dashboard/AiConsent.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
 	import type { FocusMode } from '$lib/domain/entities/types';
@@ -50,6 +51,8 @@
 			🔒 <span>{t('ai.gated')}</span>
 			<a class="btn btn-soft pressable" href="/upgrade">{t('ai.upgradeCta')}</a>
 		</div>
+	{:else if ai.weeklyInsights.status === 'consent'}
+		<AiConsent onanswer={() => void ai.loadWeeklyInsights()} />
 	{:else if ai.weeklyInsights.status === 'offline'}
 		<p class="muted">{t('auth.apiMissing')}</p>
 	{:else if ai.weeklyInsights.status === 'error'}

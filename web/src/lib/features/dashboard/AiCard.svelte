@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ai } from '$lib/stores/ai.svelte';
+	import AiConsent from '$lib/features/dashboard/AiConsent.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 
 	// Reactive to session restore: load once premium (or re-gate on sign-out).
@@ -7,6 +8,8 @@
 	// tracking (they write the same state the effect would otherwise read).
 	$effect(() => {
 		const premium = ai.isPremium;
+		// Consent is a dependency: answering, here or elsewhere, reloads the card.
+		void ai.consent;
 		queueMicrotask(() => {
 			if (premium) {
 				void ai.loadDailyTip();
@@ -27,6 +30,8 @@
 			<p>🔒 {t('ai.gated')}</p>
 			<a class="btn btn-soft pressable" href="/upgrade">{t('ai.upgradeCta')}</a>
 		</div>
+	{:else if ai.dailyTip.status === 'consent'}
+		<AiConsent />
 	{:else}
 		{#if ai.dailyTip.status === 'ready' && ai.dailyTip.data}
 			<p class="tip">💡 {ai.dailyTip.data}</p>
