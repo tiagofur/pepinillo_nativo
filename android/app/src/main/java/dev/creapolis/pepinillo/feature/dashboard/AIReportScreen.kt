@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.core.network.ReportInsight
+import dev.creapolis.pepinillo.feature.more.PRIVACY_URL
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
@@ -92,7 +95,7 @@ fun AIReportScreen(
                 }
             },
             actions = {
-                if (state.report != null && !state.isGenerating) {
+                if (state.report != null && !state.isGenerating && !state.needsConsent) {
                     IconButton(onClick = { viewModel.regenerate() }) {
                         Icon(
                             Icons.Rounded.Refresh,
@@ -154,6 +157,7 @@ fun AIReportScreen(
         val reportReduceMotion = isReduceMotionEnabled()
         Crossfade(
             targetState = when {
+                state.needsConsent -> "consent"
                 state.report != null -> "report"
                 state.errorRes != null -> "error"
                 else -> "loading"
@@ -162,19 +166,20 @@ fun AIReportScreen(
             label = "aiReportContent",
         ) { content ->
             when (content) {
+                "consent" -> ConsentState(onAnswer = viewModel::answerConsent)
                 "error" -> ErrorState(
                     error = state.errorRes?.let { stringResource(it) } ?: "",
                     onRetry = { viewModel.retry() },
                 )
                 "report" -> ReportContent(state = state)
-                else -> LoadingState()
+                else -> LoadingState(usesCloudAi = state.usesCloudAi)
             }
         }
     }
 }
 
 @Composable
-private fun LoadingState() {
+private fun LoadingState(usesCloudAi: Boolean) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -192,10 +197,61 @@ private fun LoadingState() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.ai_report_generating_subtitle),
+                text = stringResource(
+                    if (usesCloudAi) R.string.ai_report_generating_subtitle
+                    else R.string.ai_report_generating_local,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
+        }
+    }
+}
+
+@Composable
+private fun ConsentState(onAnswer: (Boolean) -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(
+            Icons.Rounded.AutoAwesome,
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = stringResource(R.string.ai_consent_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        listOf(
+            R.string.ai_consent_sent,
+            R.string.ai_consent_not_sent,
+            R.string.ai_consent_choice,
+        ).forEach { line ->
+            Text(
+                text = stringResource(line),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Button(onClick = { onAnswer(true) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ai_consent_allow))
+        }
+        OutlinedButton(onClick = { onAnswer(false) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ai_consent_decline))
+        }
+        TextButton(
+            onClick = { uriHandler.openUri(PRIVACY_URL) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text(stringResource(R.string.ai_consent_policy))
         }
     }
 }

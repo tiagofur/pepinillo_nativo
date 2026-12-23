@@ -8,6 +8,7 @@ import dev.creapolis.pepinillo.core.network.AIReportResponse
 import dev.creapolis.pepinillo.core.network.ReportInsight
 import dev.creapolis.pepinillo.data.local.dao.ProductivityReportDao
 import dev.creapolis.pepinillo.data.local.entity.ProductivityReportEntity
+import dev.creapolis.pepinillo.domain.report.AiConsentStore
 import dev.creapolis.pepinillo.domain.report.ReportDataBuilder
 import dev.creapolis.pepinillo.domain.report.ReportGenerator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,8 @@ data class AIReportUiState(
     val period: String = "week",
     val report: AIReportResponse? = null,
     val isGenerating: Boolean = false,
+    val needsConsent: Boolean = false,
+    val usesCloudAi: Boolean = false,
     @field:androidx.annotation.StringRes val errorRes: Int? = null,
     val creditsLeft: Int = 0,
 )
@@ -35,6 +38,7 @@ class AIReportViewModel @Inject constructor(
     private val reportDataBuilder: ReportDataBuilder,
     private val reportGenerator: ReportGenerator,
     private val reportDao: ProductivityReportDao,
+    private val aiConsent: AiConsentStore,
     private val userRepository: dev.creapolis.pepinillo.data.repository.UserRepository,
 ) : ViewModel() {
 
@@ -72,6 +76,13 @@ class AIReportViewModel @Inject constructor(
         generateReport(forceRegenerate = false)
     }
 
+    /** Answers the cloud AI notice; declining builds the report on the device. */
+    fun answerConsent(granted: Boolean) {
+        aiConsent.set(granted)
+        _state.value = _state.value.copy(needsConsent = false)
+        generateReport(forceRegenerate = false)
+    }
+
     private fun loadCachedOrGenerate() {
         viewModelScope.launch {
             val periodStart = computePeriodStart(_state.value.period)
@@ -99,9 +110,17 @@ class AIReportViewModel @Inject constructor(
 
     private fun generateReport(forceRegenerate: Boolean) {
         if (_state.value.isGenerating) return
+        if (reportGenerator.needsConsent()) {
+            _state.value = _state.value.copy(needsConsent = true, errorRes = null)
+            return
+        }
 
         viewModelScope.launch {
-            _state.value = _state.value.copy(isGenerating = true, errorRes = null)
+            _state.value = _state.value.copy(
+                isGenerating = true,
+                usesCloudAi = reportGenerator.usesCloudAi(),
+                errorRes = null,
+            )
 
             try {
                 val payload = reportDataBuilder.buildPayload(_state.value.period)

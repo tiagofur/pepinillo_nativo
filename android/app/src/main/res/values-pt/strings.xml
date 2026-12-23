@@ -161,7 +161,7 @@
     <string name="ai_report_period_week">Semana</string>
     <string name="ai_report_period_month">M\u00eas</string>
     <string name="ai_report_generating">Gerando seu relat\u00f3rio\u2026</string>
-    <string name="ai_report_generating_subtitle">A IA est\u00e1 analisando seus dados de produtividade</string>
+    <string name="ai_report_generating_subtitle">O Google Gemini está analisando suas estatísticas de foco</string>
     <string name="ai_report_error_title">Falha ao gerar o relat\u00f3rio</string>
     <string name="ai_report_retry">Tentar novamente</string>
     <string name="ai_report_regenerate">Regenerar</string>
@@ -1069,4 +1069,14 @@
     <string name="journal_session_ended">Sessão encerrada</string>
     <string name="settings_battery_recommended">Recomendado: mantém o temporizador em segundo plano</string>
     <string name="dashboard_focus_score_pending">Após %1$d dias de foco</string>
+    <string name="ai_consent_title">Usar a IA do Google no seu relatório?</string>
+    <string name="ai_consent_sent">Para redigi-lo, enviamos suas estatísticas de foco ao nosso servidor e ao Google Gemini: minutos, sessões, pausas, horários, modos e identificadores internos de tarefas.</string>
+    <string name="ai_consent_not_sent">Não enviamos os títulos nem as notas das suas tarefas, seu nome ou seu e-mail.</string>
+    <string name="ai_consent_choice">Se preferir, criamos um relatório mais simples no seu dispositivo. Você pode mudar isso em Configurações.</string>
+    <string name="ai_consent_allow">Permitir e criar relatório</string>
+    <string name="ai_consent_decline">Criar no meu dispositivo</string>
+    <string name="ai_consent_policy">Política de privacidade</string>
+    <string name="ai_report_generating_local">Está sendo criado no seu dispositivo</string>
+    <string name="settings_cloud_ai_title">Relatórios com Google Gemini</string>
+    <string name="settings_cloud_ai_body">Envia suas estatísticas de foco ao nosso servidor e ao Google Gemini. Nunca os títulos nem as notas das suas tarefas, seu nome ou seu e-mail. Se desativar, os relatórios são criados no seu dispositivo.</string>
 </resources>

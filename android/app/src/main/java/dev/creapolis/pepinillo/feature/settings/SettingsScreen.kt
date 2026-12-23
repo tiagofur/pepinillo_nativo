@@ -840,6 +840,12 @@ fun SettingsScreen(
             onToggleMetricsOptIn = viewModel::setMetricsOptIn,
         )
 
+        val cloudAiAllowed by viewModel.cloudAiAllowed.collectAsState()
+        cloudAiAllowed?.let { allowed ->
+            Spacer(modifier = Modifier.height(12.dp))
+            CloudAiConsentSection(allowed = allowed, onToggle = viewModel::setCloudAiAllowed)
+        }
+
         Spacer(modifier = Modifier.height(28.dp))
 
         SectionHeader(icon = Icons.Rounded.Security, title = stringResource(R.string.settings_sec_operation))
