@@ -4,8 +4,8 @@
 // macOS glue for Sign in with Apple (#962). SwiftUI's SignInWithAppleButton
 // fails to present the system authorization window when hosted inside a
 // sheet, so we drive ASAuthorizationController manually with an explicit
-// presentation anchor. The view keeps its custom glass capsule (matching
-// the iOS design); this coordinator only launches the flow and relays the
+// presentation anchor. The view draws its own material capsule
+// (see AuthView.appleSignInButton); this coordinator only launches the flow and relays the
 // result.
 
 #if os(macOS)
@@ -20,6 +20,9 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     static let shared = AppleSignInCoordinator()
 
     private var completion: ((Result<ASAuthorization, Error>) -> Void)?
+    /// The flow in progress. Held here because the system does not document
+    /// that it retains the controller.
+    private var controller: ASAuthorizationController?
 
     override init() {
         super.init()
@@ -31,7 +34,15 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
     ///     sent to Apple, the raw value stays local for token validation.
     ///   - completion: called on the main actor with the authorization or the
     ///     underlying `ASAuthorizationError`.
-    func start(rawNonce: String, completion: @escaping (Result<ASAuthorization, Error>) -> Void) {
+    /// - Returns: false when a flow is already open; the caller must keep that
+    ///   flow's nonce. The Apple window is not modal, so the button behind it
+    ///   still takes clicks, and a second nonce made the backend reject the
+    ///   first authorization (#967).
+    func start(rawNonce: String, completion: @escaping (Result<ASAuthorization, Error>) -> Void) -> Bool {
+        guard controller == nil else {
+            appleSignInLogger.info("Apple sign-in already in progress")
+            return false
+        }
         self.completion = completion
 
         let request = ASAuthorizationAppleIDProvider().createRequest()
@@ -41,26 +52,35 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
         let controller = ASAuthorizationController(authorizationRequests: [request])
         controller.delegate = self
         controller.presentationContextProvider = self
+        self.controller = controller
         controller.performRequests()
         appleSignInLogger.info("Apple sign-in flow started")
+        return true
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        let anchor = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible } ?? ASPresentationAnchor()
-        return anchor
+        NSApp.keyWindow ?? NSApp.mainWindow
+            ?? NSApp.windows.first { $0.isVisible }
+            ?? NSApp.windows.first { $0.canBecomeKey }
+            ?? ASPresentationAnchor()
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         appleSignInLogger.info("Apple sign-in completed")
-        completion?(.success(authorization))
-        completion = nil
+        finish(.success(authorization))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let code = (error as? ASAuthorizationError)?.code
         appleSignInLogger.error("Apple sign-in failed: \(String(describing: code), privacy: .public) \(error.localizedDescription, privacy: .public)")
-        completion?(.failure(error))
-        completion = nil
+        finish(.failure(error))
+    }
+
+    private func finish(_ result: Result<ASAuthorization, Error>) {
+        let completion = completion
+        self.completion = nil
+        controller = nil
+        completion?(result)
     }
 }
 #endif
