@@ -129,6 +129,11 @@ struct PlanTaskList: View {
                 store.send(.focusGapsAppeared)
             }
         }
+        // Opened on Today at launch, the plan is not known yet: ask again once
+        // it is, or Pro users never see their calendar card.
+        .onChange(of: store.isProUser) {
+            if filter == .today { store.send(.focusGapsAppeared) }
+        }
         .modifier(PlanSheetsModifier(
             gapsSheetTarget: $gapsSheetGap,
             datePickTarget: $planPickDateTarget,
@@ -271,6 +276,8 @@ struct PlanTaskList: View {
                             .conditionalTransition(.opacity)
                     }
                 }
+                // The first card keeps off the filter bar's divider.
+                .padding(.top, 8)
                 // #1039 S3: the prompt/gaps header breathes with the content
                 // instead of pushing the list around in dead frames.
                 .conditionalAnimation(MotionTokens.snappy, value: store.energySuggestionDismissed)

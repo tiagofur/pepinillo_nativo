@@ -182,7 +182,7 @@ struct ExportReport {
                     }
                 }
                 .padding(12)
-                .background(Color(.systemGray6))
+                .background(Color(red: 0.949, green: 0.949, blue: 0.969))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
         }
@@ -350,8 +350,8 @@ struct ExportReport {
         }
         .background(
             isHeader
-                ? Color(.systemGray5)
-                : (isEven ? Color(.systemGray6) : Color.white)
+                ? Color(red: 0.898, green: 0.898, blue: 0.918)
+                : (isEven ? Color(red: 0.949, green: 0.949, blue: 0.969) : Color.white)
         )
         .clipShape(RoundedRectangle(cornerRadius: isHeader ? 6 : 0))
     }
@@ -361,7 +361,7 @@ struct ExportReport {
         if minutes >= 60 {
             let hours = minutes / 60
             let remainingMinutes = minutes % 60
-            return "\(hours)h \(remainingMinutes)m"
+            return remainingMinutes > 0 ? "\(hours)h \(remainingMinutes)m" : "\(hours)h"
         }
         return "\(minutes)m"
     }

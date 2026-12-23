@@ -33,6 +33,17 @@ struct MacAccountView: View {
         .conditionalAnimation(MotionTokens.snappy, value: store.subscriptionState.isPro)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(String(localized: "Account"))
+        .sheet(isPresented: $isExportPresented) {
+            NavigationStack {
+                ExportView(isPro: store.subscriptionState.isPro)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(String(localized: "Done")) { isExportPresented = false }
+                        }
+                    }
+            }
+            .frame(width: 480, height: 520)
+        }
         .sheet(item: $store.scope(state: \.auth, action: \.auth)) { authStore in
             NavigationStack {
                 AuthView(
@@ -47,6 +58,18 @@ struct MacAccountView: View {
             }
             .frame(minWidth: 420, minHeight: 520)
         }
+    }
+
+    /// The history is on this Mac, so exporting it needs no account.
+    private var exportButton: some View {
+        Button {
+            isExportPresented = true
+        } label: {
+            Label(String(localized: "Export Data"), systemImage: "square.and.arrow.up")
+                .frame(maxWidth: 220)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
     }
 
     // MARK: - Signed out
@@ -89,6 +112,8 @@ struct MacAccountView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
+
+            exportButton
         }
         .padding(32)
         .sheet(item: $store.scope(state: \.rcLink, action: \.rcLink)) { rcLinkStore in
@@ -123,6 +148,8 @@ struct MacAccountView: View {
 
             entitlementRow
 
+            exportButton
+
             Spacer()
 
             Button(role: .destructive) {
@@ -146,6 +173,7 @@ struct MacAccountView: View {
     }
 
     @State private var confirmSignOut = false
+    @State private var isExportPresented = false
 
     private var initialAvatar: some View {
         let initial = String((store.displayName ?? store.userEmail ?? "P").prefix(1)).uppercased()

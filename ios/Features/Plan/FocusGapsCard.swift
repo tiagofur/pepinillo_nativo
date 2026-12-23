@@ -37,14 +37,26 @@ struct FocusGapsCard: View {
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                 if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                Button(String(localized: "Connect Calendar")) {
+                Button {
                     store.send(.connectCalendarTapped)
+                } label: {
+                    Text(String(localized: "Connect Calendar"))
+                        .font(.subheadline.weight(.semibold))
+                        #if os(iOS)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        #else
+                        .padding(.vertical, 1)
+                        #endif
                 }
-                .font(.subheadline.weight(.semibold))
+                #if os(macOS)
+                // Mac draws its own button around the text: size that instead.
+                .controlSize(.extraLarge)
+                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 6)
             .background { cardBackground }
             .padding(.horizontal, 16)
         case .ready(let gaps):

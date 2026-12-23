@@ -40,7 +40,7 @@ struct WeeklyReviewView: View {
             .navigationTitle(String(localized: "Weekly Review"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .sheetDone) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
             }
@@ -58,6 +58,7 @@ struct WeeklyReviewView: View {
             }
         }
         .pickerStyle(.segmented)
+        .labelsHidden()
         .padding(.bottom, 8)
     }
 
@@ -292,7 +293,7 @@ struct WeeklyReviewView: View {
     private func formatMinutes(_ minutes: Int) -> String {
         let h = minutes / 60
         let m = minutes % 60
-        if h > 0 { return "\(h)h \(m)m" }
+        if h > 0 { return m > 0 ? "\(h)h \(m)m" : "\(h)h" }
         return "\(m)m"
     }
 }

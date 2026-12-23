@@ -757,6 +757,11 @@ struct SettingsFeatureTests {
         }
     }
 
+    @Test("The About copyright shows the year without a thousands separator")
+    func aboutCopyrightYear() {
+        #expect(AboutFeature.State.copyright(year: 2026) == "© 2026 Creapolis Dev")
+    }
+
     // MARK: - Upgrade / Paywall (pass-through)
 
     @Test("Upgrade tapped does not mutate state")

@@ -61,10 +61,7 @@ struct MacTodayView: View {
     }
 
     private var focusTimeText: String {
-        guard analytics.todayFocusMinutes > 0 else {
-            return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated))
-        }
-        return durationText(TimeInterval(analytics.todayFocusMinutes) * 60)
+        macDurationText(TimeInterval(analytics.todayFocusMinutes) * 60)
     }
 
     var body: some View {
@@ -73,6 +70,13 @@ struct MacTodayView: View {
                 header
                 kpiGrid
                 weeklyChartCard
+                if !analytics.recentSessions.isEmpty {
+                    DashboardReflectionActions(
+                        onWeeklyReview: { analytics.send(.weeklyReviewTapped) },
+                        onMonthlyReview: { analytics.send(.monthlyReviewTapped) },
+                        weeklyPreview: weeklyPreviewLine
+                    )
+                }
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 320), spacing: 24, alignment: .top)],
                     alignment: .leading,
@@ -96,6 +100,14 @@ struct MacTodayView: View {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
                 .help("Refresh Today")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    analytics.send(.calendarTapped)
+                } label: {
+                    Label(String(localized: "Calendar"), systemImage: "calendar")
+                }
+                .help(String(localized: "Calendar"))
             }
             // The Statistics window has no other visible entry (⌘4 / View
             // menu only) — surface it where the analytics live.
@@ -151,7 +163,8 @@ struct MacTodayView: View {
 
     private var kpiGrid: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: 16)],
+            // Four figures, four columns: adaptive ones left an empty fifth.
+            columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4),
             alignment: .leading,
             spacing: 16
         ) {
@@ -196,6 +209,17 @@ struct MacTodayView: View {
         weeklyPoints.reduce(0) { $0 + $1.totalMinutes }
     }
 
+    /// Same preview line as the iPhone card.
+    private var weeklyPreviewLine: String? {
+        guard weekMinutes > 0 || weekSessions > 0 else { return nil }
+        let timeStr = macDurationText(TimeInterval(weekMinutes) * 60)
+        let totalSessions = weekSessions
+        return String(
+            localized: "dashboard.reflection.weekly.preview",
+            defaultValue: "\(timeStr) focused in \(totalSessions) sessions this week"
+        )
+    }
+
     private var weekSessions: Int {
         weeklyPoints.reduce(0) { $0 + $1.sessionsCompleted }
     }
@@ -229,6 +253,8 @@ struct MacTodayView: View {
                     Text("No sessions this week")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        // "None" is only known once the data has loaded.
+                        .opacity(analytics.hasLoadedData ? 1 : 0)
                         .padding(.vertical, 8)
                 } else {
                     weeklyChart
@@ -280,8 +306,10 @@ struct MacTodayView: View {
         .conditionalAnimation(MotionTokens.snappy, value: selectedWeeklyPoint)
         .chartXSelection(value: $selectedDay)
         .chartXAxis {
-            AxisMarks(values: weeklyPoints.map(\.date)) { _ in
-                AxisValueLabel(format: .dateTime.weekday(.narrow))
+            // Noon, the middle of the bar: at the day's start the letter sits
+            // under the bar's left edge.
+            AxisMarks(values: weeklyPoints.map { $0.date.addingTimeInterval(12 * 3600) }) { _ in
+                AxisValueLabel(format: .dateTime.weekday(.narrow), anchor: .top)
                     .font(.caption)
             }
         }
@@ -314,7 +342,7 @@ struct MacTodayView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                Text(durationText(TimeInterval(minutes) * 60))
+                Text(macDurationText(TimeInterval(minutes) * 60))
                     .font(.callout.weight(.semibold))
                     .monospacedDigit()
                 Text("\(sessions) sessions")
@@ -330,7 +358,7 @@ struct MacTodayView: View {
 
     private var weeklySummary: some View {
         HStack(spacing: 6) {
-            Text(durationText(TimeInterval(weekMinutes) * 60))
+            Text(macDurationText(TimeInterval(weekMinutes) * 60))
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
             Text("this week")
@@ -339,7 +367,7 @@ struct MacTodayView: View {
 
             if let bestDay {
                 Spacer(minLength: 16)
-                Text("Best day: \(bestDay.label)")
+                Text("Best day: \(bestDay.date.formatted(.dateTime.weekday(.wide)))")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -373,13 +401,15 @@ struct MacTodayView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 8)
+                    .opacity(analytics.hasLoadedData ? 1 : 0)
                 } else {
-                let sessions = Array(analytics.recentSessions.prefix(5))
-                VStack(spacing: 0) {
-                    ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                        recentSessionRow(session)
-                        if index < sessions.count - 1 {
-                            Divider()
+                    let sessions = Array(analytics.recentSessions.prefix(5))
+                    VStack(spacing: 0) {
+                        ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
+                            recentSessionRow(session)
+                            if index < sessions.count - 1 {
+                                Divider()
+                            }
                         }
                     }
                 }
@@ -388,7 +418,6 @@ struct MacTodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .pepinilloMatteCard()
-        }
         // #1051 S6: empty ⇄ data crossfades instead of popping.
         .conditionalAnimation(MotionTokens.snappy, value: analytics.recentSessions.isEmpty)
     }
@@ -413,7 +442,7 @@ struct MacTodayView: View {
                     Text("·")
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
-                    Text(durationText(session.actualDuration))
+                    Text(macDurationText(session.actualDuration))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -502,16 +531,6 @@ struct MacTodayView: View {
         .pepinilloMatteCard()
         .conditionalAnimation(MotionTokens.snappy, value: nextTask != nil)
         .conditionalTransition(.opacity)
-    }
-
-    // MARK: - Formatting
-
-    private func durationText(_ seconds: TimeInterval) -> String {
-        let value = Duration.seconds(max(0, seconds))
-        if seconds < 60 {
-            return value.formatted(.units(allowed: [.seconds], width: .abbreviated))
-        }
-        return value.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 }
 

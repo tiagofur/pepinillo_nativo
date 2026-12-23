@@ -7,6 +7,7 @@
 
 import Testing
 import Foundation
+import PDFKit
 @testable import Pepinillo
 
 @Suite("ExportService")
@@ -233,6 +234,44 @@ struct ExportServiceTests {
         #expect(dir1 != dir2)
     }
 
+    // MARK: - PDF File Writing
+
+    @Test("generatePDF writes a letter-size report with its text")
+    @MainActor
+    func generatePDFWritesReport() async throws {
+        let dir = try ExportService.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let payload = ExportPayload(
+            tasks: [makeTaskDTO(title: "Quarterly plan")],
+            sessions: [makeSessionDTO(mode: "pomodoro", wasCompleted: true, actualDuration: 1500)],
+            generatedAt: Date.now,
+            dateRange: .last30Days
+        )
+        let url = try await ExportService.generatePDF(payload: payload, directory: dir)
+        let document = try #require(PDFDocument(url: url))
+        #expect(document.pageCount >= 1)
+        #expect(document.page(at: 0)?.bounds(for: .mediaBox).size == CGSize(width: 612, height: 792))
+        #expect(document.string?.contains("Quarterly plan") == true)
+    }
+
+    @Test("A later export keeps the earlier files")
+    func exportNamesDifferByMoment() throws {
+        let dir = try ExportService.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        for offset in [0.0, 60] {
+            let payload = ExportPayload(
+                tasks: [makeTaskDTO(title: "My Task")],
+                sessions: [],
+                generatedAt: Date(timeIntervalSince1970: 1_800_000_000 + offset),
+                dateRange: .last30Days
+            )
+            _ = try ExportService.generateCSV(payload: payload, directory: dir)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 2)
+    }
+
     // MARK: - CSV File Writing
 
     @Test("generateCSV writes task file when tasks are present")
@@ -248,7 +287,7 @@ struct ExportServiceTests {
         )
         let urls = try ExportService.generateCSV(payload: payload, directory: dir)
         #expect(urls.count == 1)
-        #expect(urls[0].lastPathComponent == "pepinillo_tasks.csv")
+        #expect(urls[0].lastPathComponent.hasPrefix("pepinillo_tasks_"))
         let content = try String(contentsOf: urls[0], encoding: .utf8)
         #expect(content.contains("My Task"))
     }
@@ -266,7 +305,7 @@ struct ExportServiceTests {
         )
         let urls = try ExportService.generateCSV(payload: payload, directory: dir)
         #expect(urls.count == 1)
-        #expect(urls[0].lastPathComponent == "pepinillo_sessions.csv")
+        #expect(urls[0].lastPathComponent.hasPrefix("pepinillo_sessions_"))
     }
 
     @Test("generateCSV writes both files when both data types present")
@@ -283,8 +322,8 @@ struct ExportServiceTests {
         let urls = try ExportService.generateCSV(payload: payload, directory: dir)
         #expect(urls.count == 2)
         let names = Set(urls.map(\.lastPathComponent))
-        #expect(names.contains("pepinillo_tasks.csv"))
-        #expect(names.contains("pepinillo_sessions.csv"))
+        #expect(names.contains { $0.hasPrefix("pepinillo_tasks_") })
+        #expect(names.contains { $0.hasPrefix("pepinillo_sessions_") })
     }
 
     @Test("generateCSV returns empty array when both lists are empty")

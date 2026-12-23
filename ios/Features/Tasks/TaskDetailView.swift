@@ -129,8 +129,12 @@ struct TaskDetailView: View {
                         .foregroundStyle(store.isCompleted ? .green : .secondary)
                         // #1039 S7: the check swap gets a transaction of its own.
                         .conditionalAnimation(MotionTokens.snappy, value: store.isCompleted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The circle stays put; only its hit area grows.
+                .padding(-11)
                 .accessibilityLabel(store.isCompleted
                     ? String(localized: "Mark task as incomplete")
                     : String(localized: "Mark task as complete"))
@@ -330,6 +334,7 @@ struct TaskDetailView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
                     }
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

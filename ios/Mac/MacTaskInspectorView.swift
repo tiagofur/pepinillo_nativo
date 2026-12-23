@@ -223,7 +223,13 @@ struct MacTaskInspectorView: View {
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .macTouchTarget()
                 }
+                // The label is the arrow already; the system adds a second one.
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
             }
 
             if showsPlanningPicker {

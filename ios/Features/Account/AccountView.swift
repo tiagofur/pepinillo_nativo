@@ -222,9 +222,12 @@ struct AccountView: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
         }
-        .padding(18)
+        .padding([.top, .horizontal], 18)
+        .padding(.bottom, 8)
     }
 
     private var appleSignInButton: some View {
@@ -458,7 +461,12 @@ struct AccountView: View {
                 .padding(.leading, 52)
 
             NavigationLink {
-                AboutView(store: Store(initialState: AboutFeature.State()) { AboutFeature() })
+                AboutView(store: Store(
+                    initialState: AboutFeature.State(
+                        isProUser: store.subscriptionState.isPro,
+                        planName: store.subscriptionState.tierName
+                    )
+                ) { AboutFeature() })
             } label: {
                 HStack {
                     Label(String(localized: "About Pepinillo"), systemImage: "info.circle")
@@ -603,9 +611,22 @@ struct AccountView: View {
     }
 }
 
+/// Icons differ in width, so a fixed slot keeps every row's title on one line.
+private struct AccountRowLabelStyle: LabelStyle {
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 26
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 10) {
+            configuration.icon.frame(width: iconWidth)
+            configuration.title
+        }
+    }
+}
+
 private extension View {
     func accountRowPadding() -> some View {
         self
+            .labelStyle(AccountRowLabelStyle())
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .contentShape(Rectangle())

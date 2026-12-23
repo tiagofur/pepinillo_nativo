@@ -29,7 +29,7 @@ struct ExportView: View {
     }
 
     var body: some View {
-        List {
+        exportForm {
             formatSection
             dateRangeSection
             contentSection
@@ -49,11 +49,6 @@ struct ExportView: View {
         }
         // #1040 S7: the failure row joins/leaves with snappy instead of popping.
         .conditionalAnimation(MotionTokens.snappy, value: exportError)
-        #if os(macOS)
-        .listStyle(.inset)
-        #else
-        .listStyle(.insetGrouped)
-        #endif
         .navigationTitle(String(localized: "Export Data"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
@@ -65,6 +60,16 @@ struct ExportView: View {
         .onDisappear {
             cleanupTempDirectory()
         }
+        #if os(macOS)
+        // On the Mac the files are saved: the system panel asks where.
+        .fileMover(isPresented: $isShareSheetPresented, files: shareItems) { result in
+            finishSaving(result)
+        } onCancellation: {
+            finishSaving(nil)
+        }
+        .fileDialogConfirmationLabel(Text(String(localized: "Save")))
+        .fileDialogDefaultDirectory(.downloadsDirectory)
+        #else
         .sheet(isPresented: $isShareSheetPresented, onDismiss: {
             cleanupTempDirectory()
             shareItems = []
@@ -74,7 +79,27 @@ struct ExportView: View {
                     .ignoresSafeArea()
             }
         }
+        #endif
     }
+
+    @ViewBuilder
+    private func exportForm(@ViewBuilder content: () -> some View) -> some View {
+        #if os(macOS)
+        Form(content: content).formStyle(.grouped)
+        #else
+        List(content: content).listStyle(.insetGrouped)
+        #endif
+    }
+
+    #if os(macOS)
+    private func finishSaving(_ result: Result<[URL], any Error>?) {
+        if case .failure(let error) = result {
+            exportError = ExportError.writeFailed(error).errorDescription
+        }
+        shareItems = []
+        cleanupTempDirectory()
+    }
+    #endif
 
     // MARK: - Format
 
@@ -165,6 +190,10 @@ struct ExportView: View {
                 .conditionalAnimation(MotionTokens.snappy, value: isExporting)
             }
             .disabled(isExporting || (!includeSessions && !includeTasks) || requiresProUpgrade)
+            #if os(macOS)
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            #else
             .foregroundStyle(
                 isExporting || (!includeSessions && !includeTasks) || requiresProUpgrade
                     ? Color.secondary : Color.white
@@ -174,6 +203,7 @@ struct ExportView: View {
                     isExporting || (!includeSessions && !includeTasks) || requiresProUpgrade ? 0.5 : 1
                 )
             )
+            #endif
         }
     }
 
@@ -285,6 +315,7 @@ struct ExportView: View {
 
 // MARK: - Share Sheet Bridge
 
+#if !os(macOS)
 private struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
@@ -294,6 +325,7 @@ private struct ShareSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+#endif
 
 // MARK: - Supporting Types
 

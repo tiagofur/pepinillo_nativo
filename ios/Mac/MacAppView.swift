@@ -71,6 +71,39 @@ struct MacAppView: View {
             .sheet(isPresented: paywallPresentation) {
                 paywallSheet
             }
+            .sheet(item: $store.scope(state: \.calendar, action: \.calendar)) { calendarStore in
+                NavigationStack {
+                    CalendarView(store: calendarStore)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(String(localized: "Done")) {
+                                    store.send(.calendarSheetDismissed)
+                                }
+                            }
+                        }
+                }
+                .frame(width: 560, height: 640)
+            }
+            .sheet(
+                item: $store.scope(state: \.analytics.weeklyReview, action: \.analytics.weeklyReview)
+            ) { reviewStore in
+                WeeklyReviewView(
+                    store: reviewStore,
+                    isProUser: store.subscriptionState.isPro,
+                    analyticsStore: store.scope(state: \.analytics, action: \.analytics)
+                )
+                .frame(width: 560, height: 640)
+            }
+            .sheet(
+                item: $store.scope(state: \.analytics.monthlyReview, action: \.analytics.monthlyReview)
+            ) { reviewStore in
+                MonthlyReviewView(
+                    store: reviewStore,
+                    isProUser: store.subscriptionState.isPro,
+                    analyticsStore: store.scope(state: \.analytics, action: \.analytics)
+                )
+                .frame(width: 560, height: 640)
+            }
             .resumeSessionSheet(store: store)
             // #1049 S1: single celebration overlay — the duplicate over the
             // NavigationSplitView stacked two CelebrationViews (double confetti,
@@ -329,7 +362,8 @@ struct MacAppView: View {
 
     @ViewBuilder
     private var selectedContent: some View {
-        // #1050 S1: tab changes crossfade instead of hard-swapping.
+        // No crossfade between sections: with both alive at once the toolbar kept
+        // half of each, and Plan lost its New Task button and its search field.
         Group {
             switch store.selectedTab {
             case .focus:
@@ -343,8 +377,6 @@ struct MacAppView: View {
                     .systemContentBackground(grouped: true)
             }
         }
-        .conditionalTransition(.opacity)
-        .conditionalAnimation(MotionTokens.smooth, value: store.selectedTab)
     }
 
     private var focusContent: some View {
@@ -355,6 +387,11 @@ struct MacAppView: View {
             totalFocusMinutesToday: store.analytics.todayFocusMinutes
         )
         .withAmbientBackground()
+        .onAppear {
+            // Today and the streak are shown here too: without this they read
+            // zero until the Dashboard was opened.
+            if !store.analytics.hasLoadedData { store.send(.analytics(.refresh)) }
+        }
     }
 
     private var planContent: some View {

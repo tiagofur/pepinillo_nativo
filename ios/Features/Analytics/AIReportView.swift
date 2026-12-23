@@ -55,7 +55,7 @@ struct AIReportView: View {
             .navigationTitle(store.period.displayName + " " + String(localized: "AI Report"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .sheetDone) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
             }

@@ -22,6 +22,9 @@
 	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Export: write the CSV or PDF where the user chooses in the save panel. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
 	<key>com.apple.security.personal-information.calendars</key>
 	<true/>
 </dict>

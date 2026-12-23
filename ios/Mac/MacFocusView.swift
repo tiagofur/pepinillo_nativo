@@ -54,6 +54,27 @@ struct MacFocusView: View {
         )
     }
 
+    private var taskPicker: some View {
+        MacTaskPickerView(
+            linkedTaskID: store.linkedTaskID,
+            tasks: store.availableTasks,
+            onSelectTask: { id, title, icon in
+                store.send(.linkTask(id, title, icon))
+            },
+            onUnlink: {
+                store.send(.unlinkTaskTapped)
+            },
+            // Issue #993 (S3): ⌘↩ enlaza y, si no hay sesión corriendo,
+            // arranca con la tarea enlazada. La colisión con el ítem de
+            // menú Start/Pause (⌘↩) queda resuelta: el monitor local del
+            // picker consume el evento antes de que el menú lo reciba.
+            onLinkAndStart: {
+                guard !store.isRunning else { return }
+                store.send(.startTapped())
+            }
+        )
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let ringSize = min(360, max(260, geometry.size.height - 300))
@@ -107,26 +128,6 @@ struct MacFocusView: View {
             // Issue #993 (S1-S2): ⌘K abre el picker con el buscador enfocado;
             // Return enlaza la primera coincidencia (comportamiento #929).
             store.send(.taskPickerTapped)
-        }
-        .popover(isPresented: taskPickerPresented, arrowEdge: .bottom) {
-            MacTaskPickerView(
-                linkedTaskID: store.linkedTaskID,
-                tasks: store.availableTasks,
-                onSelectTask: { id, title, icon in
-                    store.send(.linkTask(id, title, icon))
-                },
-                onUnlink: {
-                    store.send(.unlinkTaskTapped)
-                },
-                // Issue #993 (S3): ⌘↩ enlaza y, si no hay sesión corriendo,
-                // arranca con la tarea enlazada. La colisión con el ítem de
-                // menú Start/Pause (⌘↩) queda resuelta: el monitor local del
-                // picker consume el evento antes de que el menú lo reciba.
-                onLinkAndStart: {
-                    guard !store.isRunning else { return }
-                    store.send(.startTapped())
-                }
-            )
         }
         .sheet(item: $store.scope(state: \.journal, action: \.journal)) { journalStore in
             SessionJournalView(store: journalStore)
@@ -201,7 +202,10 @@ struct MacFocusView: View {
 
             if !isZen {
                 HStack(spacing: 10) {
+                    // Beside its button: on the whole stage it opened over
+                    // the sidebar and past the window's edge.
                     linkedTaskChip
+                        .popover(isPresented: taskPickerPresented, arrowEdge: .bottom) { taskPicker }
                     if store.isRunning, let title = store.linkedTaskTitle {
                         CompleteLinkedTaskButton(title: title) { store.send(.completeLinkedTaskTapped) }
                     }
@@ -217,6 +221,11 @@ struct MacFocusView: View {
                     durationStepButton(systemName: "minus", delta: -5)
                 }
                 primaryAction
+                    // ⌘K in Zen, where the chip is hidden.
+                    .popover(
+                        isPresented: isZen ? taskPickerPresented : .constant(false),
+                        arrowEdge: .bottom
+                    ) { taskPicker }
                 if showsDurationSteppers {
                     durationStepButton(systemName: "plus", delta: 5)
                 }
@@ -280,9 +289,12 @@ struct MacFocusView: View {
                     )
                 }
                 .buttonStyle(.bordered)
+                .tint(.red)
                 .help(String(localized: "Stop session"))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
+            // Full-height targets for a finger.
+            .controlSize(.extraLarge)
         }
     }
 

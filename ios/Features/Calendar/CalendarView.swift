@@ -51,7 +51,9 @@ struct CalendarView: View {
                 Image(systemName: "chevron.left")
                     .font(.title3.weight(.semibold))
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel(String(localized: "Previous month"))
 
             Spacer()
@@ -71,7 +73,9 @@ struct CalendarView: View {
                 Image(systemName: "chevron.right")
                     .font(.title3.weight(.semibold))
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel(String(localized: "Next month"))
         }
         .padding(.top, 8)

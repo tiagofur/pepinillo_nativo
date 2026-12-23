@@ -11,6 +11,8 @@
 import SwiftUI
 
 struct MacHelpView: View {
+    @State private var expanded: Set<FAQItem.ID> = []
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -65,15 +67,20 @@ struct MacHelpView: View {
                 .padding(.bottom, 6)
 
             ForEach(FAQItem.all) { item in
-                DisclosureGroup {
+                DisclosureGroup(isExpanded: isExpanded(item.id)) {
                     Text(item.answer)
-                        .font(.subheadline)
+                        .font(.callout)
                         .foregroundStyle(.secondary)
-                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 10)
                 } label: {
                     Text(item.question)
-                        .font(.subheadline.weight(.medium))
-                        .padding(.vertical, 4)
+                        .font(.body.weight(.medium))
+                        // The whole question opens it: the triangle alone is
+                        // too small for a finger.
+                        .frame(maxWidth: .infinity, minHeight: TouchTargets.macMinimum, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { isExpanded(item.id).wrappedValue.toggle() }
                 }
                 // DisclosureGroup labels don't derive an accessibility label
                 // in this context — without this VoiceOver announces seven
@@ -88,6 +95,15 @@ struct MacHelpView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .pepinilloMatteCard()
+    }
+
+    private func isExpanded(_ id: FAQItem.ID) -> Binding<Bool> {
+        Binding(
+            get: { expanded.contains(id) },
+            set: { isOn in
+                if isOn { expanded.insert(id) } else { expanded.remove(id) }
+            }
+        )
     }
 
     // MARK: - Privacy
@@ -167,10 +183,10 @@ struct MacHelpView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
+            .frame(minHeight: TouchTargets.macMinimum)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.vertical, 8)
         // Plain-styled links don't derive their label either; without this
         // VoiceOver announces a bare "link" for every row.
         .accessibilityLabel(title)

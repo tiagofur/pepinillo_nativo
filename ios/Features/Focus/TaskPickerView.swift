@@ -102,7 +102,7 @@ struct TaskPickerView: View {
             .navigationTitle(String(localized: "Link Task"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .sheetDone) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
             }

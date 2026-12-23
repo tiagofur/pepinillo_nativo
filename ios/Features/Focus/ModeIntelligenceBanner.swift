@@ -30,37 +30,45 @@ struct ModeIntelligenceBanner: View {
 
             Spacer()
 
-            Button {
-                onAccept()
-            } label: {
-                Image(systemName: suggestion.suggestedMode.systemImage)
-                    .font(.title2)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tint)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(
-                String(
-                    format: String(localized: "Accept %@ suggestion"),
-                    suggestion.suggestedMode.displayName
+            HStack(spacing: 0) {
+                Button {
+                    onAccept()
+                } label: {
+                    Image(systemName: suggestion.suggestedMode.systemImage)
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.tint)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    String(
+                        format: String(localized: "Accept %@ suggestion"),
+                        suggestion.suggestedMode.displayName
+                    )
                 )
-            )
-            .accessibilityHint(
-                String(localized: "Double tap to switch to the suggested focus mode")
-            )
+                .accessibilityHint(
+                    String(localized: "Double tap to switch to the suggested focus mode")
+                )
 
-            Button {
-                onDismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Button {
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Dismiss suggestion"))
+                .accessibilityHint(String(localized: "Double tap to dismiss the mode suggestion"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Dismiss suggestion"))
-            .accessibilityHint(String(localized: "Double tap to dismiss the mode suggestion"))
         }
-        .padding(12)
+        // The buttons bring their own margin.
+        .padding(.leading, 12)
+        .padding(.vertical, 4)
         .pepinilloGlass(cornerRadius: GlassCornerRadius.tile)
         .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
         .conditionalTransition(.move(edge: .top).combined(with: .opacity))

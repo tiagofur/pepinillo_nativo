@@ -207,6 +207,8 @@ struct AuthView: View {
                             .matchedGeometryEffect(id: "mode-pill", in: glassNS)
                     }
                 }
+                // Without this only the letters of the unselected tab respond.
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -443,12 +445,16 @@ struct AuthView: View {
     @ViewBuilder
     private var footerSection: some View {
         if store.mode == .login {
-            Button(String(localized: "auth.forgotpassword.button", defaultValue: "Forgot your password?")) {
+            Button {
                 store.send(.forgotPasswordTapped)
+            } label: {
+                Text(String(localized: "auth.forgotpassword.button", defaultValue: "Forgot your password?"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .foregroundStyle(.secondary)
-            .font(.footnote)
-            .padding(.top, 10)
+            .buttonStyle(.plain)
             .accessibilityHint(String(localized: "a11y.auth.forgotpassword.hint", defaultValue: "Opens password recovery"))
         }
 
@@ -458,8 +464,10 @@ struct AuthView: View {
             Text(String(localized: "auth.guest.button", defaultValue: "Continue without account"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .padding(.top, 12)
+        .buttonStyle(.plain)
         .accessibilityHint(String(localized: "a11y.auth.guest.hint", defaultValue: "Continue without signing in — data stays on this device"))
     }
 }

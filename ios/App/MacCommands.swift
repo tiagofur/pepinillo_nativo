@@ -257,7 +257,8 @@ struct PepinilloCommands: Commands {
             }
             .keyboardShortcut("2", modifiers: .command)
 
-            Button(String(localized: "menu.view.today", defaultValue: "Today")) {
+            // The sidebar's name for it; "Today" there is the task list.
+            Button(String(localized: "Dashboard")) {
                 store.send(.tabSelected(.dashboard))
             }
             .keyboardShortcut("3", modifiers: .command)
