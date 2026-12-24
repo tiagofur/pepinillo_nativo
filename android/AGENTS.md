@@ -9,8 +9,8 @@ Mapa rápido para agentes que tocan `android/**`. Arquitectura completa:
 
 - Módulos: `:app` (phone/tablet/foldable — `applicationId
   dev.creapolis.pepinillo`, `compileSdk 37`, `minSdk 29`, `targetSdk 36`,
-  `versionName 3.2.0`, `versionCode 32`) y `:wear` (Wear OS — `minSdk 26`,
-  `targetSdk 36`, `versionCode 10032`, `versionName 3.2.0`).
+  `versionName 3.2.1`, `versionCode 33`) y `:wear` (Wear OS — `minSdk 26`,
+  `targetSdk 36`, `versionCode 10033`, `versionName 3.2.1`).
 - Catálogo de versiones: `gradle/libs.versions.toml` (AGP, Kotlin, Compose BOM,
   Hilt, Room, Ktor, RevenueCat, Wear Compose/Tiles, Glance, WorkManager,
   Play Review). Gradle 9.6.1, toolchain JVM 21, target JVM 17.

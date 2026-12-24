@@ -58,9 +58,9 @@ de datos.
 
 ### Android / Wear OS
 - Versionado en `android/app/build.gradle.kts` y `android/wear/build.gradle.kts`
-  (`versionCode` phone `32` / wear `10032`, `versionName` `3.2.0`; Room v16 con
+  (`versionCode` phone `33` / wear `10033`, `versionName` `3.2.1`; Room v16 con
   migración auto-reparadora `15→16` para la cohorte 3.1.0 publicada).
-- Notas de lanzamiento ES/EN/PT (≤500 caracteres): `android/docs/whats-new-3.2.0.md`.
+- Notas de lanzamiento ES/EN/PT (≤500 caracteres): `android/docs/whats-new-3.2.1.md`.
 - Release firmado con `android/key.properties` + `pepinillo.jks` (nunca
   commiteados). Assets de listing en `screenshots/` y `screenshots/dist/`.
 - Checklist: bump versionCode, suite unit completa + `MigrationTest`,
