@@ -2,8 +2,10 @@ package dev.creapolis.pepinillo.feature.tasks
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -25,8 +27,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -56,16 +58,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.creapolis.pepinillo.R
-import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.domain.tasks.FocusGap
 import dev.creapolis.pepinillo.feature.tasks.model.EnergyLevel
 import dev.creapolis.pepinillo.feature.tasks.model.Task
+import dev.creapolis.pepinillo.ui.localization.durationText
 import dev.creapolis.pepinillo.ui.theme.isReduceMotionEnabled
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -90,6 +92,7 @@ fun FocusGapsCard(
     viewModel: FocusGapsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshOnReturn() }
     val timeBlockMinutes by viewModel.timeBlockMinutes.collectAsStateWithLifecycle()
     // Local copy: delegated properties cannot smart-cast in `when` branches.
     val current = state
@@ -289,7 +292,7 @@ fun FocusGapsCard(
                     Text(
                         text = stringResource(
                             R.string.focus_gaps_sheet_title,
-                            formatGapRange(gap),
+                            formatGapRange(context, gap),
                             durationText(advertised),
                         ),
                         style = MaterialTheme.typography.titleSmall,
@@ -363,8 +366,9 @@ private fun energyEmoji(level: EnergyLevel): String = when (level) {
 
 @Composable
 private fun GapChip(gap: FocusGap, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val start = formatTime(gap.start)
-    val end = formatTime(gap.end)
+    val context = LocalContext.current
+    val start = formatTime(context, gap.start)
+    val end = formatTime(context, gap.end)
     val minutes = gap.durationMinutes.toString()
     val description = stringResource(R.string.focus_gaps_chip_cd, start, end, minutes)
     AssistChip(
@@ -387,8 +391,9 @@ private fun GapChip(gap: FocusGap, onClick: () -> Unit, modifier: Modifier = Mod
     )
 }
 
-private fun formatTime(millis: Long): String =
-    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+/** 12 or 24 hours, as the phone is set. */
+private fun formatTime(context: Context, millis: Long): String =
+    DateFormat.getTimeFormat(context).format(Date(millis))
 
-private fun formatGapRange(gap: FocusGap): String =
-    "${formatTime(gap.start)}–${formatTime(gap.end)}"
+private fun formatGapRange(context: Context, gap: FocusGap): String =
+    "${formatTime(context, gap.start)}–${formatTime(context, gap.end)}"

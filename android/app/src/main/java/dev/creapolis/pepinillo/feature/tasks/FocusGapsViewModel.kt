@@ -11,6 +11,7 @@ import dev.creapolis.pepinillo.data.local.preferences.UserPreferencesRepository
 import dev.creapolis.pepinillo.platform.SystemCalendarReader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CoroutineDispatcher
@@ -72,7 +73,22 @@ class FocusGapsViewModel @Inject constructor(
     // Ready with a stale Error (and vice versa) — cancel-then-guard each read.
     private var refreshJob: Job? = null
 
+    private var lastReadAt = 0L
+
     init {
+        // Also when the subscription becomes known after the card, or changes.
+        viewModelScope.launch {
+            featureGate.subscriptionState
+                .map { it.hasLocalPremium }
+                .distinctUntilChanged()
+                .collect { refresh() }
+        }
+    }
+
+    /** Back on screen: gaps from hours ago are wrong, or the calendar was allowed in Settings. */
+    fun refreshOnReturn() {
+        // The permission dialog also pauses the screen; its result has just read the calendar.
+        if (System.currentTimeMillis() - lastReadAt < RETURN_REFRESH_MILLIS) return
         refresh()
     }
 
@@ -90,6 +106,7 @@ class FocusGapsViewModel @Inject constructor(
             _state.value = State.NeedsPermission
             return
         }
+        lastReadAt = System.currentTimeMillis()
         refreshJob?.cancel()
         var job: Job? = null
         // Started only once refreshJob points at it: a read that ran first saw the
@@ -118,5 +135,9 @@ class FocusGapsViewModel @Inject constructor(
     /** Called from the permission launcher's result callback. */
     fun onPermissionResult(granted: Boolean) {
         refresh(justConnected = granted)
+    }
+
+    private companion object {
+        const val RETURN_REFRESH_MILLIS = 5_000L
     }
 }
