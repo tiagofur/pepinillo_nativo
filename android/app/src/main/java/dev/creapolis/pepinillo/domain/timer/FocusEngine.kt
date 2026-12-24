@@ -257,7 +257,7 @@ class FocusEngine @Inject constructor(
                 sessionStartTime = sessionStartTime,
                 linkedTaskId = linkedTaskId,
             )
-            onPhaseComplete()
+            onPhaseComplete(lateMillis = effectiveElapsed - resolvedTotal)
         } else {
             _state.value = FocusTimerState(
                 mode = mode,
@@ -434,12 +434,28 @@ class FocusEngine @Inject constructor(
                 // Check completion for countdown modes
                 if (s.mode != FocusMode.Flow && s.mode != FocusMode.Chrono) {
                     if (newElapsed >= s.totalMillis) {
-                        onPhaseComplete()
+                        onPhaseComplete(lateMillis = newElapsed - s.totalMillis)
                         break
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Milliseconds until the running session next has something to announce, or null.
+     * The CPU sleeps with the screen off, so someone has to wake it up for that.
+     */
+    fun millisToNextAlert(s: FocusTimerState): Long? {
+        if (s.status != TimerStatus.Running) return null
+        val at = when (s.mode) {
+            FocusMode.Chrono -> return null
+            FocusMode.Flow -> if (s.breakSuggested) return null else cachedPrefs.flowtimeMinMinutes * 60 * 1000L
+            FocusMode.Blocks ->
+                if (cachedPrefs.midpointCheckIn && !s.midpointTriggered) s.totalMillis / 2 else s.totalMillis
+            else -> s.totalMillis
+        }
+        return (at - s.elapsedMillis).coerceAtLeast(0L)
     }
 
     fun pause() {
@@ -561,17 +577,23 @@ class FocusEngine @Inject constructor(
     private fun DurationAdjustment?.minutesFor(settingMinutes: Int): Int =
         this?.takeIf { it.settingMinutes == settingMinutes }?.minutes ?: settingMinutes
 
-    private suspend fun onPhaseComplete(announce: Boolean = true) {
+    /**
+     * @param lateMillis how long ago the phase really ended: the phone can sleep through
+     *   the end, and that time is neither focus nor part of the session.
+     */
+    private suspend fun onPhaseComplete(announce: Boolean = true, lateMillis: Long = 0L) {
         if (!phaseCompleteMutex.tryLock()) return
         try {
             blockDurationOverrideMillis = null
-            val s = _state.value
+            val s = _state.value.let {
+                if (lateMillis > 0L) it.copy(elapsedMillis = it.elapsedMillis.coerceAtMost(it.totalMillis)) else it
+            }
 
             // Sound/haptic/notification feedback on phase completion
             if (announce) feedbackManager.onPhaseComplete(s.mode, s.phase)
 
             // Record the completed phase as a session
-            val saveSuccessful = recordSession(s, wasCompleted = true)
+            val saveSuccessful = recordSession(s, wasCompleted = true, endedAt = System.currentTimeMillis() - lateMillis)
 
             val prefs = prefsRepo.preferences.first()
 
@@ -640,15 +662,18 @@ class FocusEngine @Inject constructor(
         }
     }
 
-    private suspend fun recordSession(s: FocusTimerState, wasCompleted: Boolean = true): Boolean {
+    private suspend fun recordSession(
+        s: FocusTimerState,
+        wasCompleted: Boolean = true,
+        endedAt: Long = System.currentTimeMillis(),
+    ): Boolean {
         if (s.elapsedMillis < 1000) return true // ignore sessions shorter than 1 second
 
-        val now = System.currentTimeMillis()
         val targetMillis = if (s.mode == FocusMode.Flow || s.mode == FocusMode.Chrono) null else s.totalMillis
         val sessionId = sessionRepository.recordSession(
             mode = s.mode.name,
             startTime = s.sessionStartTime,
-            endTime = now,
+            endTime = endedAt,
             durationMillis = s.elapsedMillis,
             linkedTaskId = s.linkedTaskId,
             phase = s.phase.name,
@@ -668,7 +693,7 @@ class FocusEngine @Inject constructor(
                 FailedSession(
                     mode = s.mode.name,
                     startTime = s.sessionStartTime,
-                    endTime = now,
+                    endTime = endedAt,
                     durationMillis = s.elapsedMillis,
                     linkedTaskId = s.linkedTaskId,
                     phase = s.phase.name,

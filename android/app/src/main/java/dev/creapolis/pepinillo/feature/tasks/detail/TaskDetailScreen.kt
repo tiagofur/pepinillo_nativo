@@ -85,6 +85,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -212,13 +215,19 @@ fun TaskDetailScreen(
                     priorityColor != Color.Transparent -> priorityColor
                     else -> MaterialTheme.colorScheme.outline
                 }
+                val completionLabel = stringResource(
+                    if (task.isCompleted) R.string.cd_mark_incomplete else R.string.cd_mark_complete,
+                    task.title,
+                )
                 val checkboxColor = if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent
 
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clickable(
-                            onClick = {
+                        .toggleable(
+                            value = task.isCompleted,
+                            role = Role.Checkbox,
+                            onValueChange = {
                                 // #1065 S5 (mirrors iOS #1039 S2): completing celebrates;
                                 // unchecking must not fire a success haptic.
                                 if (!task.isCompleted) {
@@ -226,7 +235,8 @@ fun TaskDetailScreen(
                                 }
                                 viewModel.toggleCompletion()
                             }
-                        ),
+                        )
+                        .semantics { contentDescription = completionLabel },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -250,7 +260,7 @@ fun TaskDetailScreen(
                         if (task.isCompleted) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.cd_task_completed),
+                                contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                             )
@@ -320,10 +330,19 @@ fun TaskDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
+                                val subtaskLabel = stringResource(
+                                    if (subtask.isCompleted) R.string.cd_mark_incomplete else R.string.cd_mark_complete,
+                                    subtask.title,
+                                )
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clickable { viewModel.toggleSubtask(subtask.id) },
+                                        .toggleable(
+                                            value = subtask.isCompleted,
+                                            role = Role.Checkbox,
+                                            onValueChange = { viewModel.toggleSubtask(subtask.id) },
+                                        )
+                                        .semantics { contentDescription = subtaskLabel },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
@@ -340,7 +359,7 @@ fun TaskDetailScreen(
                                         if (subtask.isCompleted) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Check,
-                                                contentDescription = stringResource(R.string.cd_task_completed),
+                                                contentDescription = null,
                                                 modifier = Modifier.size(14.dp),
                                                 tint = MaterialTheme.colorScheme.onPrimary
                                             )

@@ -75,7 +75,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -111,6 +110,7 @@ import dev.creapolis.pepinillo.feature.tasks.TasksAdaptiveLayout
 import dev.creapolis.pepinillo.navigation.NavigationTransitions
 import dev.creapolis.pepinillo.navigation.TopLevelDestination
 import dev.creapolis.pepinillo.platform.navigateToPendingRoute
+import dev.creapolis.pepinillo.platform.navigateToTab
 import dev.creapolis.pepinillo.ui.components.LocalNavAnimatedVisibilityScope
 import dev.creapolis.pepinillo.ui.components.LocalSharedTransitionScope
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
@@ -538,13 +538,7 @@ fun PepinilloApp(
                         item(
                             selected = isSelected,
                             onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navController.navigateToTab(destination.route)
                             },
                             icon = {
                                 Icon(
@@ -595,13 +589,7 @@ fun PepinilloApp(
                 FocusScreen(
                     isPipMode = isPipMode,
                     onMoreClick = {
-                        navController.navigate(TopLevelDestination.More.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navController.navigateToTab(TopLevelDestination.More.route)
                     },
                 ) {
                     // FocusViewModel only opens the paywall for a locked mode.
@@ -619,13 +607,7 @@ fun PepinilloApp(
                             navController.navigate(PaywallReason.TaskLimit.route)
                         },
                     ) {
-                        navController.navigate(TopLevelDestination.Focus.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navController.navigateToTab(TopLevelDestination.Focus.route)
                     }
                 }
             }
@@ -679,11 +661,7 @@ fun PepinilloApp(
                         onCalendarClick = { navController.navigate("calendar") },
                         onNavigateToPaywall = { reason -> navController.navigate(reason.route) },
                         onStartFocusClick = {
-                            navController.navigate(TopLevelDestination.Focus.route) {
-                                popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            navController.navigateToTab(TopLevelDestination.Focus.route)
                         },
                     ) {
                         navController.navigate("ai_report")

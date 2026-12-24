@@ -176,4 +176,31 @@ class FocusGapsViewModelTest {
         assertEquals(FocusGapsViewModel.State.NeedsPermission, viewModel.state.value)
         verify(exactly = 0) { calendarReader.readDayEvents(any()) }
     }
+
+    @Test
+    fun `the card appears when the subscription is known after opening`() = runTest {
+        givenPro(pro = false)
+        every { calendarReader.hasReadPermission() } returns true
+        every { calendarReader.readDayEvents(any()) } returns twoMeetingsDay()
+        viewModel = buildViewModel()
+        assertEquals(FocusGapsViewModel.State.Hidden, viewModel.state.value)
+
+        (subscriptionManager.subscriptionState as kotlinx.coroutines.flow.MutableStateFlow).value =
+            SubscriptionState(tier = SubscriptionTier.PEPINILLO_PLUS)
+
+        assertTrue(viewModel.state.value is FocusGapsViewModel.State.Ready)
+    }
+
+    @Test
+    fun `closing the permission dialog keeps the connected message`() = runTest {
+        givenPro(pro = true)
+        every { calendarReader.hasReadPermission() } returns false andThen true
+        every { calendarReader.readDayEvents(any()) } returns emptyList()
+        viewModel = buildViewModel()
+        viewModel.onPermissionResult(granted = true)
+
+        viewModel.refreshOnReturn()
+
+        assertEquals(FocusGapsViewModel.State.ConnectedNoGaps, viewModel.state.value)
+    }
 }

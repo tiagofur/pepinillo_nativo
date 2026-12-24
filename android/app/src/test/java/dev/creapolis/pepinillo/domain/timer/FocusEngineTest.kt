@@ -2191,4 +2191,55 @@ class FocusEngineTest {
         assertEquals(40L, minutes())
         engine.stop()
     }
+
+    // ── The phone sleeps while the timer runs ──
+
+    @Test
+    fun `a phase the phone slept through is saved with its own length and end`() = runTest {
+        prefsFlow.value = UserPreferences(pomodoroMinutes = 25)
+        engine.selectMode(FocusMode.Pomodoro)
+        val duration = slot<Long>()
+        val end = slot<Long>()
+        coEvery {
+            sessionRepository.recordSession(
+                mode = any(), startTime = any(), endTime = capture(end), durationMillis = capture(duration),
+                linkedTaskId = any(), phase = any(), wasCompleted = any(), interruptions = any(),
+                pauseCount = any(), totalPauseMillis = any(), pomodoroNumber = any(), targetDurationMillis = any(),
+            )
+        } returns "id"
+
+        engine.start()
+        testScope.testScheduler.advanceTimeBy(1_000)
+        // Sixteen minutes past the end, with no tick in between.
+        val slept = 40 * 60_000L
+        val awake = currentTimeProvider
+        currentTimeProvider = { awake() + slept }
+        testScope.testScheduler.advanceTimeBy(300)
+        testScope.testScheduler.runCurrent()
+
+        assertEquals(25 * 60_000L, duration.captured)
+        val late = System.currentTimeMillis() - end.captured
+        assertTrue("ended $late ms ago", late in 15 * 60_000L..16 * 60_000L)
+        assertEquals(FocusPhase.ShortBreak, engine.state.value.phase)
+    }
+
+    @Test
+    fun `next alert is the end of the phase, the halfway check or the suggested break`() = runTest {
+        prefsFlow.value = UserPreferences(midpointCheckIn = true, flowtimeMinMinutes = 25)
+        engine.selectMode(FocusMode.Pomodoro)
+        engine.start()
+        testScope.testScheduler.runCurrent()
+        val base = engine.state.value.copy(elapsedMillis = 60_000L, totalMillis = 60 * 60_000L)
+
+        assertEquals(59 * 60_000L, engine.millisToNextAlert(base))
+        val block = base.copy(mode = FocusMode.Blocks)
+        assertEquals(29 * 60_000L, engine.millisToNextAlert(block))
+        assertEquals(59 * 60_000L, engine.millisToNextAlert(block.copy(midpointTriggered = true)))
+        val flow = base.copy(mode = FocusMode.Flow)
+        assertEquals(24 * 60_000L, engine.millisToNextAlert(flow))
+        assertNull(engine.millisToNextAlert(flow.copy(breakSuggested = true)))
+        assertNull(engine.millisToNextAlert(base.copy(mode = FocusMode.Chrono)))
+        assertNull(engine.millisToNextAlert(base.copy(status = TimerStatus.Paused)))
+        engine.stop()
+    }
 }

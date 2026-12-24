@@ -54,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -163,6 +164,7 @@ class FocusTimerService : Service() {
         }
 
         fun clearRecoveryState(context: Context) {
+            PhaseEndAlarm.cancel(context)
             context.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         }
 
@@ -371,6 +373,13 @@ class FocusTimerService : Service() {
     private fun startCollectingIfNeeded() {
         if (isCollecting) return
         isCollecting = true
+
+        // Its own collector: nothing slow may delay the alarm that wakes the phone.
+        serviceScope.launch {
+            focusEngine.state
+                .distinctUntilChangedBy(PhaseEndAlarm::keyOf)
+                .collect { PhaseEndAlarm.update(this@FocusTimerService, focusEngine.millisToNextAlert(it)) }
+        }
 
         // Collect timer state — update notification + widget
         serviceScope.launch {
