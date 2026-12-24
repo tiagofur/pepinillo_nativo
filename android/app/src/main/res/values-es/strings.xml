@@ -798,7 +798,7 @@
     <string name="calendar_task_due">Límite</string>
 
     <!-- Auth error messages -->
-    <string name="auth_error_fill_all_fields">Por favor completá todos los campos</string>
+    <string name="auth_error_fill_all_fields">Por favor completa todos los campos</string>
     <string name="auth_error_invalid_credentials">Email o contraseña incorrectos</string>
     <string name="auth_error_email_exists">Ya existe una cuenta con este email</string>
     <string name="auth_error_weak_password">La contraseña necesita 8+ caracteres con mayúscula, minúscula y un número</string>
@@ -807,18 +807,18 @@
     <string name="auth_error_server">Error del servidor. Por favor intenta más tarde.</string>
     <string name="auth_error_unknown">Error: %1$s</string>
     <string name="auth_error_generic">Algo salió mal. Por favor intenta de nuevo.</string>
-    <string name="auth_error_resend_failed">No se pudo reenviar el correo. Intentá de nuevo.</string>
+    <string name="auth_error_resend_failed">No se pudo reenviar el correo. Intenta de nuevo.</string>
     <string name="auth_resend_success">Correo de verificación enviado. Revisa tu bandeja.</string>
     <string name="auth_resend_cooldown">Reenviar en %1$ds</string>
     <string name="auth_error_session_expired">Sesión expirada. Por favor inicia sesión nuevamente.</string>
     <string name="auth_error_sync_download">No se pudieron descargar los datos. Se sincronizarán automáticamente.</string>
     <string name="auth_error_no_google_accounts">No hay cuentas de Google disponibles en este dispositivo</string>
     <string name="auth_error_google_signin">Error en Google Sign-In. Por favor intenta de nuevo.</string>
-    <string name="auth_error_network_unresolved">No se puede conectar al servidor. Verificá tu conexión.</string>
+    <string name="auth_error_network_unresolved">No se puede conectar al servidor. Verifica tu conexión.</string>
     <string name="auth_error_network_refused">Conexión rechazada. Por favor intenta de nuevo.</string>
     <string name="auth_error_network_timeout">Tiempo de conexión agotado. Por favor intenta de nuevo.</string>
     <string name="auth_error_ssl">Error de conexión segura. Por favor intenta de nuevo.</string>
-    <string name="auth_error_network_generic">Error de red. Verificá tu conexión.</string>
+    <string name="auth_error_network_generic">Error de red. Verifica tu conexión.</string>
     <string name="auth_error_password_min_length">La contraseña debe tener al menos 8 caracteres</string>
     <string name="auth_error_password_uppercase">La contraseña necesita al menos una mayúscula</string>
     <string name="auth_error_password_lowercase">La contraseña necesita al menos una minúscula</string>
@@ -900,7 +900,6 @@
     <string name="task_recurrence_label">Recurrencia</string>
     <string name="task_view_stats">Ver estadísticas</string>
     <string name="task_pomodoro_progress">🍅 %1$d/%2$d</string>
-    <string name="cd_task_completed">Completada</string>
     <string name="cd_delete_subtask">Eliminar subtarea</string>
 
     <!-- i18n: Settings steppers a11y -->
@@ -973,7 +972,7 @@
     <string name="dashboard_stats_unavailable_title">No se pudieron cargar tus estadísticas</string>
     <string name="dashboard_stats_unavailable_desc">Tu historial está a salvo. Revisa tu conexión e intenta de nuevo.</string>
     <string name="paywall_guest_nudge_title">Conserva tu premium</string>
-    <string name="paywall_guest_nudge_desc">Compraste como invitado. Cre\u00e1 tu cuenta gratis ahora para que tu suscripci\u00f3n te acompa\u00f1e en todos tus dispositivos, sin perder nada.</string>
+    <string name="paywall_guest_nudge_desc">Compraste como invitado. Crea tu cuenta gratis ahora para que tu suscripci\u00f3n te acompa\u00f1e en todos tus dispositivos, sin perder nada.</string>
     <string name="paywall_guest_nudge_cta">Crear cuenta gratis</string>
     <string name="paywall_guest_nudge_later">Ahora no</string>
 
@@ -995,14 +994,14 @@
     <!-- AppFunctions agent capability summary, shown to the user (issue #912/#918) -->
     <string name="appfunctions_display_description">Permite que asistentes de IA como Gemini creen tareas en tu plan de Pepinillo por ti.</string>
     <!-- RC License Bridge (#953) -->
-    <string name="rc_link_title">Traé tu compra a la web</string>
+    <string name="rc_link_title">Trae tu compra a la web</string>
     <string name="rc_link_desc">¿Compraste Pepinillo+ o Everywhere en la app de iOS, macOS o Android? Ingresa el código de 6 dígitos que aparece en app.pepinillo.app (Cuenta) para llevar tu compra a tu cuenta web.</string>
     <string name="rc_link_label_code">Código de vinculación</string>
     <string name="rc_link_btn_claim">Vincular compra</string>
     <string name="rc_link_row_title">Usar mi compra en la web</string>
-    <string name="rc_link_error_invalid">Ese código no es válido o ya venció. Generá uno nuevo en la web.</string>
+    <string name="rc_link_error_invalid">Ese código no es válido o ya venció. Genera uno nuevo en la web.</string>
     <string name="rc_link_error_bound">Esta compra ya está vinculada a otra cuenta.</string>
-    <string name="rc_link_error_generic">No se pudo vincular la compra en este momento. Intentá de nuevo en un rato.</string>
+    <string name="rc_link_error_generic">No se pudo vincular la compra en este momento. Intenta de nuevo en un rato.</string>
     <string name="rc_link_error_short_code">Ingresa los 6 dígitos del código que muestra la página de cuenta web.</string>
     <string name="rc_link_success_title">¡Compra vinculada!</string>
     <string name="rc_link_success_body">Vinculada a %1$s. Tu plan ya está disponible en la web.</string>

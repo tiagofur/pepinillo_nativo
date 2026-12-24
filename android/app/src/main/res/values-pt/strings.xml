@@ -907,7 +907,6 @@
     <string name="task_recurrence_label">Recorrência</string>
     <string name="task_view_stats">Ver estatísticas</string>
     <string name="task_pomodoro_progress">🍅 %1$d/%2$d</string>
-    <string name="cd_task_completed">Concluída</string>
     <string name="cd_delete_subtask">Eliminar subtarefa</string>
 
     <!-- i18n: Settings steppers a11y -->
