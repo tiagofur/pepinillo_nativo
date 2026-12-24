@@ -1,5 +1,6 @@
 package dev.creapolis.pepinillo.service
 
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -34,6 +35,8 @@ class FocusTimerServiceRecoveryTest {
         fakePrefs = FakeSharedPreferences()
         context = mockk(relaxed = true)
         every { context.getSharedPreferences(any(), any()) } returns fakePrefs
+        every { context.applicationContext } returns context
+        every { context.getSystemService(AlarmManager::class.java) } returns null
     }
 
     @After
