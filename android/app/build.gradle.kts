@@ -67,8 +67,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "dev.creapolis.pepinillo"
         minSdk = 29
         targetSdk = 36
-        versionCode = 32
-        versionName = "3.2.0"
+        versionCode = 33
+        versionName = "3.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
