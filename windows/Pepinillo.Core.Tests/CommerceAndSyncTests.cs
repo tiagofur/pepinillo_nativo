@@ -147,7 +147,7 @@ public class CommerceAndSyncTests
         var handler = new StubHttpHandler((request, _) =>
         {
             Assert.Equal(HttpMethod.Post, request.Method);
-            Assert.Contains("/auth/login", request.RequestUri!.ToString());
+            Assert.Equal("https://api.ppn.creapolis.dev/api/v1/auth/login", request.RequestUri!.ToString());
             var json = """
                 {
                   "user": { "id": "u1", "email": "a@b.com" },
@@ -334,7 +334,7 @@ public class CommerceAndSyncTests
         var s0 = sessions[0];
         Assert.Equal(sessionId.ToString(), s0.GetProperty("id").GetString());
         Assert.Equal("timeblock", s0.GetProperty("mode").GetString());
-        Assert.Equal("focus", s0.GetProperty("phase").GetString());
+        Assert.Equal("work", s0.GetProperty("phase").GetString());
         Assert.Equal(3600, s0.GetProperty("durationSeconds").GetInt32());
         Assert.Equal(1200, s0.GetProperty("elapsedSeconds").GetInt32());
         Assert.True(s0.GetProperty("wasCompleted").GetBoolean());
@@ -344,11 +344,13 @@ public class CommerceAndSyncTests
         Assert.NotEqual(JsonValueKind.Array, root.ValueKind);
     }
 
-    [Fact]
-    public async Task BackendApiClient_SyncSessions_403_RequiresEverywhere()
+    [Theory]
+    [InlineData(HttpStatusCode.PaymentRequired)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task BackendApiClient_SyncSessions_Refused_RequiresEverywhere(HttpStatusCode refusal)
     {
         var handler = new StubHttpHandler((_, _) =>
-            new HttpResponseMessage(HttpStatusCode.Forbidden)
+            new HttpResponseMessage(refusal)
             {
                 Content = new StringContent("""{"error":"subscription_required"}""", Encoding.UTF8, "application/json")
             });
@@ -383,7 +385,7 @@ public class CommerceAndSyncTests
                         "startedAt": "2026-02-01T10:00:00Z",
                         "endedAt": "2026-02-01T10:25:00Z",
                         "mode": "flowtime",
-                        "phase": "focus",
+                        "phase": "flow",
                         "durationSeconds": 1500,
                         "elapsedSeconds": 1500,
                         "wasCompleted": true,
@@ -522,7 +524,7 @@ public class CommerceAndSyncTests
                 {
                     Id = remoteId.ToString(),
                     Mode = "stopwatch",
-                    Phase = "focus",
+                    Phase = "freeform",
                     StartedAt = new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc),
                     EndedAt = new DateTime(2026, 3, 1, 8, 10, 0, DateTimeKind.Utc),
                     DurationSeconds = 0,
@@ -548,7 +550,7 @@ public class CommerceAndSyncTests
     }
 
     [Fact]
-    public async Task FocusSessionService_UpsertFromRemote_KeepsLocalWhenElapsedGreater()
+    public async Task FocusSessionService_MergeRemote_KeepsLocalWhenElapsedGreater()
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
@@ -564,7 +566,7 @@ public class CommerceAndSyncTests
             StartedAt = DateTime.UtcNow.AddHours(-1)
         });
 
-        var updated = await sessions.UpsertFromRemoteAsync(new FocusSession
+        var updated = await sessions.MergeRemoteAsync(new[] { new FocusSession
         {
             Id = id,
             Mode = FocusMode.Flowtime,
@@ -572,9 +574,9 @@ public class CommerceAndSyncTests
             IsCompleted = true,
             JournalNote = "remote journal",
             StartedAt = DateTime.UtcNow.AddHours(-1)
-        });
+        } });
 
-        Assert.False(updated);
+        Assert.Equal(0, updated);
         var local = await db.FocusSessions.FindAsync(id);
         Assert.Equal(2000, local!.ElapsedSeconds);
         Assert.Equal(FocusMode.Pomodoro, local.Mode);

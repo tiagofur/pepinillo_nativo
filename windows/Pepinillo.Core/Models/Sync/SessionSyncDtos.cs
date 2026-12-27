@@ -32,7 +32,12 @@ public sealed class ServerFocusSessionDto
     public string Mode { get; set; } = "pomodoro";
 
     [JsonPropertyName("phase")]
-    public string Phase { get; set; } = "focus";
+    public string Phase { get; set; } = "work";
+
+    /// <summary>Other apps also sync rests, iOS with its own spelling. They are not focus time.</summary>
+    [JsonIgnore]
+    public bool IsBreak => Phase is "short_break" or "long_break" or "break" or "check_in"
+        or "shortBreak" or "longBreak" or "flowBreak";
 
     [JsonPropertyName("durationSeconds")]
     public int DurationSeconds { get; set; }
@@ -80,6 +85,7 @@ public sealed class SessionSyncClientResult
 {
     public bool Success { get; init; }
     public bool RequiresEverywhere { get; init; }
+    public bool RequiresVerifiedEmail { get; init; }
     public IReadOnlyList<ServerFocusSessionDto> Sessions { get; init; } = Array.Empty<ServerFocusSessionDto>();
     public string? ErrorMessage { get; init; }
     public int? StatusCode { get; init; }
@@ -113,6 +119,7 @@ public sealed class FullSyncClientResult
 {
     public bool Success { get; init; }
     public bool RequiresEverywhere { get; init; }
+    public bool RequiresVerifiedEmail { get; init; }
     public IReadOnlyList<ServerFocusSessionDto> Sessions { get; init; } = Array.Empty<ServerFocusSessionDto>();
     public string? NextSessionCursor { get; init; }
     public bool HasMoreSessions { get; init; }

@@ -30,5 +30,5 @@ Autorización: pedido explícito del dueño (2026-12-27), que saca a Windows de 
 - Sin equivalente en Windows: iCloud/CloudKit, Notch, Spotlight y Servicios, Live Activities. Windows tampoco deja que una app active No molestar.
 - Queda para después: reportes con IA de la nube y calendarios externos.
 - Compras reales de Microsoft Store y equipo físico: #568 y #575.
-- `BackendApiClient` ya apuntaba a `https://api.pepinillo.app/v1`, y sus rutas empiezan con `/`, así que `/v1` se pierde; el contrato declara `https://api.ppn.creapolis.dev/api/v1`. La cuenta y la sincronización de Windows necesitan un issue propio.
+- La cuenta y la sincronización ya usan la dirección, las rutas y el perfil de `contracts/openapi.yaml`. Falta probarlas con una cuenta real.
 - Los atajos con Ctrl+Alt equivalen a AltGr: en el teclado polaco y en el inglés internacional tapan algún carácter. Se cambian o se quitan en Ajustes.

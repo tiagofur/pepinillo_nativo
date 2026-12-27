@@ -241,27 +241,80 @@ public class FocusSessionService : IFocusSessionService
         await _dbContext.SaveChangesAsync();
     }
 
-    public async Task<bool> UpsertFromRemoteAsync(FocusSession remote)
+    public async Task<int> MergeRemoteAsync(IReadOnlyCollection<FocusSession> page)
     {
-        if (remote.Id == Guid.Empty)
-            remote.Id = Guid.NewGuid();
+        if (page.Count == 0)
+            return 0;
 
-        var existing = await _dbContext.FocusSessions.FindAsync(remote.Id);
-        if (existing == null)
+        // One query per page: the whole history goes through here on every sync.
+        var ids = page.Select(r => r.Id).ToList();
+        var from = page.Min(r => r.StartedAt) - StartPrecision;
+        var to = page.Max(r => r.StartedAt) + StartPrecision;
+        var local = await _dbContext.FocusSessions
+            .Where(s => ids.Contains(s.Id)
+                        || (s.RemoteId != null && ids.Contains(s.RemoteId.Value))
+                        || (s.StartedAt >= from && s.StartedAt <= to))
+            .ToListAsync();
+        var byId = local.ToDictionary(s => s.Id);
+        var byRemoteId = local.Where(s => s.RemoteId != null)
+            .GroupBy(s => s.RemoteId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var changed = 0;
+        foreach (var remote in page)
         {
-            remote.IsSynced = true;
-            _dbContext.FocusSessions.Add(remote);
-            await _dbContext.SaveChangesAsync();
-            return true;
+            var existing = byRemoteId.GetValueOrDefault(remote.Id)
+                ?? byId.GetValueOrDefault(remote.Id)
+                ?? local.FirstOrDefault(s => IsSameStart(s, remote));
+
+            if (existing == null)
+            {
+                remote.RemoteId = remote.Id;
+                remote.IsSynced = true;
+                _dbContext.FocusSessions.Add(remote);
+                local.Add(remote);
+                byId[remote.Id] = remote;
+                byRemoteId[remote.Id] = remote;
+                changed++;
+            }
+            else if (existing.RemoteId is null || existing.RemoteId == remote.Id)
+            {
+                existing.RemoteId = remote.Id;
+                byRemoteId[remote.Id] = existing;
+                if (Merge(existing, remote))
+                    changed++;
+            }
+            // Otherwise it is a second copy on the server of a session already here.
         }
+
+        await _dbContext.SaveChangesAsync();
+        return changed;
+    }
+
+    /// <summary>The server database keeps microseconds, not ticks.</summary>
+    private static readonly TimeSpan StartPrecision = TimeSpan.FromMilliseconds(1);
+
+    /// <summary>
+    /// The server stores a new session under an ID of its own, so the copy that comes back
+    /// is recognized by its start.
+    /// </summary>
+    private static bool IsSameStart(FocusSession local, FocusSession remote) =>
+        local.Mode == remote.Mode && (local.StartedAt - remote.StartedAt).Duration() <= StartPrecision;
+
+    /// <returns>Whether something the user can see changed.</returns>
+    private static bool Merge(FocusSession existing, FocusSession remote)
+    {
+        // Written here and not sent yet: the next push takes it to the server.
+        if (existing is { IsCompleted: true, IsSynced: false })
+            return false;
+
+        existing.IsSynced = true;
 
         // LWW by elapsed: keep richer local session (protects longer local focus / journal-rich local).
         if (existing.ElapsedSeconds > remote.ElapsedSeconds)
-        {
-            existing.IsSynced = true;
-            await _dbContext.SaveChangesAsync();
             return false;
-        }
+
+        var before = (existing.ElapsedSeconds, existing.JournalNote, existing.EnergyRating);
 
         // Prefer remote when elapsed is greater-or-equal (remote wins ties / updates).
         existing.Mode = remote.Mode;
@@ -270,7 +323,6 @@ public class FocusSessionService : IFocusSessionService
         existing.StartedAt = remote.StartedAt;
         existing.CompletedAt = remote.CompletedAt;
         existing.IsCompleted = remote.IsCompleted;
-        existing.IsSynced = true;
 
         // Only overwrite journal/energy when remote has content, or local has none.
         if (!string.IsNullOrWhiteSpace(remote.JournalNote)
@@ -282,7 +334,6 @@ public class FocusSessionService : IFocusSessionService
         if (remote.EnergyRating is >= 1 and <= 5 || existing.EnergyRating is null)
             existing.EnergyRating = remote.EnergyRating;
 
-        await _dbContext.SaveChangesAsync();
-        return true;
+        return before != (existing.ElapsedSeconds, existing.JournalNote, existing.EnergyRating);
     }
 }

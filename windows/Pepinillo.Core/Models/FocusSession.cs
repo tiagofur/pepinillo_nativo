@@ -35,6 +35,12 @@ public class FocusSession
     public bool IsSynced { get; set; }
 
     /// <summary>
+    /// ID the server gave this session, which is not always the one it was sent with.
+    /// <see cref="Id"/> never changes: the open journal and the engine hold on to it.
+    /// </summary>
+    public Guid? RemoteId { get; set; }
+
+    /// <summary>
     /// Optional post-session journal note (reflection).
     /// </summary>
     public string? JournalNote { get; set; }
