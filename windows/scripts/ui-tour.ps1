@@ -14,6 +14,8 @@ $ErrorActionPreference = "Stop"
 $project = "$PSScriptRoot/../Pepinillo.WinUI/Pepinillo.WinUI.csproj"
 $build = "$PSScriptRoot/../artifacts/ui-tour-app"
 New-Item -ItemType Directory -Force $OutputDir | Out-Null
+# An old result would hide an app that no longer starts.
+Remove-Item "$OutputDir/result.txt" -ErrorAction SilentlyContinue
 $OutputDir = (Resolve-Path $OutputDir).Path
 
 dotnet publish $project -c Release -r win-x64 --self-contained -o $build `

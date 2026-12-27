@@ -33,6 +33,9 @@ public interface IFocusEngineService
 
     void ApplyBreakSettings(int shortBreakSeconds, int longBreakSeconds, int longBreakInterval, bool autoStartBreaks, bool autoStartFocus);
     void ConfigureSession(FocusMode mode, int durationSeconds = 1500, Guid? taskId = null);
+
+    /// <summary>The phase in progress keeps its task; the next one starts without it.</summary>
+    void UnlinkTask();
     void Start();
     void Pause();
     void Resume();

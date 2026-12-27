@@ -169,14 +169,14 @@ public class OnboardingViewModelTests
         var loc = new LocalizationService();
         var vm = CreateVm(settings, loc);
 
-        await vm.ApplyLanguageFromSettingsAsync();
+        await vm.ApplySettingsAsync();
 
         Assert.Equal("Te damos la bienvenida a Pepinillo", vm.StepTitle);
         Assert.Equal("Siguiente", vm.PrimaryButtonLabel);
         Assert.Equal("Omitir", vm.SkipLabel);
 
         settings.Settings.PreferredLanguage = "pt";
-        await vm.ApplyLanguageFromSettingsAsync();
+        await vm.ApplySettingsAsync();
 
         Assert.Equal("Boas-vindas ao Pepinillo", vm.StepTitle);
         Assert.Equal("Próximo", vm.PrimaryButtonLabel);

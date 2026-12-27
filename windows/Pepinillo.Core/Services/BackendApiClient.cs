@@ -348,10 +348,9 @@ public class BackendApiClient : IBackendApiClient
         catch (Exception ex)
         {
             LastError = $"Subscription error: {ex.Message}";
-            // Fallback to Free on network offline
         }
 
-        return new SubscriptionStatus { Tier = EntitlementTier.Free };
+        return new SubscriptionStatus { Tier = EntitlementTier.Free, IsConfirmed = false };
     }
 
     internal static SessionSyncRequest BuildSessionSyncRequest(

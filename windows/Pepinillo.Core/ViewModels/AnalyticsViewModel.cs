@@ -209,6 +209,12 @@ public partial class AnalyticsViewModel : ObservableObject
         if (_reflectService != null)
         {
             var achievements = await _reflectService.GetAchievementsAsync(utcNow);
+            foreach (var achievement in achievements)
+            {
+                achievement.Title = T($"Achievement.{achievement.Id}", achievement.Title);
+                achievement.Description = T($"Achievement.{achievement.Id}.Hint", achievement.Description);
+            }
+
             Achievements = new ObservableCollection<AchievementProgress>(achievements);
 
             WeeklyReview = await _reflectService.GetWeeklyReviewAsync(utcNow, includeDetails: isPremium);

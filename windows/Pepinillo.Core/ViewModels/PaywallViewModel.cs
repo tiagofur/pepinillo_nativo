@@ -139,7 +139,8 @@ public partial class PaywallViewModel : ObservableObject
             }
             else if (!string.IsNullOrWhiteSpace(_commerce.LastError))
             {
-                StatusMessage = _commerce.LastError!;
+                StatusMessage = T("Paywall.RestoreUnavailable",
+                    "Could not check your purchases. Check your connection and that you are signed in to Microsoft Store.");
             }
             else
             {

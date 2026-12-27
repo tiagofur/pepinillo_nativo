@@ -19,6 +19,7 @@ namespace Pepinillo.WinUI.Views;
 public sealed partial class FocusPage : Page, INotifyPropertyChanged
 {
     private bool _zen;
+    private bool _askingJournal;
 
     public FocusPage()
     {
@@ -66,8 +67,7 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
         Refresh();
         await ViewModel.InitializeAsync();
         Refresh();
-        if (ViewModel.ShowJournalPanel)
-            await ShowJournalAsync();
+        await AskJournalAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -87,7 +87,7 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
                 RefreshRing();
                 break;
             case nameof(FocusViewModel.ShowJournalPanel) when ViewModel.ShowJournalPanel:
-                await ShowJournalAsync();
+                await AskJournalAsync();
                 break;
             default:
                 Refresh();
@@ -136,6 +136,7 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
     private void RefreshRing()
     {
         Ring.Progress = SessionProgress.Remaining(ViewModel);
+        AutomationProperties.SetName(TimeText, $"{Loc.T("Focus.TimerName")}: {ViewModel.FormattedTime}");
         TimeText.FontSize = Stage.Width * (ViewModel.FormattedTime.Length > 5 ? 0.18 : 0.22);
     }
 
@@ -240,11 +241,28 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
         return Task.CompletedTask;
     }
 
-    private async Task ShowJournalAsync()
+    // With automatic starts the next session can end while the dialog is open: ask for that one after.
+    private async Task AskJournalAsync()
     {
-        if (Dialogs.IsOpen)
+        if (_askingJournal)
             return;
 
+        _askingJournal = true;
+        try
+        {
+            while (ViewModel.PendingJournalSession is { } session && await ShowJournalAsync(session))
+            {
+            }
+        }
+        finally
+        {
+            _askingJournal = false;
+        }
+    }
+
+    /// <summary>False when the user did not answer: it asks again on the way back to this section.</summary>
+    private async Task<bool> ShowJournalAsync(FocusSession session)
+    {
         var rating = new RatingControl { MaxRating = 5, IsClearEnabled = true, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(rating, Loc.T("Focus.JournalEnergy"));
         var note = new TextBox
@@ -266,28 +284,19 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
         var dialog = Dialog(Loc.T("Focus.JournalTitle"), panel);
         dialog.PrimaryButtonText = Loc.T("Common.Save");
         dialog.CloseButtonText = Loc.T("Focus.JournalDismiss");
-        var answer = await Dialogs.ShowAsync(dialog);
+        var answer = await Dialogs.ShowNextAsync(dialog, () => IsLoaded);
         if (answer == null)
-            return; // Asks again when the user comes back to this section.
+            return false;
 
         if (answer == ContentDialogResult.Primary)
-        {
-            ViewModel.JournalNoteDraft = note.Text;
-            ViewModel.JournalEnergyRating = rating.Value > 0 ? (int)rating.Value : 0;
-            await ViewModel.SaveJournalCommand.ExecuteAsync(null);
-        }
+            await ViewModel.AnswerJournalAsync(session, note.Text, rating.Value > 0 ? (int)rating.Value : 0);
         else
-        {
-            ViewModel.DismissJournalCommand.Execute(null);
-        }
+            ViewModel.SkipJournal(session);
+        return true;
     }
 
     private async void OnStreakRecord(object? sender, int days)
     {
-        // The reflection dialog opens right after the session; wait for its turn.
-        while (Dialogs.IsOpen)
-            await Task.Delay(300);
-
         var panel = new StackPanel { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 320 };
         panel.Children.Add(new FontIcon { Glyph = "\uE945", FontSize = 48, Foreground = Palette.Resource("StreakBrush") });
         panel.Children.Add(new TextBlock
@@ -306,7 +315,8 @@ public sealed partial class FocusPage : Page, INotifyPropertyChanged
         });
         var dialog = Dialog(Loc.T("Focus.RecordTitle"), panel);
         dialog.CloseButtonText = Loc.T("Focus.RecordClose");
-        await Dialogs.ShowAsync(dialog);
+        // The reflection opens first.
+        await Dialogs.ShowNextAsync(dialog, () => IsLoaded);
     }
 
     private ContentDialog Dialog(string title, object content) => new()

@@ -31,6 +31,14 @@ internal static class Dialogs
         }
     }
 
+    /// <summary>Same as <see cref="ShowAsync"/>, after the dialog that is open now closes.</summary>
+    public static async Task<ContentDialogResult?> ShowNextAsync(ContentDialog dialog, Func<bool> stillWanted)
+    {
+        while (_open != null)
+            await Task.Delay(200);
+        return stillWanted() ? await ShowAsync(dialog) : null;
+    }
+
     /// <summary>A dialog belongs to its page: leaving the page closes it.</summary>
     public static void Close()
     {

@@ -193,9 +193,9 @@
                                 <FontIcon Glyph="&#xE711;" FontSize="12"/>
                             </Button>
                         </Grid>
-                        <TextBox x:Name="TitleBox" TextWrapping="Wrap" LostFocus="Title_LostFocus" KeyDown="Title_KeyDown"
+                        <TextBox x:Name="TitleBox" TextWrapping="Wrap" LostFocus="Text_LostFocus" KeyDown="Title_KeyDown"
                                  AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.ColumnTitle')}"/>
-                        <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" LostFocus="Notes_LostFocus"
+                        <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" LostFocus="Text_LostFocus"
                                  PlaceholderText="{x:Bind ui:Loc.T('Plan.Notes')}"
                                  AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.Notes')}"/>
                         <StackPanel>

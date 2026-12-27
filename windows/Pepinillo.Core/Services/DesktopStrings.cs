@@ -18,6 +18,39 @@ internal static class DesktopStrings
         ("Day.Yesterday", "Yesterday", "Ayer", "Ontem"),
         ("Chart.Summary", "Focus time chart, {0} in total", "Gráfica del tiempo de enfoque, {0} en total", "Gráfico do tempo de foco, {0} no total"),
 
+        // ── Achievements ────────────────────────────────────────────────────
+        ("Achievement.first_session", "First session", "Primera sesión", "Primeira sessão"),
+        ("Achievement.first_session.Hint", "Finish your first focus session.", "Termina tu primera sesión de enfoque.", "Termine sua primeira sessão de foco."),
+        ("Achievement.weekly_streak", "Full week", "Semana completa", "Semana completa"),
+        ("Achievement.weekly_streak.Hint", "Focus 7 days in a row.", "Enfócate 7 días seguidos.", "Foque 7 dias seguidos."),
+        ("Achievement.pomodoro_master", "Pomodoro master", "Maestría Pomodoro", "Maestria Pomodoro"),
+        ("Achievement.pomodoro_master.Hint", "Finish 100 Pomodoro sessions.", "Termina 100 sesiones Pomodoro.", "Termine 100 sessões Pomodoro."),
+        ("Achievement.deep_diver", "Deep diver", "Inmersión profunda", "Imersão profunda"),
+        ("Achievement.deep_diver.Hint", "Add up 10 hours of Flowtime.", "Suma 10 horas de Tiempo fluido.", "Some 10 horas de Tempo fluido."),
+        ("Achievement.century_club", "Club of 100", "Club de los 100", "Clube dos 100"),
+        ("Achievement.century_club.Hint", "Finish 100 focus sessions.", "Termina 100 sesiones de enfoque.", "Termine 100 sessões de foco."),
+        ("Achievement.early_bird", "Early bird", "Al alba", "Ao amanhecer"),
+        ("Achievement.early_bird.Hint", "Start 10 sessions before 7 AM.", "Empieza 10 sesiones antes de las 7 a. m.", "Comece 10 sessões antes das 7h."),
+
+        // ── Account and purchases ───────────────────────────────────────────
+        ("Account.NoConnection", "Could not reach the server. Check your connection and try again.", "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.", "Não foi possível conectar ao servidor. Verifique sua conexão e tente de novo."),
+        ("Account.SyncUnavailable", "Could not sync. Your sessions are safe on this computer; try again later.", "No se pudo sincronizar. Tus sesiones están a salvo en este equipo; inténtalo más tarde.", "Não foi possível sincronizar. Suas sessões estão seguras neste computador; tente mais tarde."),
+        ("Account.SyncUpToDate", "Everything is up to date.", "Todo está al día.", "Tudo está em dia."),
+        ("Account.SyncDone", "Synced. Sessions sent: {0}, received: {1}.", "Sincronizado. Sesiones enviadas: {0}, recibidas: {1}.", "Sincronizado. Sessões enviadas: {0}, recebidas: {1}."),
+        ("Paywall.RestoreUnavailable", "Could not check your purchases. Check your connection and that you are signed in to Microsoft Store.", "No pudimos revisar tus compras. Comprueba tu conexión y que tengas la sesión iniciada en Microsoft Store.", "Não foi possível verificar suas compras. Confira sua conexão e se você entrou na Microsoft Store."),
+        ("Paywall.Purchased", "Done, your plan is active. Thank you!", "Listo, tu plan está activo. ¡Gracias!", "Pronto, seu plano está ativo. Obrigado!"),
+        ("Paywall.Cancelled", "The purchase was cancelled. Nothing was charged.", "La compra se canceló. No se cobró nada.", "A compra foi cancelada. Nada foi cobrado."),
+        ("Paywall.StoreNetwork", "Microsoft Store did not answer. Check your connection and try again.", "Microsoft Store no respondió. Revisa tu conexión e inténtalo de nuevo.", "A Microsoft Store não respondeu. Verifique sua conexão e tente de novo."),
+        ("Paywall.StoreIdentity", "Purchases work only in the app installed from Microsoft Store.", "Las compras solo funcionan en la app instalada desde Microsoft Store.", "As compras só funcionam no app instalado pela Microsoft Store."),
+        ("Paywall.PurchaseFailed", "The purchase could not be completed. Check your Microsoft Store orders before you try again.", "No se pudo completar la compra. Revisa tus pedidos en Microsoft Store antes de intentarlo de nuevo.", "Não foi possível concluir a compra. Confira seus pedidos na Microsoft Store antes de tentar de novo."),
+
+        // ── Statistics on the free plan ─────────────────────────────────────
+        ("Statistics.WeeklyLocked", "With Pepinillo+ you compare this week with the last one.", "Con Pepinillo+ comparas esta semana con la anterior.", "Com o Pepinillo+ você compara esta semana com a anterior."),
+        ("Statistics.MonthlyLocked", "With Pepinillo+ you compare this month with the last one.", "Con Pepinillo+ comparas este mes con el anterior.", "Com o Pepinillo+ você compara este mês com o anterior."),
+
+        // ── Start ───────────────────────────────────────────────────────────
+        ("App.StartFailed", "Pepinillo could not open. Your data is untouched. The details are in:\n{0}", "Pepinillo no pudo abrirse. Tus datos siguen intactos. Los detalles están en:\n{0}", "O Pepinillo não conseguiu abrir. Seus dados continuam intactos. Os detalhes estão em:\n{0}"),
+
         // ── Navigation ──────────────────────────────────────────────────────
         ("Nav.Main", "Sections", "Secciones", "Seções"),
         ("Nav.Plan", "Plan", "Plan", "Plano"),
@@ -259,6 +292,7 @@ internal static class DesktopStrings
         ("Tray.Open", "Open Pepinillo", "Abrir Pepinillo", "Abrir o Pepinillo"),
         ("Tray.Exit", "Exit", "Salir", "Sair"),
         ("Capture.Placeholder", "What do you want to remember?", "¿Qué quieres recordar?", "O que você quer lembrar?"),
+        ("Capture.Limit", "You have 10 open tasks, the limit of the free plan. Finish one or see Pepinillo+.", "Tienes 10 tareas abiertas, el límite del plan gratis. Termina una o conoce Pepinillo+.", "Você tem 10 tarefas abertas, o limite do plano grátis. Conclua uma ou conheça o Pepinillo+."),
         ("Capture.Hint", "Enter saves, Esc closes. “Tomorrow” or a weekday sets the date.", "Enter guarda, Esc cierra. «Mañana» o un día de la semana pone la fecha.", "Enter salva, Esc fecha. “Amanhã” ou um dia da semana define a data."),
         ("Jump.StartPomodoro", "Start a Pomodoro", "Iniciar un Pomodoro", "Iniciar um Pomodoro"),
         ("Jump.OpenPlan", "Today's tasks", "Tareas de hoy", "Tarefas de hoje"),

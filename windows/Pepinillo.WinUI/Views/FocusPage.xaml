@@ -48,8 +48,7 @@
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
                             <FontIcon x:Name="ModeIcon" FontSize="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                             <TextBlock x:Name="TimeText" Style="{StaticResource Figure}" FontSize="76" HorizontalAlignment="Center"
-                                       Text="{x:Bind ViewModel.FormattedTime, Mode=OneWay}"
-                                       AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.TimerName')}"/>
+                                       Text="{x:Bind ViewModel.FormattedTime, Mode=OneWay}"/>
                             <StackPanel x:Name="CycleDots" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" MinHeight="8"/>
                         </StackPanel>
                     </Grid>

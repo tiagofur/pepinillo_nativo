@@ -26,6 +26,9 @@ public sealed partial class PlanPage : Page
     private readonly FocusViewModel _focus = App.Services.GetRequiredService<FocusViewModel>();
     private readonly DispatcherTimer _undoTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private bool _syncing;
+    private PlanRow? _shown;
+    private string _loadedTitle = string.Empty;
+    private string _loadedNotes = string.Empty;
 
     public PlanPage()
     {
@@ -41,6 +44,7 @@ public sealed partial class PlanPage : Page
         };
         Unloaded += (_, _) =>
         {
+            CommitText();
             ViewModel.PropertyChanged -= OnViewModelChanged;
             _undoTimer.Stop();
         };
@@ -89,7 +93,8 @@ public sealed partial class PlanPage : Page
                 _undoTimer.Stop();
                 if (ViewModel.UndoText.Length > 0)
                     _undoTimer.Start();
-                break;
+                UndoBar.Visibility = Visible(ViewModel.UndoText.Length > 0);
+                return;
             case nameof(PlanViewModel.ComposerText):
             case nameof(PlanViewModel.ComposerDateHint):
                 return;
@@ -144,6 +149,12 @@ public sealed partial class PlanPage : Page
 
     private void ShowInspector()
     {
+        ArrangeInspector();
+        FillInspector();
+    }
+
+    private void ArrangeInspector()
+    {
         var row = ViewModel.Selected;
         var wide = ActualWidth >= SideInspectorWidth;
         Inspector.Visibility = Visible(row != null);
@@ -153,12 +164,24 @@ public sealed partial class PlanPage : Page
             : wide ? new GridLength(328) : new GridLength(1, GridUnitType.Star);
         ListColumn.Width = row != null && !wide ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         Inspector.Margin = new Thickness(wide ? 0 : 20, 16, 20, 20);
+    }
+
+    private void FillInspector()
+    {
+        var row = ViewModel.Selected;
+        var sameTask = row != null && row.Id == _shown?.Id;
+        if (!sameTask)
+            CommitText();
+        _shown = row;
         if (row == null)
             return;
 
         _syncing = true;
-        TitleBox.Text = row.Title;
-        NotesBox.Text = row.Task.Description ?? string.Empty;
+        // Text the user is still typing wins over a refresh of the same task.
+        if (!sameTask || TitleBox.Text == _loadedTitle)
+            _loadedTitle = Load(TitleBox, row.Title);
+        if (!sameTask || NotesBox.Text == _loadedNotes)
+            _loadedNotes = Load(NotesBox, row.Task.Description ?? string.Empty);
         DuePicker.Date = row.Task.DueDate is { } due
             ? new DateTimeOffset(DateTime.SpecifyKind(due.Date, DateTimeKind.Local))
             : null;
@@ -171,7 +194,47 @@ public sealed partial class PlanPage : Page
         _syncing = false;
     }
 
-    private void Page_SizeChanged(object sender, SizeChangedEventArgs e) => ShowInspector();
+    // Writing the same text again would move the cursor. The box keeps its own line endings.
+    private static string Load(TextBox box, string text)
+    {
+        if (Lines(box.Text) != Lines(text))
+            box.Text = text;
+        return box.Text;
+    }
+
+    // TextBox uses CR alone for new lines.
+    private static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+
+    /// <summary>
+    /// Saves the title and notes being typed, in the task they belong to: the
+    /// focus event can arrive when another task is already selected.
+    /// </summary>
+    public async void CommitText()
+    {
+        if (_shown is not { } row)
+            return;
+
+        var title = TitleBox.Text.Trim();
+        var notes = Lines(NotesBox.Text);
+        var newTitle = title.Length > 0 && TitleBox.Text != _loadedTitle && title != row.Title;
+        var newNotes = NotesBox.Text != _loadedNotes;
+        if (title.Length == 0)
+            TitleBox.Text = row.Title;
+        _loadedTitle = TitleBox.Text;
+        _loadedNotes = NotesBox.Text;
+        if (!newTitle && !newNotes)
+            return;
+
+        await ViewModel.EditAsync(new[] { row }, t =>
+        {
+            if (newTitle)
+                t.Title = title;
+            if (newNotes)
+                t.Description = notes;
+        });
+    }
+
+    private void Page_SizeChanged(object sender, SizeChangedEventArgs e) => ArrangeInspector();
 
     private void Sort_Click(object sender, RoutedEventArgs e)
     {
@@ -331,22 +394,7 @@ public sealed partial class PlanPage : Page
         NotesBox.Focus(FocusState.Programmatic);
     }
 
-    private void Title_LostFocus(object sender, RoutedEventArgs e)
-    {
-        var title = TitleBox.Text.Trim();
-        if (title.Length == 0)
-            TitleBox.Text = ViewModel.Selected?.Title ?? string.Empty;
-        else if (title != ViewModel.Selected?.Title)
-            Edit(t => t.Title = title);
-    }
-
-    private void Notes_LostFocus(object sender, RoutedEventArgs e)
-    {
-        // TextBox uses CR alone for new lines.
-        var notes = NotesBox.Text.Replace("\r\n", "\n").Replace('\r', '\n');
-        if (notes != (ViewModel.Selected?.Task.Description ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n'))
-            Edit(t => t.Description = notes);
-    }
+    private void Text_LostFocus(object sender, RoutedEventArgs e) => CommitText();
 
     private void Due_DateChanged(CalendarDatePicker sender, CalendarDatePickerDateChangedEventArgs args) =>
         Edit(t => t.DueDate = args.NewDate?.Date);

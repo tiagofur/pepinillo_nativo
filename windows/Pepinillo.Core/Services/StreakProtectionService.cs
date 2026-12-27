@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Pepinillo.Core.Models;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.Services;
 
@@ -34,7 +35,7 @@ public sealed class StreakProtectionService : IStreakProtectionService
         if (!_entitlements.IsPremium)
             return false;
 
-        var settings = await EnsureWeekAsync(utcNow).ConfigureAwait(false);
+        var settings = await EnsureWeekAsync(LocalDay.Of(utcNow)).ConfigureAwait(false);
         return settings.StreakProtectionUsesThisWeek < MaxSkipsPerWeek;
     }
 
@@ -43,7 +44,7 @@ public sealed class StreakProtectionService : IStreakProtectionService
         if (!_entitlements.IsPremium)
             return false;
 
-        var settings = await EnsureWeekAsync(utcNow).ConfigureAwait(false);
+        var settings = await EnsureWeekAsync(LocalDay.Of(utcNow)).ConfigureAwait(false);
         if (settings.StreakProtectionUsesThisWeek >= MaxSkipsPerWeek)
             return false;
 
@@ -92,7 +93,7 @@ public sealed class StreakProtectionService : IStreakProtectionService
             };
         }
 
-        var settings = await EnsureWeekAsync(utcNow).ConfigureAwait(false);
+        var settings = await EnsureWeekAsync(LocalDay.Of(utcNow)).ConfigureAwait(false);
         var used = settings.StreakProtectionUsesThisWeek >= MaxSkipsPerWeek;
         return new StreakProtectionStatus
         {
@@ -105,9 +106,10 @@ public sealed class StreakProtectionService : IStreakProtectionService
         };
     }
 
-    private async Task<UserSettings> EnsureWeekAsync(DateTime utcNow)
+    // Streaks count local days, so the free day of the week follows the local calendar too.
+    private async Task<UserSettings> EnsureWeekAsync(DateTime localDay)
     {
-        var weekStart = GetIsoWeekStartUtc(utcNow);
+        var weekStart = GetIsoWeekStartUtc(localDay);
         var settings = await _settings.GetSettingsAsync().ConfigureAwait(false);
         var stored = settings.StreakProtectionWeekStartUtc?.Date;
         if (stored != weekStart)

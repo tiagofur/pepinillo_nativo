@@ -152,8 +152,10 @@ public class TaskService : ITaskService
         existing.Priority = Math.Clamp(task.Priority, 0, 3);
         existing.EnergyLevel = NormalizeEnergy(task.EnergyLevel);
         var recurrence = NormalizeRecurrence(task.RecurrenceRule);
-        if (recurrence != null && !_entitlements.CanUseRecurrence)
-            recurrence = null;
+        // The caller may edit this same tracked object, so the stored rule is the original value.
+        var stored = _dbContext.Entry(existing).Property(t => t.RecurrenceRule).OriginalValue;
+        if (recurrence != null && recurrence != stored && !_entitlements.CanUseRecurrence)
+            recurrence = stored; // A plan that ended keeps the rules it had; only new ones need a plan.
         existing.RecurrenceRule = recurrence;
         existing.DueDate = task.DueDate;
         existing.CompletedMinutes = task.CompletedMinutes;

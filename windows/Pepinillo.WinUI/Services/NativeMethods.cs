@@ -20,6 +20,11 @@ internal static class NativeMethods
     public const uint ES_DISPLAY_REQUIRED = 0x00000002;
     public const uint ES_CONTINUOUS = 0x80000000;
 
+    public const uint MB_ICONERROR = 0x00000010;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
+
     public const nuint SubclassId = 0x50455049; // 'PEPI'
 
     public delegate nint SubclassProc(

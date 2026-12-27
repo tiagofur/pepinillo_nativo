@@ -151,19 +151,22 @@ public partial class PlanViewModel : ObservableObject
             _ => null
         };
 
-        var created = await CreateAsync(parsed.Title, due);
+        var created = await CreateAsync(parsed.Title, due, EnergyFilter);
         if (created == null)
+        {
+            PremiumFeatureRequested?.Invoke(this, "unlimited_tasks");
             return;
+        }
 
         ComposerText = string.Empty;
         await ReloadAsync(created.Id);
     }
 
-    /// <summary>Quick capture: same parsing as the composer, without touching the section. False when the free limit blocks it.</summary>
+    /// <summary>Quick capture: same parsing as the composer, without the section or the filters of a page the user may not be looking at. False when the free limit blocks it.</summary>
     public async Task<bool> CaptureAsync(string text)
     {
         var parsed = NaturalDateParser.Parse(text, _now());
-        if (parsed.Title.Length == 0 || await CreateAsync(parsed.Title, parsed.Date) == null)
+        if (parsed.Title.Length == 0 || await CreateAsync(parsed.Title, parsed.Date, energy: string.Empty) == null)
             return false;
 
         await ReloadAsync(Selected?.Id);
@@ -322,16 +325,15 @@ public partial class PlanViewModel : ObservableObject
             ? RelativeDay.Label(date, _localizer, _now().Date)
             : string.Empty;
 
-    private async Task<TaskItem?> CreateAsync(string title, DateTime? due)
+    private async Task<TaskItem?> CreateAsync(string title, DateTime? due, string energy)
     {
         try
         {
-            return await _tasks.CreateTaskAsync(title, dueDate: due, energyLevel: EnergyFilter);
+            return await _tasks.CreateTaskAsync(title, dueDate: due, energyLevel: energy);
         }
         catch (InvalidOperationException)
         {
             // The service refuses only for plan limits here.
-            PremiumFeatureRequested?.Invoke(this, "unlimited_tasks");
             return null;
         }
     }

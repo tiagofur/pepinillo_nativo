@@ -33,7 +33,7 @@ public sealed partial class OnboardingPage : Page
             ViewModel.Completed += OnCompleted;
             ViewModel.PropertyChanged += OnChanged;
             ViewModel.ResetWizard();
-            await ViewModel.ApplyLanguageFromSettingsAsync();
+            await ViewModel.ApplySettingsAsync();
             Refresh();
         };
         Unloaded += (_, _) =>
@@ -45,8 +45,11 @@ public sealed partial class OnboardingPage : Page
 
     public OnboardingViewModel ViewModel { get; }
 
-    private void OnCompleted(object? sender, EventArgs e) =>
+    private void OnCompleted(object? sender, EventArgs e)
+    {
+        App.Services.GetRequiredService<FocusViewModel>().UsePreferredMode();
         (App.MainWindowInstance as MainWindow)?.ExitOnboardingMode();
+    }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e)
     {

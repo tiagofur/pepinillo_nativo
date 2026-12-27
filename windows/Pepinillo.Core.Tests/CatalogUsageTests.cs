@@ -48,6 +48,9 @@ public class CatalogUsageTests
 
         Assert.All(AudioPlayerService.BuildCatalog(), t => Assert.Contains($"Sound.{t.Id}", known));
         Assert.All(new[] { "Classic", "Forest", "Ocean", "Sunset" }, p => Assert.Contains($"Settings.Palette{p}", known));
+        Assert.All(
+            new[] { "first_session", "weekly_streak", "pomodoro_master", "deep_diver", "century_club", "early_bird" },
+            id => Assert.Contains($"Achievement.{id}.Hint", known));
         Assert.All(Enum.GetNames<ModeSuggestionSource>(), s => Assert.Contains($"Focus.Suggestion{s}", known));
     }
 

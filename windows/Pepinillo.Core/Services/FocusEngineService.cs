@@ -112,6 +112,12 @@ public class FocusEngineService : IFocusEngineService, IDisposable
         }
     }
 
+    public void UnlinkTask()
+    {
+        lock (_gate)
+            LinkedTaskId = null;
+    }
+
     public void Start()
     {
         lock (_gate)

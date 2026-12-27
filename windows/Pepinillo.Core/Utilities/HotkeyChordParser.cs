@@ -99,7 +99,8 @@ public static class HotkeyChordParser
 
         if (key == '\0')
             return false;
-        if (!win && !shift && !ctrl && !alt)
+        // Shift alone would take a capital letter away from every program.
+        if (!win && !ctrl && !alt)
             return false;
 
         chord = new HotkeyChord(win, shift, ctrl, alt, key);

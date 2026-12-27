@@ -33,7 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
         services.AddSingleton<ISoundscapeSessionCoordinator, SoundscapeSessionCoordinator>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        services.AddSingleton(_ => new System.Net.Http.HttpClient());
+        services.AddSingleton(_ => new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) });
         services.AddSingleton<IBackendApiClient, BackendApiClient>();
         services.AddSingleton<IStoreCommerceService, StoreCommerceService>();
         services.AddSingleton<IEntitlementService, EntitlementService>();

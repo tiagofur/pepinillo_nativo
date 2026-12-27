@@ -183,10 +183,9 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
     {
         CancelFade();
 
-        if (fade && IsPlayingOrPaused())
-        {
-            await FadeToAsync(0).ConfigureAwait(false);
-        }
+        // Something else started to play meanwhile: stopping now would cut it.
+        if (fade && IsPlayingOrPaused() && !await FadeToAsync(0).ConfigureAwait(false))
+            return;
 
         lock (_gate)
         {
@@ -221,8 +220,8 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
 
         CancelFade();
 
-        if (fade)
-            await FadeToAsync(0).ConfigureAwait(false);
+        if (fade && !await FadeToAsync(0).ConfigureAwait(false))
+            return;
 
         try { _player.Pause(); } catch { /* ignore */ }
 
@@ -328,7 +327,8 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
         _fadeCts = null;
     }
 
-    private async Task FadeToAsync(double targetVolume)
+    /// <summary>False when another command took over before the end.</summary>
+    private async Task<bool> FadeToAsync(double targetVolume)
     {
         targetVolume = Math.Clamp(targetVolume, 0, 1);
         var cts = new CancellationTokenSource();
@@ -354,10 +354,12 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
                 try { _player.Volume = Math.Clamp(v, 0, 1); } catch { /* ignore */ }
                 await Task.Delay(stepMs, token).ConfigureAwait(false);
             }
+
+            return true;
         }
         catch (OperationCanceledException)
         {
-            // superseded by another fade/command
+            return false;
         }
     }
 }

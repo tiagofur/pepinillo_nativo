@@ -115,6 +115,7 @@ internal static class UiTour
         await Shot(main, "focus-idle", "Focus");
         main.NavigateToTag("Paywall");
         await Shot(main, "plus", "Paywall");
+        await Shot(main, "statistics-free", "Statistics");
 
         entitlements.ApplyStatus(new SubscriptionStatus { Tier = EntitlementTier.PepinilloPlus });
         main.ApplyNavigationLabels();
@@ -191,7 +192,7 @@ internal static class UiTour
         var task = plan.Rows.FirstOrDefault()?.Task.Id;
         await focus.RestoreAsync(new FocusEngineSnapshot(
             FocusMode.Pomodoro, false, false, 1500, 1500, 560, 1, task, Guid.NewGuid(),
-            DateTime.UtcNow.AddSeconds(-560), DateTime.UtcNow));
+            DateTime.UtcNow.AddSeconds(-560), DateTime.UtcNow), TimeSpan.FromHours(12));
         if (focus.CanStart)
             focus.TogglePlayPause();
     }

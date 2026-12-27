@@ -35,6 +35,7 @@ public class HotkeyChordParserTests
     [InlineData("Win+")]
     [InlineData("Win+Shift")]
     [InlineData("Shift+P+Q")]
+    [InlineData("Shift+P")]
     [InlineData("Win+F1")]
     [InlineData("++P")]
     public void TryParse_InvalidChords_Fails(string? input)

@@ -30,6 +30,7 @@ public sealed class DesktopShellCoordinator : IDisposable
     private readonly AppUsageService _usage;
     private readonly ReminderService _reminders;
     private readonly FocusViewModel _focus;
+    private readonly IEntitlementService _entitlements;
     private readonly DispatcherTimer _saver = new() { Interval = TimeSpan.FromSeconds(15) };
 
     private MainWindow? _main;
@@ -49,7 +50,8 @@ public sealed class DesktopShellCoordinator : IDisposable
         IAudioPlayerService audio,
         AppUsageService usage,
         ReminderService reminders,
-        FocusViewModel focus)
+        FocusViewModel focus,
+        IEntitlementService entitlements)
     {
         _tray = tray;
         _hotkeys = hotkeys;
@@ -60,6 +62,7 @@ public sealed class DesktopShellCoordinator : IDisposable
         _usage = usage;
         _reminders = reminders;
         _focus = focus;
+        _entitlements = entitlements;
     }
 
     public async Task AttachAsync(MainWindow main)
@@ -68,6 +71,9 @@ public sealed class DesktopShellCoordinator : IDisposable
         _settings = await _settingsService.GetSettingsAsync();
         _taskbar = new TaskbarProgress(WindowNative.GetWindowHandle(main));
         main.AppWindow.Closing += OnClosing;
+
+        // Shortcuts, the tray and a restored session work before the Focus page opens.
+        await _focus.InitializeAsync();
 
         _tray.OpenRequested += (_, _) => ShowMain();
         _tray.PanelRequested += (_, _) => TogglePanel();
@@ -82,6 +88,7 @@ public sealed class DesktopShellCoordinator : IDisposable
         _focus.PropertyChanged += OnFocusChanged;
         _focus.PhaseFinished += OnPhaseFinished;
         _saver.Tick += (_, _) => SaveSession();
+        _entitlements.Changed += (_, _) => main.DispatcherQueue.TryEnqueue(OnPlanChanged);
         await RestoreSessionAsync();
         Refresh();
         _reminders.Start();
@@ -181,6 +188,7 @@ public sealed class DesktopShellCoordinator : IDisposable
     private void Exit()
     {
         _exiting = true;
+        (_main?.CurrentPage as PlanPage)?.CommitText();
         SaveSession();
         _taskbar?.Clear();
         Dispose();
@@ -235,6 +243,15 @@ public sealed class DesktopShellCoordinator : IDisposable
             _taskbar?.Clear();
     }
 
+    private void OnPlanChanged()
+    {
+        ThemeHelper.Apply(_settings, _main);
+        _main?.ApplyNavigationLabels();
+        // These two read what is locked when they open.
+        if (_main?.CurrentTag is "Statistics" or "Calendar" && !Dialogs.IsOpen)
+            _main.ReloadPage();
+    }
+
     private void OnPhaseFinished(object? sender, bool focusPhase)
     {
         if (_settings.PlayCompletionSound)
@@ -257,9 +274,18 @@ public sealed class DesktopShellCoordinator : IDisposable
 
     private async Task RestoreSessionAsync()
     {
-        var saved = AppData.Read<FocusEngineSnapshot>(SessionFile);
-        AppData.Delete(SessionFile);
-        if (saved != null && DateTime.UtcNow - saved.SavedAtUtc < SessionKept)
-            await _focus.RestoreAsync(saved);
+        if (AppData.Read<FocusEngineSnapshot>(SessionFile) is not { } saved)
+            return;
+
+        try
+        {
+            // The file goes only once its time is safe somewhere else.
+            if (!await _focus.RestoreAsync(saved, SessionKept))
+                AppData.Delete(SessionFile);
+        }
+        catch (Exception ex)
+        {
+            AppData.Log(ex);
+        }
     }
 }

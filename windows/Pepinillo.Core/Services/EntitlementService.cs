@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Pepinillo.Core.Models;
 
@@ -13,11 +14,15 @@ public class EntitlementService : IEntitlementService
 
     private readonly IStoreCommerceService _commerce;
     private SubscriptionStatus? _overrideStatus;
+    private EntitlementTier _announced;
 
     public EntitlementService(IStoreCommerceService commerce)
     {
         _commerce = commerce;
+        _announced = CurrentTier;
     }
+
+    public event EventHandler? Changed;
 
     public SubscriptionStatus? CachedStatus => _overrideStatus ?? _commerce.CachedStatus;
 
@@ -47,10 +52,22 @@ public class EntitlementService : IEntitlementService
     {
         _overrideStatus = null;
         await _commerce.CheckStoreEntitlementsAsync();
+        Announce();
     }
 
     public void ApplyStatus(SubscriptionStatus status)
     {
-        _overrideStatus = status;
+        // What commerce just answered needs no override: one would hide the next answer.
+        _overrideStatus = ReferenceEquals(status, _commerce.CachedStatus) ? null : status;
+        Announce();
+    }
+
+    private void Announce()
+    {
+        if (_announced == CurrentTier)
+            return;
+
+        _announced = CurrentTier;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }

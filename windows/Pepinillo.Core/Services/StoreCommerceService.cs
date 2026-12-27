@@ -14,15 +14,24 @@ public class StoreCommerceService : IStoreCommerceService
     public const string EverywhereMonthlyStoreId = ProductCatalog.EverywhereMonthlyStoreId;
     public const string EverywhereAnnualStoreId = ProductCatalog.EverywhereAnnualStoreId;
 
+    /// <summary>How long a plan stands while its source cannot be reached.</summary>
+    public static readonly TimeSpan OfflineGrace = TimeSpan.FromDays(14);
+
     private readonly IBackendApiClient _backendClient;
+    private readonly IPlanMemory? _memory;
+    private readonly TimeProvider _clock;
 
     public SubscriptionStatus? CachedStatus { get; private set; }
 
     public string? LastError { get; protected set; }
 
-    public StoreCommerceService(IBackendApiClient backendClient)
+    public StoreCommerceService(IBackendApiClient backendClient, IPlanMemory? memory = null, TimeProvider? clock = null)
     {
         _backendClient = backendClient;
+        _memory = memory;
+        _clock = clock ?? TimeProvider.System;
+        // The plan of the last run, until the first check answers.
+        CachedStatus = Remembered()?.Status;
     }
 
     public virtual async Task<SubscriptionStatus> CheckStoreEntitlementsAsync()
@@ -30,11 +39,33 @@ public class StoreCommerceService : IStoreCommerceService
         LastError = null;
         var backend = await TryGetBackendStatusAsync();
         // Core default store surface: free (no StoreContext on non-Windows / tests).
-        var store = CreateFreeStatus();
-        var merged = MergeStatuses(backend, store);
+        return Settle(backend, CreateFreeStatus());
+    }
+
+    /// <summary>
+    /// Merges both sources into the plan in force. A source that did not answer
+    /// (null store, unconfirmed account) keeps the plan it confirmed last, for a while.
+    /// </summary>
+    protected SubscriptionStatus Settle(SubscriptionStatus? backend, SubscriptionStatus? store)
+    {
+        var merged = MergeStatuses(backend, store ?? CreateFreeStatus());
+        if (Remembered() is { } plan && (plan.FromStore ? store == null : backend is { IsConfirmed: false }))
+            merged = MergeStatuses(merged, plan.Status);
+        else
+            _memory?.Save(merged.IsActive ? new ConfirmedPlan(merged, UtcNow, ReferenceEquals(merged, store)) : null);
+
         CacheStatus(merged);
         return merged;
     }
+
+    private DateTime UtcNow => _clock.GetUtcNow().UtcDateTime;
+
+    private ConfirmedPlan? Remembered() =>
+        _memory?.Load() is { Status.IsActive: true } plan
+        && UtcNow - plan.ConfirmedAtUtc < OfflineGrace
+        && !(plan.Status.ExpirationDate < UtcNow)
+            ? plan
+            : null;
 
     /// <summary>
     /// Core restore re-runs entitlement check (backend + free). WinUI overrides with license re-scan.
@@ -49,9 +80,7 @@ public class StoreCommerceService : IStoreCommerceService
         catch (Exception ex)
         {
             LastError = $"Restore failed: {ex.Message}";
-            var free = CreateFreeStatus();
-            CacheStatus(free);
-            return free;
+            return Settle(await TryGetBackendStatusAsync(), store: null);
         }
     }
 

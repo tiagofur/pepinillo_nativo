@@ -33,6 +33,33 @@ public sealed class PlanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task QuickCapture_IgnoresTheFilterOfTheOpenPage()
+    {
+        _vm.EnergyFilter = "deep";
+
+        Assert.True(await _vm.CaptureAsync("Comprar pan"));
+
+        Assert.Equal(string.Empty, Assert.Single(await _tasks.GetAllTasksAsync()).EnergyLevel);
+    }
+
+    [Fact]
+    public async Task Editing_AfterThePlanEnded_KeepsTheRepetition()
+    {
+        await AddAsync("Contestar correos");
+        await _vm.SetRecurrenceAsync(_vm.Selected!, "FREQ=DAILY");
+        _entitlements.ApplyStatus(new SubscriptionStatus());
+
+        await _vm.EditAsync(new[] { _vm.Selected! }, t => t.Title = "Contestar mensajes");
+        Assert.Equal("FREQ=DAILY", _vm.Selected!.Task.RecurrenceRule);
+
+        await _vm.EditAsync(new[] { _vm.Selected! }, t => t.RecurrenceRule = "FREQ=WEEKLY");
+        Assert.Equal("FREQ=DAILY", _vm.Selected!.Task.RecurrenceRule);
+
+        await _vm.EditAsync(new[] { _vm.Selected! }, t => t.RecurrenceRule = null);
+        Assert.Null(_vm.Selected!.Task.RecurrenceRule);
+    }
+
+    [Fact]
     public async Task Composer_ReadsTheDate_AndSelectsTheNewTask()
     {
         _vm.ComposerText = "Llamar a Ana mañana";

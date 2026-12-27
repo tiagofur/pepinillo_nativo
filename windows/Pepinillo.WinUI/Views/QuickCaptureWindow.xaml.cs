@@ -55,9 +55,16 @@ public sealed partial class QuickCaptureWindow : Window
 
         e.Handled = true;
         Input.IsEnabled = false;
-        if (!await _plan.CaptureAsync(Input.Text))
-            App.Services.GetRequiredService<DesktopShellCoordinator>().ShowMain();
-        Dismiss();
+        if (await _plan.CaptureAsync(Input.Text))
+        {
+            Dismiss();
+            return;
+        }
+
+        // The plan limit blocks it: the text stays, to copy it or try again.
+        Input.IsEnabled = true;
+        Input.Focus(FocusState.Programmatic);
+        Hint.Text = Loc.T("Capture.Limit");
     }
 
     private void Dismiss()

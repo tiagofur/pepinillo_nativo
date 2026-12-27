@@ -85,7 +85,8 @@ public sealed partial class CalendarPage : Page
 
     private async Task EditBlockAsync(CalendarBlockRow? block, int minute)
     {
-        if (!ViewModel.CanPlan)
+        // A plan that ended still shows its blocks, and they can be deleted.
+        if (!ViewModel.CanPlan && block == null)
         {
             OnPremium(this, "time_blocking");
             return;
@@ -120,7 +121,8 @@ public sealed partial class CalendarPage : Page
             Content = form,
             PrimaryButtonText = Loc.T("Common.Save"),
             CloseButtonText = Loc.T("Common.Cancel"),
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = ContentDialogButton.Primary,
+            IsPrimaryButtonEnabled = ViewModel.CanPlan
         };
         if (block != null)
         {

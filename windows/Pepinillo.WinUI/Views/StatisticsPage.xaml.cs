@@ -55,8 +55,8 @@ public sealed partial class StatisticsPage : Page
         YearSegment.IsChecked = ViewModel.Range == StatisticsRange.Year;
         Chart.Show(ViewModel.Data);
         ModesEmpty.Visibility = HistoryEmpty.Visibility = Visible(ViewModel.IsEmpty);
-        WeeklyText.Text = Review(Reflect.WeeklyReview);
-        MonthlyText.Text = Review(Reflect.MonthlyReview);
+        WeeklyText.Text = Review(Reflect.WeeklyReview, "Statistics.WeeklyLocked");
+        MonthlyText.Text = Review(Reflect.MonthlyReview, "Statistics.MonthlyLocked");
         ReviewUpgrade.Visibility = Visible(Reflect.ShowReviewPaywallTeaser);
 
         var apps = App.Services.GetRequiredService<AppUsageService>().Top(8);
@@ -66,12 +66,12 @@ public sealed partial class StatisticsPage : Page
             Apps.Children.Add(AppLine(name, minutes));
     }
 
-    private static string Review(PeriodReviewSummary? review)
+    private static string Review(PeriodReviewSummary? review, string lockedKey)
     {
         if (review == null)
             return string.Empty;
         if (review.IsLocked)
-            return review.TeaserMessage;
+            return Loc.T(lockedKey);
 
         return Loc.F("Statistics.Review",
             review.FocusHours.ToString("0.#"),

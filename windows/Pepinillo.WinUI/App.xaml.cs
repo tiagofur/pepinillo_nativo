@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.DependencyInjection;
+using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
 using Pepinillo.WinUI.Services;
 using Windows.ApplicationModel.Activation;
@@ -43,7 +45,38 @@ public partial class App : Application
             return;
         }
 
-        Services = ConfigureServices();
+        MainWindow main;
+        UserSettings settings;
+        try
+        {
+            Services = ConfigureServices();
+            ListenToOtherStarts(instance);
+            settings = await PrepareAsync();
+            main = new MainWindow();
+            MainWindowInstance = main;
+            ThemeHelper.Apply(settings, main);
+            await Services.GetRequiredService<DesktopShellCoordinator>().AttachAsync(main);
+            main.Activate();
+        }
+        catch (Exception ex)
+        {
+            // Without this the process would stay alive, invisible, and block the next start.
+            FailStart(instance, ex);
+            return;
+        }
+
+        Services.GetRequiredService<JumpListService>().HandleArguments(LaunchArguments(activation) ?? args.Arguments);
+        RefreshPlan();
+        await Services.GetRequiredService<IWindowsStartupService>().ApplyAsync(settings.LaunchAtWindowsStartup);
+        await JumpListService.RegisterAsync();
+#if PEPINILLO_TOUR
+        await Tour.UiTour.RunAsync(main);
+#endif
+    }
+
+    /// <summary>Everything the window needs. Local only: the network never delays the start.</summary>
+    private static async Task<UserSettings> PrepareAsync()
+    {
         await Services.GetRequiredService<PepinilloDbContext>().Database.MigrateAsync();
 #if PEPINILLO_TOUR
         await Tour.UiTour.SeedAsync(Services.GetRequiredService<PepinilloDbContext>());
@@ -53,38 +86,45 @@ public partial class App : Application
 
         var settings = await Services.GetRequiredService<ISettingsService>().GetSettingsAsync();
         Loc.Service.SetLanguage(settings.PreferredLanguage);
-        await RestoreAccountAsync();
+        await Services.GetRequiredService<IBackendApiClient>().InitializeAsync();
+        return settings;
+    }
 
-        var main = new MainWindow();
-        MainWindowInstance = main;
-        ThemeHelper.Apply(settings, main);
-        await Services.GetRequiredService<DesktopShellCoordinator>().AttachAsync(main);
-        main.Activate();
-
-        var jumpList = Services.GetRequiredService<JumpListService>();
-        jumpList.HandleArguments(LaunchArguments(activation) ?? args.Arguments);
-        instance.Activated += (_, e) => main.DispatcherQueue.TryEnqueue(() =>
+    private static void ListenToOtherStarts(AppInstance instance)
+    {
+        var dispatcher = DispatcherQueue.GetForCurrentThread();
+        instance.Activated += (_, e) => dispatcher.TryEnqueue(() =>
         {
             var arguments = LaunchArguments(e);
             if (string.IsNullOrEmpty(arguments))
                 Services.GetRequiredService<DesktopShellCoordinator>().ShowMain();
             else
-                jumpList.HandleArguments(arguments);
+                Services.GetRequiredService<JumpListService>().HandleArguments(arguments);
         });
-
-        await Services.GetRequiredService<IWindowsStartupService>().ApplyAsync(settings.LaunchAtWindowsStartup);
-        await JumpListService.RegisterAsync();
-#if PEPINILLO_TOUR
-        await Tour.UiTour.RunAsync(main);
-#endif
     }
 
-    /// <summary>Session token and plan. Without network the app starts as it was.</summary>
-    private static async Task RestoreAccountAsync()
+    private static void FailStart(AppInstance instance, Exception exception)
+    {
+        AppData.Log(exception);
+        instance.UnregisterKey();
+#if !PEPINILLO_TOUR
+        // The settings may be what failed: speak the language of Windows.
+        var texts = new LocalizationService();
+        texts.SetLanguage(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        NativeMethods.MessageBox(
+            IntPtr.Zero,
+            string.Format(texts.GetString("App.StartFailed"), AppData.PathOf("errors.log")),
+            "Pepinillo",
+            NativeMethods.MB_ICONERROR);
+#endif
+        Environment.Exit(1);
+    }
+
+    /// <summary>Asks for the current plan while the window is already open, with the plan of the last run.</summary>
+    private static async void RefreshPlan()
     {
         try
         {
-            await Services.GetRequiredService<IBackendApiClient>().InitializeAsync();
             await Services.GetRequiredService<IEntitlementService>().RefreshAsync();
         }
         catch (Exception ex)
@@ -107,6 +147,7 @@ public partial class App : Application
         services.AddSingleton<IWindowsStartupService, WindowsStartupService>();
         services.AddSingleton<IAuthTokenStore, PasswordVaultTokenStore>();
         services.AddSingleton<IAudioPlayerService, WindowsMediaPlayerService>();
+        services.AddSingleton<IPlanMemory, PlanMemory>();
         services.AddSingleton<IStoreCommerceService, WindowsStoreCommerceService>();
         services.AddSingleton<IMiniTimerController, MiniTimerController>();
         services.AddSingleton<ITrayIconService, TrayIconService>();

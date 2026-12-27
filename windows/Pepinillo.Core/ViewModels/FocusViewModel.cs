@@ -254,6 +254,9 @@ public partial class FocusViewModel : ObservableObject
         UpdateCommandFlags();
     }
 
+    /// <summary>The welcome guide saved a mode: the next <see cref="InitializeAsync"/> uses it.</summary>
+    public void UsePreferredMode() => _preferredModeApplied = false;
+
     /// <summary>
     /// Configures Time Blocking from the day planner (W13). Does not auto-start — user presses Start on Focus.
     /// Returns false when free-tier blocked or a non-idle session is running.
@@ -390,6 +393,7 @@ public partial class FocusViewModel : ObservableObject
         if (!CanAdjustDuration)
             return;
 
+        _cachedSettings = await _settingsService.GetSettingsAsync();
         switch (SelectedMode)
         {
             case FocusMode.Pomodoro:
@@ -435,6 +439,7 @@ public partial class FocusViewModel : ObservableObject
         await _taskService.SetCompletedAsync(id, true);
         LinkedTaskId = null;
         ActiveTaskTitle = FreeFocusLabel();
+        _focusEngine.UnlinkTask();
         if (CurrentState is SessionState.Idle or SessionState.Completed)
             ConfigureIdleEngine();
         await LoadAvailableTasksAsync();
@@ -444,42 +449,18 @@ public partial class FocusViewModel : ObservableObject
     /// <summary>Whole seconds spent in the current phase.</summary>
     public int ElapsedSeconds => _focusEngine.ElapsedSeconds;
 
-    /// <summary>Phase in progress, to resume it after a restart.</summary>
-    public FocusEngineSnapshot? CaptureSnapshot() => _focusEngine.CaptureSnapshot();
-
-    /// <summary>Brings back a phase that a restart interrupted, paused.</summary>
-    public async Task<bool> RestoreAsync(FocusEngineSnapshot snapshot)
-    {
-        if (_entitlements != null && !_entitlements.CanUseFocusMode(snapshot.Mode))
-            return false;
-
-        SelectedMode = snapshot.Mode;
-        LinkedTaskId = snapshot.LinkedTaskId;
-        if (!_focusEngine.Restore(snapshot))
-            return false;
-
-        _preferredModeApplied = true;
-        if (LinkedTaskId is { } id)
-        {
-            var task = (await _taskService.GetAllTasksAsync()).FirstOrDefault(t => t.Id == id);
-            ActiveTaskTitle = task?.Title ?? FreeFocusLabel();
-        }
-
-        UpdateTimerDisplay();
-        UpdateCommandFlags();
-        return true;
-    }
-
     [RelayCommand]
     private void StartSession()
     {
-        if (!EnsureModeAllowed(SelectedMode))
+        // A phase already under way always goes on, even if the plan ended meanwhile.
+        var starts = CurrentState is SessionState.Idle or SessionState.Completed;
+        if (starts && !EnsureModeAllowed(SelectedMode))
             return;
 
         ApplySettingsToEngine(_cachedSettings);
         PaywallFeatureHint = string.Empty;
 
-        if (CurrentState is SessionState.Idle or SessionState.Completed)
+        if (starts)
         {
             // A block planned in the calendar keeps its own length.
             var duration = _preserveConfiguredSession
@@ -593,87 +574,6 @@ public partial class FocusViewModel : ObservableObject
         await LinkTask(null);
     }
 
-    /// <summary>
-    /// Applies the suggested mode when idle (premium), or opens paywall when locked/free.
-    /// </summary>
-    [RelayCommand]
-    private void ApplySuggestion()
-    {
-        if (ShowModeSuggestionLocked || _pendingModeSuggestion?.IsLocked == true)
-        {
-            var mi = T("Focus.ModeIntelligence", "Mode Intelligence");
-            PaywallFeatureHint = mi;
-            PremiumFeatureRequested?.Invoke(this, mi);
-            return;
-        }
-
-        if (_pendingModeSuggestion == null)
-            return;
-
-        if (CurrentState is not (SessionState.Idle or SessionState.Completed))
-            return;
-
-        var mode = _pendingModeSuggestion.SuggestedMode;
-        if (!EnsureModeAllowed(mode))
-            return;
-
-        PaywallFeatureHint = string.Empty;
-        SelectedMode = mode;
-        ApplySettingsToEngine(_cachedSettings);
-        var duration = ResolveDurationSeconds(mode, _cachedSettings);
-        _focusEngine.ConfigureSession(mode, duration, LinkedTaskId);
-        UpdateTimerDisplay();
-        UpdateCommandFlags();
-
-        // Hide after apply; user already switched.
-        _modeSuggestionDismissed = true;
-        ClearModeSuggestionUi();
-    }
-
-    [RelayCommand]
-    private void DismissSuggestion()
-    {
-        _modeSuggestionDismissed = true;
-        ClearModeSuggestionUi();
-    }
-
-    /// <summary>
-    /// Free-tier locked banner CTA — always routes to paywall for Mode Intelligence.
-    /// </summary>
-    [RelayCommand]
-    private void UpgradeModeIntelligence()
-    {
-        var mi = T("Focus.ModeIntelligence", "Mode Intelligence");
-        PaywallFeatureHint = mi;
-        PremiumFeatureRequested?.Invoke(this, mi);
-    }
-
-    [RelayCommand]
-    private async Task SaveJournalAsync()
-    {
-        if (PendingJournalSession == null)
-            return;
-
-        var rating = JournalEnergyRating is >= 1 and <= 5 ? JournalEnergyRating : (int?)null;
-        await _sessionService.UpdateJournalAsync(
-            PendingJournalSession.Id,
-            string.IsNullOrWhiteSpace(JournalNoteDraft) ? null : JournalNoteDraft.Trim(),
-            rating);
-
-        PendingJournalSession.JournalNote = JournalNoteDraft;
-        PendingJournalSession.EnergyRating = rating;
-        DismissJournal();
-    }
-
-    [RelayCommand]
-    private void DismissJournal()
-    {
-        PendingJournalSession = null;
-        JournalNoteDraft = string.Empty;
-        JournalEnergyRating = 0;
-        ShowJournalPanel = false;
-    }
-
     public async Task RefreshTodayAsync()
     {
         TodayMinutes = await _sessionService.GetTodayFocusMinutesAsync();
@@ -684,22 +584,6 @@ public partial class FocusViewModel : ObservableObject
         TodaySessions = sessions.Count;
         var (current, _, _) = await _sessionService.GetStreaksAsync();
         StreakDays = current;
-    }
-
-    // Two days is the shortest streak worth announcing.
-    private async Task CelebrateStreakRecordAsync(int bestBefore)
-    {
-        var (_, best, _) = await _sessionService.GetStreaksAsync();
-        if (best < 2 || best <= bestBefore || best <= _cachedSettings.LastCelebratedStreak)
-            return;
-
-        _cachedSettings.LastCelebratedStreak = best;
-        await _settingsService.SaveSettingsAsync(_cachedSettings);
-        if (!_cachedSettings.CelebrateStreakRecords)
-            return;
-
-        _notificationService.ShowStreakMilestoneToast(best);
-        StreakRecordReached?.Invoke(this, best);
     }
 
     public async Task LoadAvailableTasksAsync()
@@ -892,7 +776,6 @@ public partial class FocusViewModel : ObservableObject
             }
 
             await RefreshTodayAsync();
-            await CelebrateStreakRecordAsync(bestBefore);
             HistoryChanged?.Invoke(this, EventArgs.Empty);
 
             // Surface journaling after successful save.
@@ -903,6 +786,9 @@ public partial class FocusViewModel : ObservableObject
                 JournalEnergyRating = session.EnergyRating ?? 0;
                 ShowJournalPanel = true;
             }
+
+            // After the reflection: each opens a dialog, and the record can wait.
+            await CelebrateStreakRecordAsync(bestBefore);
 
             // Best-effort local-first sync (no crash on failure).
             if (_syncService != null)
@@ -922,115 +808,6 @@ public partial class FocusViewModel : ObservableObject
 
         UpdateTimerDisplay();
         UpdateCommandFlags();
-    }
-
-    /// <summary>
-    /// Recomputes Mode Intelligence from the last 30 days of local sessions.
-    /// </summary>
-    public async Task RefreshModeSuggestionAsync()
-    {
-        if (_modeIntelligence == null)
-        {
-            ClearModeSuggestionUi();
-            return;
-        }
-
-        if (_modeSuggestionDismissed)
-        {
-            ClearModeSuggestionUi();
-            return;
-        }
-
-        if (CurrentState is not (SessionState.Idle or SessionState.Completed))
-        {
-            ClearModeSuggestionUi();
-            return;
-        }
-
-        try
-        {
-            var utcNow = DateTime.UtcNow;
-            var rangeStart = utcNow.AddDays(-ModeIntelligenceService.GlobalLookbackDays);
-            var sessions = await _sessionService.GetSessionsInRangeAsync(rangeStart, utcNow.AddDays(1));
-
-            string? taskEnergy = null;
-            if (LinkedTaskId is Guid linkedId)
-            {
-                var linked = AvailableTasks.FirstOrDefault(t => t.Id == linkedId);
-                if (linked != null && !string.IsNullOrWhiteSpace(linked.EnergyLevel))
-                    taskEnergy = linked.EnergyLevel;
-            }
-
-            // Energy map across all tasks (open + completed) for energy-level aggregation.
-            IReadOnlyDictionary<Guid, string>? energyMap = null;
-            try
-            {
-                var allTasks = await _taskService.GetAllTasksAsync();
-                energyMap = allTasks
-                    .Where(t => !string.IsNullOrWhiteSpace(t.EnergyLevel))
-                    .GroupBy(t => t.Id)
-                    .ToDictionary(g => g.Key, g => g.First().EnergyLevel.Trim());
-
-                if (taskEnergy == null && LinkedTaskId is Guid id)
-                {
-                    var t = allTasks.FirstOrDefault(x => x.Id == id);
-                    if (t != null && !string.IsNullOrWhiteSpace(t.EnergyLevel))
-                        taskEnergy = t.EnergyLevel;
-                }
-            }
-            catch
-            {
-                energyMap = null;
-            }
-
-            var isPremium = _entitlements?.IsPremium == true;
-            var suggestion = _modeIntelligence.Suggest(
-                sessions,
-                LinkedTaskId,
-                taskEnergy,
-                utcNow,
-                isPremium,
-                energyMap);
-
-            if (suggestion == null)
-            {
-                ClearModeSuggestionUi();
-                return;
-            }
-
-            _pendingModeSuggestion = suggestion;
-            SuggestedModeLabel = ModeDisplayName(suggestion.SuggestedMode);
-
-            if (suggestion.IsLocked || !isPremium)
-            {
-                ShowModeSuggestion = false;
-                ShowModeSuggestionLocked = true;
-                SuggestionReason = T("Focus.ModeIntelligenceUpgrade", "Upgrade for Mode Intelligence");
-            }
-            else
-            {
-                ShowModeSuggestion = true;
-                ShowModeSuggestionLocked = false;
-                SuggestionReason = _localizer == null
-                    ? suggestion.Reason
-                    : string.Format(
-                        _localizer.GetString($"Focus.Suggestion{suggestion.Source}"),
-                        SuggestedModeLabel);
-            }
-        }
-        catch
-        {
-            ClearModeSuggestionUi();
-        }
-    }
-
-    private void ClearModeSuggestionUi()
-    {
-        ShowModeSuggestion = false;
-        ShowModeSuggestionLocked = false;
-        SuggestionReason = string.Empty;
-        SuggestedModeLabel = string.Empty;
-        _pendingModeSuggestion = null;
     }
 
     private void UpdateTimerDisplay()

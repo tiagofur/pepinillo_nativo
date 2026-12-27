@@ -114,15 +114,15 @@ public partial class OnboardingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Applies preferred language from settings so step titles/bodies recompute.
+    /// Starts from the saved language and mode, so replaying the guide keeps both.
     /// </summary>
-    public async Task ApplyLanguageFromSettingsAsync()
+    public async Task ApplySettingsAsync()
     {
-        if (_localizer == null) return;
         try
         {
             var settings = await _settingsService.GetSettingsAsync();
-            _localizer.SetLanguage(settings.PreferredLanguage);
+            SelectMode(settings.PreferredFocusMode);
+            _localizer?.SetLanguage(settings.PreferredLanguage);
             NotifyLocalizedProperties();
         }
         catch
