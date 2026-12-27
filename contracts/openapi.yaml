@@ -2327,7 +2327,10 @@ paths:
               $ref: "#/components/schemas/InitialUploadRequest"
       responses:
         "200":
-          description: Estado fusionado devuelto al cliente.
+          description: |
+            Estado fusionado devuelto al cliente. No incluye las sesiones recién
+            enviadas que el servidor guarda sin tarea, salvo que aquí sean más
+            nuevas: el cliente ya las tiene y puede conocer su tarea.
           content:
             application/json:
               schema:

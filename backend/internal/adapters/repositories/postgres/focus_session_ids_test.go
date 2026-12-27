@@ -74,13 +74,15 @@ func TestResolveSessionIDs(t *testing.T) {
 func TestResolveSessionIDsOncePerRow(t *testing.T) {
 	withNote := workSession("u1", legacyID)
 	withNote.JournalNote = "note"
+	rated := workSession("u1", upperID)
+	rated.SatisfactionRating = 4
 	newer := workSession("u1", upperID)
 	newer.UpdatedAt = newer.UpdatedAt.Add(time.Hour)
 	owned := []domain.FocusSession{workSession("u1", legacyID)}
 
-	got := resolveSessionIDs([]domain.FocusSession{withNote, workSession("u1", upperID)}, owned, nil)
-	if len(got) != 1 || got[0].JournalNote != "note" {
-		t.Fatalf("a tie must keep the note: %+v", got)
+	got := resolveSessionIDs([]domain.FocusSession{rated, withNote, workSession("u1", upperID)}, owned, nil)
+	if len(got) != 1 || got[0].JournalNote != "note" || got[0].SatisfactionRating != 4 {
+		t.Fatalf("a tie must keep the note and the rating: %+v", got)
 	}
 	got = resolveSessionIDs([]domain.FocusSession{withNote, newer}, owned, nil)
 	if len(got) != 1 || !got[0].UpdatedAt.Equal(newer.UpdatedAt) || got[0].ID != legacyID {
@@ -143,8 +145,30 @@ func TestUpsertSessionBatchDoesNotDuplicate(t *testing.T) {
 	noted := first
 	noted.JournalNote, noted.SatisfactionRating = "from iOS", 4
 	push(noted)
-	if row := only(me); row.ID != upperID || row.JournalNote != "from iOS" {
+	if row := only(me); row.ID != upperID || row.JournalNote != "from iOS" || row.TaskID != nil {
 		t.Fatalf("stored %q with note %q", row.ID, row.JournalNote)
+	}
+
+	// The task reaches the server after the session. Web names it by syncId; a
+	// task of another user does not count.
+	title, taskSyncID, strangeSyncID := "Mine", "sync-session-mine", "sync-session-victim"
+	mine := domain.Task{SyncID: taskSyncID, UserID: me, Title: &title, TrackingMode: "pomodoro", UpdatedAt: sessionStart}
+	theirs := domain.Task{SyncID: strangeSyncID, UserID: victim, Title: &title, TrackingMode: "pomodoro", UpdatedAt: sessionStart}
+	for _, task := range []*domain.Task{&mine, &theirs} {
+		if err := db.Create(task).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	linked := first
+	linked.TaskSyncID = &strangeSyncID
+	push(linked)
+	if row := only(me); row.TaskID != nil {
+		t.Fatalf("linked to a task of another user: %d", *row.TaskID)
+	}
+	linked.TaskSyncID = &taskSyncID
+	push(linked)
+	if row := only(me); row.TaskID == nil || *row.TaskID != mine.ID {
+		t.Fatalf("task = %v, want %d", row.TaskID, mine.ID)
 	}
 
 	// Another device sends back the copy that it pulled, incomplete and with the
@@ -155,7 +179,7 @@ func TestUpsertSessionBatchDoesNotDuplicate(t *testing.T) {
 	echo.ElapsedSeconds = 1
 	push(echo)
 	if row := only(me); row.JournalNote != "from iOS" || row.SatisfactionRating != 4 || row.PauseCount != 2 ||
-		row.Mode != "pomodoro" || row.Phase != "work" || row.ElapsedSeconds != 1500 || row.EndedAt == nil {
+		row.Mode != "pomodoro" || row.Phase != "work" || row.TaskID == nil || row.ElapsedSeconds != 1500 || row.EndedAt == nil {
 		t.Fatalf("an incomplete copy changed the row: %+v", row)
 	}
 
@@ -166,7 +190,7 @@ func TestUpsertSessionBatchDoesNotDuplicate(t *testing.T) {
 	edited.UpdatedAt = sessionStart.Add(time.Hour)
 	push(edited)
 	push(noted)
-	if row := only(me); row.ID != upperID || row.JournalNote != "from Windows" {
+	if row := only(me); row.ID != upperID || row.JournalNote != "from Windows" || row.TaskID == nil || row.PauseCount != 2 {
 		t.Fatalf("stored %q with note %q", row.ID, row.JournalNote)
 	}
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"time"
 
@@ -252,11 +253,15 @@ func (r *FocusRepository) GetTaskStats(ctx context.Context, userID string, taskI
 // transition NULL→set, never back (the domain has no reopen; a NULL incoming
 // ended_at over a closed row is always a stale copy, not a reopen).
 //
-// A tie only brings a note or a rating. iOS sends startedAt as updatedAt, so
-// what the user writes after the first sync arrives with the same timestamp.
-// Everything else stays: web and iOS also send back copies that they pulled,
-// with the same timestamp and without the task, the phase or the pauses.
-// Limit: an old note that is not empty replaces a newer one on a tie.
+// What clients leave out never erases what is stored: no client says that a
+// session was unlinked from its task, and Windows sends its edits without the
+// task or the pauses. So the link stays and the counters only grow.
+//
+// A tie only fills in a task, a note or a rating. iOS sends startedAt as
+// updatedAt, so what the user writes after the first sync arrives with the same
+// timestamp. Web and iOS also send back copies that they pulled, incomplete and
+// with the same timestamp. Limit: an old note that is not empty replaces a newer
+// one on a tie.
 //
 // The user_id condition keeps the row of another user untouched even if it
 // appears between the ID check in UpsertSessionBatch and this insert.
@@ -264,13 +269,16 @@ func sessionUpsertConflict() clause.OnConflict {
 	assignments := map[string]any{
 		"ended_at":            newerWins("ended_at", "COALESCE(EXCLUDED.ended_at, focus_sessions.ended_at)", "FALSE"),
 		"journal_note":        newerWins("journal_note", "EXCLUDED.journal_note", "EXCLUDED.journal_note <> ''"),
+		"task_id":             newerWins("task_id", "COALESCE(EXCLUDED.task_id, focus_sessions.task_id)", "focus_sessions.task_id IS NULL"),
 		"satisfaction_rating": newerWins("satisfaction_rating", "EXCLUDED.satisfaction_rating", "EXCLUDED.satisfaction_rating > 0"),
 	}
 	for _, column := range []string{
-		"duration_seconds", "elapsed_seconds", "task_id", "mode", "phase", "was_completed", "pause_count",
-		"total_pause_seconds", "interruptions", "pomodoro_number", "updated_at",
+		"duration_seconds", "elapsed_seconds", "mode", "phase", "was_completed", "updated_at",
 	} {
 		assignments[column] = newerWins(column, "EXCLUDED."+column, "FALSE")
+	}
+	for _, column := range []string{"pause_count", "total_pause_seconds", "interruptions", "pomodoro_number"} {
+		assignments[column] = newerWins(column, "GREATEST(EXCLUDED."+column+", focus_sessions."+column+")", "FALSE")
 	}
 	return clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
@@ -325,6 +333,9 @@ func (r *FocusRepository) UpsertSessionBatch(ctx context.Context, sessions []dom
 		}
 
 		resolved := resolveSessionIDs(sessions, owned, foreignIDs)
+		if err := linkTasksBySyncID(tx, userID, resolved); err != nil {
+			return err
+		}
 		return tx.Clauses(sessionUpsertConflict()).Create(&resolved).Error
 	})
 }
@@ -378,13 +389,62 @@ func resolveSessionIDs(sessions, owned []domain.FocusSession, foreignIDs []strin
 			out = append(out, session)
 			continue
 		}
-		kept := out[at]
-		if session.UpdatedAt.After(kept.UpdatedAt) ||
-			(session.UpdatedAt.Equal(kept.UpdatedAt) && kept.JournalNote == "") {
-			out[at] = session
+		out[at] = combineCopies(out[at], session)
+	}
+	// Two devices that send the same sessions lock the rows in the same order.
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// combineCopies joins two copies of a session with the rules of
+// sessionUpsertConflict.
+func combineCopies(kept, other domain.FocusSession) domain.FocusSession {
+	if other.UpdatedAt.After(kept.UpdatedAt) {
+		kept, other = other, kept
+	}
+	if kept.TaskID == nil && kept.TaskSyncID == nil {
+		kept.TaskID, kept.TaskSyncID = other.TaskID, other.TaskSyncID
+	}
+	if kept.UpdatedAt.Equal(other.UpdatedAt) {
+		if kept.JournalNote == "" {
+			kept.JournalNote = other.JournalNote
+		}
+		if kept.SatisfactionRating == 0 {
+			kept.SatisfactionRating = other.SatisfactionRating
 		}
 	}
-	return out
+	return kept
+}
+
+// linkTasksBySyncID sets the task of the sessions that name it by syncId, as web
+// does. Only tasks of the same user count.
+func linkTasksBySyncID(tx *gorm.DB, userID string, sessions []domain.FocusSession) error {
+	var syncIDs []string
+	for _, session := range sessions {
+		if session.TaskID == nil && session.TaskSyncID != nil && *session.TaskSyncID != "" {
+			syncIDs = append(syncIDs, *session.TaskSyncID)
+		}
+	}
+	if len(syncIDs) == 0 {
+		return nil
+	}
+	var tasks []domain.Task
+	if err := tx.Select("id", "sync_id").Where("user_id = ? AND sync_id IN ?", userID, syncIDs).Find(&tasks).Error; err != nil {
+		return fmt.Errorf("resolve session tasks: %w", err)
+	}
+	idBySyncID := make(map[string]int, len(tasks))
+	for _, task := range tasks {
+		idBySyncID[task.SyncID] = task.ID
+	}
+	for i := range sessions {
+		if sessions[i].TaskID != nil || sessions[i].TaskSyncID == nil {
+			continue
+		}
+		if id, ok := idBySyncID[*sessions[i].TaskSyncID]; ok {
+			sessions[i].TaskID = &id
+		}
+	}
+	return nil
 }
 
 // sessionContent identifies a session without its ID.
