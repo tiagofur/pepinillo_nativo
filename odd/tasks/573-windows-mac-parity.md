@@ -16,17 +16,19 @@ Autorización: pedido explícito del dueño (2026-12-27), que saca a Windows de 
 
 - `windows/**`, `.github/workflows/windows-build.yml`
 - `docs/product-map.md`, `docs/prd-v2.md`, `docs/strategy/PLATFORM_DECISIONS.md`, `docs/verification.md`, `AGENTS.md`, `README.md`
-- Este documento
+- `odd/tasks/573-windows-mac-parity.md`
 
 ## Tareas
 
 - [x] Motor, estadísticas, plan y migración de preferencias en `Pepinillo.Core` con pruebas.
 - [x] Pantallas, ventanas flotantes y servicios de escritorio en `Pepinillo.WinUI`.
 - [x] Recorrido de la interfaz en CI: abre cada sección y guarda capturas.
-- [ ] Doble revisión independiente y una ronda de correcciones.
+- [x] Doble revisión independiente y una ronda de correcciones.
 
 ## Fuera de alcance
 
 - Sin equivalente en Windows: iCloud/CloudKit, Notch, Spotlight y Servicios, Live Activities. Windows tampoco deja que una app active No molestar.
 - Queda para después: reportes con IA de la nube y calendarios externos.
 - Compras reales de Microsoft Store y equipo físico: #568 y #575.
+- `BackendApiClient` ya apuntaba a `https://api.pepinillo.app/v1`, y sus rutas empiezan con `/`, así que `/v1` se pierde; el contrato declara `https://api.ppn.creapolis.dev/api/v1`. La cuenta y la sincronización de Windows necesitan un issue propio.
+- Los atajos con Ctrl+Alt equivalen a AltGr: en el teclado polaco y en el inglés internacional tapan algún carácter. Se cambian o se quitan en Ajustes.
