@@ -114,8 +114,11 @@ expiración) o `.everywherePlus` (con expiración).
 - **Web (`web/`)**: companion Svelte 5/SvelteKit 2 con shell offline W1 y
   auth/sync W2 explorados; solo regresa con demanda clara de usuarios o
   justificación de negocio.
-- **Windows (`windows/`)**: viabilidad técnica validada (W0–W15); solo regresa
-  con tracción móvil probada.
+
+### Reanudada, sin publicar
+- **Windows (`windows/`)**: reanudada el 2026-12-27 por decisión del dueño del
+  producto (epic #573). Busca la paridad con macOS que Windows permite; no entra
+  en la paridad obligatoria hasta publicarse (#575, #568).
 
 Detalles: `docs/strategy/PLATFORM_DECISIONS.md`.
 

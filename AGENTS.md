@@ -80,8 +80,8 @@ un PRD antiguo, y registra la discrepancia en la fuente de verdad apropiada.
   **macOS (`PepinilloMac`)**, **Android**, **Wear OS**, **Backend Go** y
   **Web (`web/`)** (reactivada con autorización explícita en el epic #809:
   PWA completa + landing + guías + Stripe para `pepinillo.app`).
-  **Windows (`windows/`)** sigue **en pausa**; no expandirlo sin autorización
-  explícita.
+  **Windows (`windows/`)** se reanudó con autorización explícita (epic #573),
+  sin entrar todavía en la paridad obligatoria: no está publicada.
 - **Paridad cross-platform activa:** todo fix o feature del motor de foco
   (`Pomodoro`, `Flowtime`, `TimeBlock`, `Stopwatch`), sesiones o tareas mantiene
   paridad funcional entre iOS, watchOS, macOS, Android, Wear OS y Web.
@@ -137,7 +137,7 @@ web/          → App web PWA para `app.pepinillo.app` (epic #809; Svelte 5 +
                 Touch-first, diseño híbrido familiar Apple/Android.
 landing/      → Sitio marketing (`/`) + guías (`/guides*`) para `pepinillo.app`
                 (SvelteKit 2 + adapter-static).
-windows/      → [EN PAUSA] Cliente de escritorio (C# / .NET / WinUI 3).
+windows/      → [REANUDADA, #573] Cliente de escritorio (C# / .NET / WinUI 3).
 ```
 
 ---

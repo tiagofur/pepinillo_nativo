@@ -52,8 +52,8 @@ Or download **pepinillo-windows-msix** from GitHub Actions on this branch.
 
 ### B2 Functional smoke (P0–P2)
 
-- [ ] App launches; nav Focus / Tasks / Analytics / Soundscapes / Account / Paywall / Settings
-- [ ] Pomodoro cycle + Stopwatch complete → session in Analytics
+- [ ] App launches; nav Focus / Plan / Dashboard / Statistics / Calendar / Account / Help / Paywall / Settings
+- [ ] Pomodoro cycle + Stopwatch complete → session in Statistics
 - [ ] Flowtime / Time Block start & complete
 - [ ] Journal note saves after session
 - [ ] Tasks: create, priority/energy, complete, subtask
@@ -61,7 +61,7 @@ Or download **pepinillo-windows-msix** from GitHub Actions on this branch.
 - [ ] Theme Light/Dark/System
 - [ ] Tray: Start/Pause, Show, Exit; close-to-tray if enabled
 - [ ] Mini timer Compact Overlay from Focus + hotkey
-- [ ] Hotkeys Win+Shift+P/S/M (or note conflict)
+- [ ] Hotkeys Ctrl+Alt+F/S/X/M/T/P (or note conflict)
 - [ ] Toasts on phase complete (if permitted)
 - [ ] Account login/register fails gracefully offline
 - [ ] Paywall opens; free tier works offline

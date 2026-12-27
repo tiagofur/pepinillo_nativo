@@ -50,7 +50,7 @@ Calm focus timer and task OS for deep work. Pomodoro, Flowtime, tasks, analytics
 
 ### Windows-native power
 - **System tray** status and controls
-- **Compact Overlay** mini-timer (always on top)
+- **Floating** mini-timer (always on top)
 - **Global hotkeys** to start/pause without breaking flow
 - Best-effort **Focus Assist** integration when the OS allows
 
@@ -83,7 +83,7 @@ Temporizador de enfoque y tareas para deep work. Pomodoro, Flowtime, bandeja del
 - Modos Pomodoro, Stopwatch, Flowtime y Time Block  
 - Tareas locales con prioridades y energía  
 - Analíticas de historial de foco  
-- Bandeja del sistema, mini-timer Compact Overlay y atajos globales  
+- Bandeja del sistema, mini-timer flotante y atajos globales  
 - Sincronización opcional con cuenta Pepinillo  
 - Tier gratuito offline; compras en Microsoft Store  
 
@@ -103,7 +103,7 @@ Timer de foco e tarefas para deep work. Pomodoro, Flowtime, bandeja do sistema e
 - Modos Pomodoro, Stopwatch, Flowtime e Time Block  
 - Tarefas locais com prioridade e energia  
 - Analytics de histórico de foco  
-- Bandeja, mini-timer Compact Overlay e atalhos globais  
+- Bandeja, mini-timer flotante e atalhos globais  
 - Sync opcional com conta Pepinillo  
 - Plano gratuito offline; compras na Microsoft Store  
 
@@ -121,7 +121,7 @@ deep work, pomodoro, focus timer, productivity, flowtime, tasks, concentration, 
 - Initial Microsoft Store release of Pepinillo for Windows
 - Focus modes: Pomodoro, Stopwatch, Flowtime, Time Block
 - Tasks, local analytics, settings, and optional account sync
-- System tray, Compact Overlay mini-timer, global hotkeys
+- System tray, floating mini-timer, global hotkeys
 - Pepinillo+ and Everywhere product surfaces via Microsoft Store commerce
 
 ---

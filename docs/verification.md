@@ -123,4 +123,4 @@ Las tablas de casos compartidas de `contracts/fixtures/` son fuente de verdad de
 | `android-test.yml` | PR/push `android/**`, `contracts/fixtures/**` | suite unitaria completa de `:app` y `:wear` + `assembleDebug` de ambos (#1063) |
 | `ios-test.yml` | PR/push `ios/**`, `contracts/fixtures/**` | subconjunto `-only-testing:` en simulador iOS + caché DerivedData (cadena watch incluida) **y job `macos-build`**: compila `PepinilloMac Staging` en el runner `xcode-27` (#1020) |
 | `web-test.yml` | PR/push `web/**`, `contracts/fixtures/**` | `pnpm test` + `pnpm check` + `pnpm build` antes del merge (#1020). `pnpm check` revisa también los componentes desde #948; el build sigue en la compuerta porque es lo que se publica |
-| `windows-build.yml` | PR/push `windows/**` | Core tests + builds x64/ARM64 (plataforma en pausa; se mantiene por si se reanuda) |
+| `windows-build.yml` | PR/push `windows/**` | Core tests + builds x64/ARM64 + recorrido de la interfaz: abre cada sección con datos de muestra, falla si se registra un error y guarda una captura de cada una |

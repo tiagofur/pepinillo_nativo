@@ -13,12 +13,15 @@ Estas superficies concentran la mayor probabilidad de validar el negocio.
 
 ## Windows
 
-Estado: exploración en pausa.
+Estado: reanudada el 2026-12-27 por decisión explícita del dueño del producto.
 
-La implementación (`windows/`) probó viabilidad técnica (W0–W15 mergeados) y
-sigue siendo valiosa como referencia futura. No forma parte del roadmap de
-ejecución actual porque la adopción móvil debe validarse primero. Pendientes
-históricas si se reanuda: smoke WinUI (#575) y Partner Center (#568).
+El objetivo es llevar a `windows/` todo lo que PepinilloMac hace y Windows
+permite, con las mismas pantallas y colores y con controles propios de Windows.
+No bloquea la paridad obligatoria de las demás plataformas y no se publica
+hasta cerrar el smoke en equipo físico (#575) y Partner Center (#568).
+
+Fuera de alcance porque Windows no lo ofrece o depende de Apple: iCloud, Notch,
+Spotlight, Live Activities y activar No molestar desde la app.
 
 ## Web
 

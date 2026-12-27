@@ -17,7 +17,7 @@
 | **Wear OS** | Activa, companion (timer/tasks/stats, Tiles, Complications, FGS `specialUse`) | Snapshot + DataLayer (`/pepinillo/{timer,tasks,stats,theme,user}`) | `./gradlew :wear:assembleDebug` |
 | **Backend Go** | Activa, producción `api.ppn.creapolis.dev` (VPS IONOS + Caddy) | PostgreSQL 16 + Redis 7 (`migrations/000001..000021`) | `go test ./...`, `deploy.yml` |
 | **Web (`web/`)** | **SHIPPED + PARIDAD MAC** (epic #809 cerrado + issue #871: PWA `app.pepinillo.app` + landing `pepinillo.app`; design system idéntico a PepinilloMac — tokens AppTheme.classic, sidebar Reminders con filtros de Plan, toolbars por panel, ring de Foco con malla ambiente y PhaseColors, menús contextuales, Panel = Mac Today, Plan = tabla con inspector lateral, Estadísticas, Calendario, Preferencias por pestañas, Ayuda, atajos de MacCommands, modo Zen y mini temporizador flotante; móvil con gramática Mac táctil) | IndexedDB (`idb`) | `pnpm test` / `make test-web` |
-| **Windows (`windows/`)** | **EN PAUSA** (W0–W15 mergeados; falta smoke #575 + Partner Center #568) | — | `windows-build.yml` |
+| **Windows (`windows/`)** | **REANUDADA** (epic #573): mismas pantallas y paletas que PepinilloMac con controles Fluent — Foco con anillo y malla ambiente, Plan con filtros, tabla e inspector, Panel, Estadísticas 7/30/365, Calendario de bloques, Ajustes por pestañas, Ayuda; bandeja con panel, mini temporizador, captura rápida, atajos globales, progreso en la barra de tareas, recordatorios y sesión recuperable. Sin publicar: falta smoke en equipo físico #575 + Partner Center #568 | SQLite (EF Core) en la carpeta privada de la app | `windows-build.yml` (Core tests, x64/ARM64, MSIX y recorrido de la interfaz con capturas) |
 
 ---
 
