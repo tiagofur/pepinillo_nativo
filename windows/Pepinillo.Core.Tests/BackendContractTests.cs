@@ -19,7 +19,7 @@ public sealed class BackendContractTests
     [Fact]
     public async Task EveryCall_GoesToARouteOfTheContract()
     {
-        var contract = File.ReadAllText(ContractFile());
+        var contract = File.ReadAllText(ContractFile()).ReplaceLineEndings("\n");
         var server = new Server();
         var client = await server.ClientAsync();
 
