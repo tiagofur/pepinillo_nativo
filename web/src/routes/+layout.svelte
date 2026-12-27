@@ -6,12 +6,10 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import { startDeployWatch } from '$lib/system/deploy-version';
 
-	let lang = $state('es');
 	let { children } = $props();
 
 	onMount(() => {
 		initLocale(readStoredLocale() ?? undefined);
-		lang = currentLocale();
 		// PWA only in production builds: in dev the cache-first SW serves stale
 		// modules and masks every edit.
 		if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -27,7 +25,7 @@
 	// Keep <html lang> in sync with the reactive locale.
 	$effect(() => {
 		if (typeof document !== 'undefined') {
-			document.documentElement.lang = lang;
+			document.documentElement.lang = currentLocale();
 		}
 	});
 </script>

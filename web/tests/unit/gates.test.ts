@@ -56,25 +56,25 @@ describe('Free gates (PRD/04 §3.1)', () => {
 	});
 
 	describe('active task cap', () => {
-		it('allows create when under Free cap of 3', () => {
+		it('allows create when under Free cap of 10', () => {
 			expect(canCreateActiveTask(0, 'free')).toBe(true);
-			expect(canCreateActiveTask(2, 'free')).toBe(true);
+			expect(canCreateActiveTask(9, 'free')).toBe(true);
 		});
 
-		it('blocks create when Free already has 3 active tasks', () => {
-			expect(canCreateActiveTask(3, 'free')).toBe(false);
-			expect(canCreateActiveTask(4, 'free')).toBe(false);
+		it('blocks create when Free already has 10 active tasks', () => {
+			expect(canCreateActiveTask(10, 'free')).toBe(false);
+			expect(canCreateActiveTask(11, 'free')).toBe(false);
 		});
 
 		it('allows unlimited for Everywhere', () => {
-			expect(canCreateActiveTask(3, 'everywhere')).toBe(true);
+			expect(canCreateActiveTask(10, 'everywhere')).toBe(true);
 			expect(canCreateActiveTask(100, 'everywhere')).toBe(true);
 			expect(maxActiveTasks('everywhere')).toBe(Infinity);
 		});
 
-		it('exposes Free max of 3', () => {
-			expect(maxActiveTasks('free')).toBe(3);
-			expect(FREE_LIMITS.maxActiveTasks).toBe(3);
+		it('exposes Free max of 10', () => {
+			expect(maxActiveTasks('free')).toBe(10);
+			expect(FREE_LIMITS.maxActiveTasks).toBe(10);
 		});
 	});
 

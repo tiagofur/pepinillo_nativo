@@ -14,7 +14,7 @@
 		if (pending === 'work') {
 			if (focus.mode === 'pomodoro')
 				return t('focus.phase.workNumbered', {
-					n: focus.cycle.pomodoroNumber,
+					n: focus.cycle.completedInCycle + 1,
 					total: focus.beforeLongBreak
 				});
 			if (focus.mode === 'flowtime') return t('focus.phase.flow');
@@ -63,6 +63,8 @@
 </script>
 
 <div class="stage" style="--mode-hex: {focus.phaseColor}; --p: {arcP}">
+	<!-- Focusable only while its role is "button". -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="ring"
 		role={interactive ? 'button' : 'img'}

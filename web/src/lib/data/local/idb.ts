@@ -145,6 +145,12 @@ export async function getPreferences(): Promise<Preferences> {
 	return { ...DEFAULT_PREFERENCES, ...prefs };
 }
 
+/** True until the first preference is saved: the locale can still be detected. */
+export async function isFirstRun(): Promise<boolean> {
+	const db = await openDb();
+	return (await db.get('prefs', PREFS_ID)) === undefined;
+}
+
 export async function savePreferences(prefs: Preferences): Promise<void> {
 	const db = await openDb();
 	await db.put('prefs', { id: PREFS_ID, ...prefs });
@@ -177,6 +183,11 @@ export async function listAllTasks(): Promise<Task[]> {
 export async function saveSession(session: FocusSession): Promise<void> {
 	const db = await openDb();
 	await db.put('sessions', session);
+}
+
+export async function removeSession(id: string): Promise<void> {
+	const db = await openDb();
+	await db.delete('sessions', id);
 }
 
 /**

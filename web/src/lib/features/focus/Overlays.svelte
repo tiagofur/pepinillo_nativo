@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { focus } from '$lib/stores/focus.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
-	import { STREAK_THRESHOLDS } from '$lib/domain/celebrations/milestones';
 
 	const MILESTONE_EMOJI: Record<string, string> = {
 		firstSession: '🎯',
@@ -68,10 +67,14 @@
 		<div class="ghost card" role="dialog" aria-modal="true" aria-label={t('focus.ghost.title')}>
 			<h3>🕯️ {t('focus.ghost.title')}</h3>
 			<p class="ghost-body">
-				{t('focus.ghost.body', { time: focus.displayTime, mode: t(`focus.mode.${focus.ghost.mode}`) })}
+				{t('focus.ghost.body', { time: focus.ghostTime, mode: t(`focus.mode.${focus.ghost.mode}`) })}
 			</p>
 			<div class="ghost-actions">
-				<button class="btn btn-primary pressable" onclick={() => focus.resumeGhost()}>
+				<button
+					class="btn btn-primary pressable"
+					{@attach (button) => button.focus()}
+					onclick={() => focus.resumeGhost()}
+				>
 					{t('focus.ghost.resume')}
 				</button>
 				<button class="btn btn-ghost pressable" onclick={() => focus.discardGhost()}>
@@ -127,6 +130,11 @@
 	}
 
 	.record-banner {
+		position: fixed;
+		top: calc(var(--space-3) + var(--safe-t));
+		left: 50%;
+		translate: -50% 0;
+		z-index: 65;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -134,7 +142,7 @@
 		padding: 0 var(--space-5);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
-		background: var(--streak-soft);
+		background: color-mix(in srgb, var(--streak) 14%, var(--bg));
 		color: var(--streak);
 		font-weight: 650;
 		cursor: pointer;

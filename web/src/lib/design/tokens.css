@@ -27,16 +27,22 @@
 	--streak: #ff991a;
 	--streak-soft: color-mix(in srgb, var(--streak) 12%, transparent);
 
+	/* ---- Task energy (system purple, blue and orange, as on the Mac) ---- */
+	--energy-deep: #af52de;
+	--energy-shallow: #3387eb;
+	--energy-admin: #ff9500;
+
 	/* ---- Danger (system red) ---- */
 	--danger: #ff3b30;
 	--danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
 
-	/* ---- Surfaces (light, neutrals tinted toward brand hue) ---- */
-	--bg: #f5f6f4;
+	/* ---- Surfaces: the Mac window — white content, grey sidebar ---- */
+	--bg: #ffffff;
 	--surface: #ffffff;
-	--surface-alt: #eef0ec;
-	--surface-sunken: #e7eae4;
-	--sidebar-bg: #f3f4f0; /* matte, like the Mac sidebar .bar material */
+	--surface-alt: #f5f5f5; /* grouped rows (Mac Form) and hover */
+	--surface-sunken: #e9e9ea;
+	--sidebar-bg: #ececec; /* matte, like the Mac sidebar .bar material */
+	--sidebar-hover: rgba(0, 0, 0, 0.05);
 	--ink: #1d1d1f;
 	--ink-secondary: #46474a;
 	--muted: #6e6e73;
@@ -50,6 +56,8 @@
 	--glass-bg: rgba(255, 255, 255, 0.5);
 	--glass-stroke: rgba(255, 255, 255, 0.45);
 	--material-bg: rgba(246, 246, 246, 0.84);
+	--toolbar-control: rgba(255, 255, 255, 0.85);
+	--popover-bg: rgba(252, 252, 252, 0.97);
 
 	/* ---- Elevation (tinted, never pure black) ---- */
 	--shadow-1: 0 1px 2px rgba(29, 29, 31, 0.05), 0 2px 8px rgba(29, 29, 31, 0.04);
@@ -144,11 +152,12 @@
 /* ---- Dark ---- */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-appearance='light']) {
-		--bg: #141416;
-		--surface: #1e1e22;
-		--surface-alt: #26262c;
-		--surface-sunken: #1a1a1e;
-		--sidebar-bg: #222225;
+		--bg: #1f1f21;
+		--surface: #2a2a2c;
+		--surface-alt: #29292b;
+		--surface-sunken: #39393c;
+		--sidebar-bg: #2a2a2d;
+		--sidebar-hover: rgba(255, 255, 255, 0.06);
 		--ink: #f5f5f7;
 		--ink-secondary: #d4d4d8;
 		--muted: #a1a1a6;
@@ -173,15 +182,18 @@
 		--danger-soft: color-mix(in srgb, var(--danger) 18%, transparent);
 		--glass-bg: rgba(44, 44, 50, 0.52);
 		--glass-stroke: rgba(255, 255, 255, 0.14);
-		--material-bg: rgba(32, 32, 37, 0.84);
+		--material-bg: rgba(40, 40, 43, 0.88);
+	--toolbar-control: rgba(70, 70, 74, 0.6);
+	--popover-bg: rgba(44, 44, 47, 0.97);
 	}
 }
 :root[data-appearance='dark'] {
-	--bg: #141416;
-	--surface: #1e1e22;
-	--surface-alt: #26262c;
-	--surface-sunken: #1a1a1e;
-	--sidebar-bg: #222225;
+	--bg: #1f1f21;
+	--surface: #2a2a2c;
+	--surface-alt: #29292b;
+	--surface-sunken: #39393c;
+	--sidebar-bg: #2a2a2d;
+	--sidebar-hover: rgba(255, 255, 255, 0.06);
 	--ink: #f5f5f7;
 	--ink-secondary: #d4d4d8;
 	--muted: #a1a1a6;
@@ -206,7 +218,9 @@
 	--danger-soft: color-mix(in srgb, var(--danger) 18%, transparent);
 	--glass-bg: rgba(44, 44, 50, 0.52);
 	--glass-stroke: rgba(255, 255, 255, 0.14);
-	--material-bg: rgba(32, 32, 37, 0.84);
+	--material-bg: rgba(40, 40, 43, 0.88);
+	--toolbar-control: rgba(70, 70, 74, 0.6);
+	--popover-bg: rgba(44, 44, 47, 0.97);
 }
 
 /* ---- High contrast: Mac AccentColor HC variants ---- */

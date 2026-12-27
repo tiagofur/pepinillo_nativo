@@ -45,7 +45,7 @@ export function computeDashboardStats(
 	const terminal = sessions.filter(
 		(s) => (s.status === 'completed' || s.status === 'skipped') && s.startedAt && isWorkPhase(s.phase)
 	);
-	const stats = buildDailyStats(terminal, now);
+	const stats = buildDailyStats(terminal);
 	// Chart window follows the selected analytics period (7/30/365 days).
 	const weekly = lastNDays(stats, Math.min(period, 365), now);
 
@@ -88,8 +88,10 @@ export function computeDashboardStats(
 	const completionRate = terminalWork > 0 ? completed.length / terminalWork : 0;
 	const longestSessionMs = inPeriod.reduce((acc, s) => Math.max(acc, s.elapsedMs), 0);
 
-	const weeklyMinutes = weekly.reduce((acc, d) => acc + d.totalFocusSeconds / 60, 0);
-	const activeDays = weekly.filter((d) => d.totalFocusSeconds > 0).length;
+	// The score is weekly by definition: a 30-day window would always read 100.
+	const lastWeek = lastNDays(stats, 7, now);
+	const weeklyMinutes = lastWeek.reduce((acc, d) => acc + d.totalFocusSeconds / 60, 0);
+	const activeDays = lastWeek.filter((d) => d.totalFocusSeconds > 0).length;
 	const focusScore = Math.round(
 		Math.min(100, 60 * (activeDays / 7) + 25 * Math.min(1, weeklyMinutes / FREE_GOAL_WEEKLY_MINUTES) + 15 * completionRate)
 	);

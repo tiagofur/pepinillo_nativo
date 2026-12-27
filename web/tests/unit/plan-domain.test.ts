@@ -11,7 +11,9 @@ import { suggestEnergy } from '$lib/domain/tasks/energy';
 import {
 	filterTasks,
 	groupByEnergy,
+	planPatch,
 	quickAddDefaults,
+	quickDayKey,
 	restorePlanFilter,
 	reorderSubset,
 	subtaskProgress
@@ -209,5 +211,24 @@ describe('subtasks + reorder', () => {
 		expect(map.get('b')).toBe(0);
 		expect(map.get('c')).toBe(1);
 		expect(map.get('a')).toBe(2);
+	});
+
+	it('plans quick days on the local calendar', () => {
+		const sunday = new Date(2026, 11, 27, 23, 30);
+		expect(quickDayKey('today', sunday)).toBe('2026-12-27');
+		expect(quickDayKey('tomorrow', sunday)).toBe('2026-12-28');
+		expect(quickDayKey('weekend', sunday)).toBe('2027-01-02');
+		// On a Saturday «weekend» is the next one, not today.
+		expect(quickDayKey('weekend', new Date(2027, 0, 2, 9))).toBe('2027-01-09');
+	});
+
+	it('keeps the legacy today flag in step with the planned day', () => {
+		const now = new Date(2026, 11, 27, 9);
+		expect(planPatch('2026-12-27', now)).toEqual({
+			plannedDate: '2026-12-27',
+			scheduledForToday: true
+		});
+		expect(planPatch('2026-12-28', now).scheduledForToday).toBe(false);
+		expect(planPatch(null, now)).toEqual({ plannedDate: null, scheduledForToday: false });
 	});
 });

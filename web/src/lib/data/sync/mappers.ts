@@ -1,3 +1,4 @@
+import { isWorkPhase } from '$lib/domain/stats/daily';
 import type {
 	FocusMode,
 	FocusSession,
@@ -110,6 +111,8 @@ export function taskToRemote(task: Task): RemoteTask {
 export function sessionToRemote(session: FocusSession): RemoteFocusSession | null {
 	if (session.status !== 'completed' && session.status !== 'skipped') return null;
 	if (!session.startedAt) return null;
+	// The wire row is always a work session: a break would count as focus.
+	if (!isWorkPhase(session.phase)) return null;
 	const endedAt = session.completedAt ?? session.updatedAt;
 	const elapsedSec = Math.max(0, Math.round(session.elapsedMs / 1000));
 	const durationSec =

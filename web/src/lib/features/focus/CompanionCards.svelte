@@ -8,13 +8,6 @@
 	const suggestion = suggestMode();
 	let suggestionUsable = $derived(canUseMode(suggestion.mode, app.tier));
 
-	function fmtSeconds(sec: number): string {
-		const m = Math.floor(sec / 60);
-		if (m < 60) return `${m}m`;
-		const h = Math.floor(m / 60);
-		return `${h}h ${m % 60}m`;
-	}
-
 	// Mac Focus stage parity (MacFocusView.todayStats): ONE value-first slim
 	// line — "N sessions · N min · N days streak" — under the controls, no
 	// cards. The pomodoro counter was removed from the stage (#789).
@@ -45,14 +38,7 @@
 	{/each}
 </div>
 
-{#if focus.activeTask}
-	<p class="task-line">
-		<span class="task-label">{t('companion.activeTask')}</span>
-		<span class="task-title">{focus.activeTask.title}</span>
-	</p>
-{/if}
-
-{#if suggestionUsable}
+{#if suggestionUsable && focus.idle && !focus.waiting}
 	<button
 		class="suggest-line pressable"
 		onclick={() => focus.selectMode(suggestion.mode)}
@@ -94,28 +80,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.task-line {
-		margin: 0;
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-2);
-		font-size: var(--text-sm);
-	}
-
-	.task-label {
-		color: var(--muted);
-		font-weight: 600;
-	}
-
-	.task-title {
-		font-weight: 650;
-		color: var(--ink);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		max-width: 40ch;
-	}
-
 	.suggest-line {
 		display: flex;
 		align-items: baseline;
@@ -126,6 +90,8 @@
 		border-radius: var(--radius-sm);
 		cursor: pointer;
 		font-size: var(--text-sm);
+		flex-wrap: wrap;
+		justify-content: center;
 	}
 
 	.suggest-line:hover {

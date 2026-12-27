@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Task } from '$lib/domain/entities/types';
 	import { subtaskProgress, dueInfo, formatDueShort, planningBucket } from '$lib/domain/tasks/plan';
+	import Icon from '$lib/design/Icon.svelte';
+	import { plan } from '$lib/stores/plan.svelte';
+	import { localDateKey } from '$lib/domain/tasks/recurrence';
 	import { t, currentLocale } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
 
@@ -93,9 +96,9 @@
 	// Native EnergyColors.kt: deep=primary, regular=tertiary, light=secondary
 	// mapped to the shared brand/grammar palette.
 	const ENERGY_COLOR: Record<string, string> = {
-		deep: 'var(--brand)',
-		shallow: 'var(--mode-flowtime)',
-		admin: 'var(--streak)'
+		deep: 'var(--energy-deep)',
+		shallow: 'var(--energy-shallow)',
+		admin: 'var(--energy-admin)'
 	};
 
 	const ENERGY_LABEL: Record<string, MessageKey> = {
@@ -127,11 +130,6 @@
 	let postponedLabel = $derived(
 		postponed ? `${t('plan.postponed')} · ${formatDueShort(task.plannedDate ?? '', currentLocale())}` : ''
 	);
-	let plannedFutureLabel = $derived.by(() => {
-		if (task.status !== 'active' || task.dueDate || !task.plannedDate) return '';
-		const bucket = planningBucket(task.plannedDate, task.dueDate, task.scheduledForToday === true, task.status);
-		return bucket.kind === 'upcoming' ? formatDueShort(task.plannedDate, currentLocale()) : '';
-	});
 
 	let subs = $derived(subtaskProgress(task));
 </script>
@@ -161,7 +159,7 @@
 		aria-label={t('plan.complete')}
 		aria-pressed={task.status === 'completed'}
 		onclick={ontoggle}
-	></button>
+	>{#if task.status === 'completed'}<Icon name="check" size={13} />{/if}</button>
 
 	<button class="main pressable" onclick={onselect}>
 		<span class="priority" style="background: {PRIORITY_COLOR[task.priority]}"></span>
@@ -171,18 +169,15 @@
 				<span class="pill">{subs.done}/{subs.total}</span>
 			{/if}
 			{#if task.estimatedPomodoros > 0}
-				<span class="pill nums">⏱ {task.completedPomodoros ?? 0}/{task.estimatedPomodoros}</span>
+				<span class="pill nums">{task.completedPomodoros ?? 0}/{task.estimatedPomodoros}</span>
 			{/if}
 			{#if task.recurrenceRule}
-				<span class="pill">🔁</span>
+				<Icon name="repeat" size={13} />
 			{/if}
 			{#if postponed}
 				<span class="pill due postponed">{postponedLabel}</span>
 			{/if}
-			{#if plannedFutureLabel}
-				<span class="pill due">📅 {plannedFutureLabel}</span>
-			{/if}
-			{#if dueLabel}
+			{#if dueLabel && plan.filter !== 'today'}
 				<span class="pill due" class:overdue={task.dueDate && task.dueDate < localDateKey(new Date())}>{dueLabel}</span>
 			{/if}
 			<span class="pill energy" style="color: {ENERGY_COLOR[task.energy]}; background: color-mix(in srgb, {ENERGY_COLOR[task.energy]} 10%, transparent)">{t(ENERGY_LABEL[task.energy])}</span>
@@ -194,7 +189,7 @@
 		aria-label={t('plan.focusTask')}
 		title={t('plan.focusTask')}
 		onclick={onfocus}
-	>▶</button>
+	><Icon name="play" size={14} /></button>
 </li>
 
 <style>
@@ -230,7 +225,12 @@
 		height: 22px;
 		border-radius: 50%;
 		border: 2px solid var(--border-strong);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
 		background: transparent;
+		color: var(--on-brand);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-fast) var(--ease-out-quint),
@@ -271,8 +271,10 @@
 		font-weight: 550;
 		color: var(--ink);
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 
 	.title.done {
@@ -284,6 +286,9 @@
 		display: flex;
 		gap: var(--space-1);
 		flex: none;
+		margin-left: auto;
+		align-items: center;
+		color: var(--muted);
 	}
 
 	.pill {

@@ -125,7 +125,7 @@ export interface DeviceMeta {
 	schemaVersion: number;
 }
 
-export const FREE_MAX_ACTIVE_TASKS = 3;
+export const FREE_MAX_ACTIVE_TASKS = 10;
 export const FREE_ANALYTICS_DAYS = 7;
 export const FREE_MODES: readonly FocusMode[] = ['pomodoro', 'stopwatch'] as const;
 export const PREMIUM_MODES: readonly FocusMode[] = ['flowtime', 'timeblock'] as const;

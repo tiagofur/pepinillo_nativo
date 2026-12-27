@@ -35,7 +35,7 @@ export function evaluateAchievements(sessions: FocusSession[], now: Date = new D
 	const pomodoroCount = work.filter((s) => s.mode === 'pomodoro').length;
 	const deepCount = work.filter((s) => s.elapsedMs >= DEEP_SESSION_MS).length;
 	const earlyCount = work.filter((s) => new Date(s.startedAt!).getHours() < EARLY_BIRD_HOUR).length;
-	const streak = computeStreak(buildDailyStats(sessions, now), now);
+	const streak = computeStreak(buildDailyStats(sessions), now);
 
 	const mk = (id: AchievementId, value: number, target: number): Achievement => ({
 		id,

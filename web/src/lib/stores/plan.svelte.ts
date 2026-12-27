@@ -2,7 +2,7 @@
  * PlanStore — task CRUD over IndexedDB with native-parity behavior:
  * filters, drag reorder (dense orders inside the visible subset),
  * recurring-series advancement on completion, subtasks (Pepinillo+),
- * free-tier active cap (3).
+ * free-tier active cap.
  */
 import { browser } from '$app/environment';
 import {
@@ -15,7 +15,6 @@ import {
 import { canCreateActiveTask, canUseRecurrence, canUseSubtasks } from '$lib/domain/gates/freeLimits';
 import {
 	advanceRecurring,
-	localDateKey,
 	presetByKey,
 	type RecurrencePresetKey
 } from '$lib/domain/tasks/recurrence';
@@ -57,6 +56,10 @@ class PlanStore {
 		// "Todas" silently falls back to an empty "Hoy".
 		this.filter = restorePlanFilter(app.prefs.planFilter);
 		await this.reload();
+		if (!this.loaded) {
+			// Writes that bypass this store (focus sessions) must not go stale here.
+			window.addEventListener('pepinillo:tasks-changed', () => void this.reload());
+		}
 		this.loaded = true;
 	}
 
@@ -135,7 +138,7 @@ class PlanStore {
 			}
 			await this.updateTask(id, { status: 'completed', completedAt: new Date().toISOString() });
 			this.offerUndo({
-				label: `'${task.title}' completed`,
+				label: translate('plan.completedToast', { title: task.title }),
 				apply: async () => {
 					await this.updateTask(id, { status: 'active', completedAt: null });
 				}

@@ -96,11 +96,11 @@ describe('skip credit', () => {
 });
 
 describe('timeblock helpers', () => {
-	it('adjusts between 5 and 180 minutes', () => {
+	it('adjusts between 5 and 480 minutes (Mac stepper range)', () => {
 		expect(adjustBlockMinutes(60, 15)).toBe(75);
 		expect(adjustBlockMinutes(60, -15)).toBe(45);
 		expect(adjustBlockMinutes(5, -15)).toBe(5);
-		expect(adjustBlockMinutes(180, 15)).toBe(180);
+		expect(adjustBlockMinutes(480, 15)).toBe(480);
 	});
 
 	it('detects the midpoint once reached', () => {

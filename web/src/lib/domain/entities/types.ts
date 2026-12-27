@@ -128,6 +128,8 @@ export interface Preferences {
 	adhdFriendlyEnabled: boolean;
 	notificationsEnabled: boolean;
 	/* ---- macOS parity (MacSettingsView / iOS SettingsView) ---- */
+	/** Mode the Focus stage opens on (Mac Settings > Focus). */
+	defaultMode: FocusMode;
 	defaultSection: 'focus' | 'plan' | 'dashboard';
 	dailyReminderEnabled: boolean;
 	dailyReminderHour: number;
@@ -142,7 +144,8 @@ export interface DeviceMeta {
 	schemaVersion: number;
 }
 
-export const FREE_MAX_ACTIVE_TASKS = 3;
+/** Same cap as iOS and Android since #1118. */
+export const FREE_MAX_ACTIVE_TASKS = 10;
 export const FREE_ANALYTICS_DAYS = 7;
 export const FREE_MODES: readonly FocusMode[] = ['pomodoro', 'stopwatch'] as const;
 export const PREMIUM_MODES: readonly FocusMode[] = ['flowtime', 'timeblock'] as const;
@@ -171,6 +174,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	showJournalAfterSession: true,
 	adhdFriendlyEnabled: false,
 	notificationsEnabled: false,
+	defaultMode: 'pomodoro',
 	defaultSection: 'focus',
 	dailyReminderEnabled: false,
 	dailyReminderHour: 9,
