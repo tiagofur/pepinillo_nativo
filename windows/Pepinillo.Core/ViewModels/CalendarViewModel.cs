@@ -1,22 +1,23 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.ViewModels;
 
 /// <summary>
-/// Desktop day planner (W13): hour grid + planned blocks, Start → Focus Time Blocking.
+/// Month grid plus the timeline of one day: planned blocks, finished sessions
+/// and due tasks. Starting a block opens Focus in Time Blocking.
 /// </summary>
 public partial class CalendarViewModel : ObservableObject
 {
-    public const int DefaultGridStartHour = 6;
-    public const int DefaultGridEndHour = 22;
+    private const int MonthCells = 42;
 
     private readonly ITimeBlockPlanService _planService;
     private readonly ISettingsService _settingsService;
@@ -24,27 +25,38 @@ public partial class CalendarViewModel : ObservableObject
     private readonly IEntitlementService _entitlements;
     private readonly FocusViewModel _focusViewModel;
     private readonly ILocalizationService? _localizer;
+    private readonly IFocusSessionService? _sessions;
 
     [ObservableProperty]
     private DateTime _selectedDay = DateTime.Today;
+
+    /// <summary>First day of the month on screen.</summary>
+    [ObservableProperty]
+    private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
     [ObservableProperty]
     private string _dayLabel = string.Empty;
 
     [ObservableProperty]
-    private ObservableCollection<CalendarHourSlot> _hourSlots = new();
+    private string _monthLabel = string.Empty;
+
+    [ObservableProperty]
+    private string _daySummary = string.Empty;
+
+    [ObservableProperty]
+    private ObservableCollection<CalendarMonthDay> _monthDays = new();
 
     [ObservableProperty]
     private ObservableCollection<CalendarBlockRow> _plannedBlocks = new();
 
     [ObservableProperty]
+    private ObservableCollection<SessionRow> _daySessions = new();
+
+    [ObservableProperty]
+    private ObservableCollection<PlanRow> _dayTasks = new();
+
+    [ObservableProperty]
     private ObservableCollection<TaskItem> _availableTasks = new();
-
-    [ObservableProperty]
-    private TaskItem? _selectedTask;
-
-    [ObservableProperty]
-    private bool _isLoading;
 
     [ObservableProperty]
     private bool _isEmpty = true;
@@ -52,47 +64,10 @@ public partial class CalendarViewModel : ObservableObject
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
-    [ObservableProperty]
-    private string _titleLabel = "Plan day";
-
-    [ObservableProperty]
-    private string _subtitleLabel =
-        "Block deep-work hours on the desktop calendar. Start opens Focus in Time Blocking.";
-
-    [ObservableProperty]
-    private string _emptyHint = "No time blocks for this day. Add one from the hour list.";
-
-    [ObservableProperty]
-    private string _prevDayLabel = "Previous day";
-
-    [ObservableProperty]
-    private string _nextDayLabel = "Next day";
-
-    [ObservableProperty]
-    private string _todayLabel = "Today";
-
-    [ObservableProperty]
-    private string _blocksHeadingLabel = "Planned blocks";
-
-    [ObservableProperty]
-    private string _hoursHeadingLabel = "Hours";
-
-    [ObservableProperty]
-    private string _startLabel = "Start";
-
-    [ObservableProperty]
-    private string _deleteLabel = "Delete";
-
-    [ObservableProperty]
-    private string _linkTaskLabel = "Link task (optional)";
-
-    [ObservableProperty]
-    private string _premiumHint = string.Empty;
-
     /// <summary>Raised when free tier hits Time Blocking (create or start).</summary>
     public event EventHandler<string>? PremiumFeatureRequested;
 
-    /// <summary>Raised after Focus is configured for a block — page should navigate to Focus.</summary>
+    /// <summary>Raised after Focus is configured for a block, so the shell can show it.</summary>
     public event EventHandler? NavigateToFocusRequested;
 
     public CalendarViewModel(
@@ -101,7 +76,8 @@ public partial class CalendarViewModel : ObservableObject
         ITaskService taskService,
         IEntitlementService entitlements,
         FocusViewModel focusViewModel,
-        ILocalizationService? localizer = null)
+        ILocalizationService? localizer = null,
+        IFocusSessionService? sessions = null)
     {
         _planService = planService;
         _settingsService = settingsService;
@@ -109,102 +85,99 @@ public partial class CalendarViewModel : ObservableObject
         _entitlements = entitlements;
         _focusViewModel = focusViewModel;
         _localizer = localizer;
-        BuildHourSlots();
-        UpdateDayLabel();
+        _sessions = sessions;
     }
+
+    public bool CanPlan => _entitlements.CanUseFocusMode(FocusMode.TimeBlocking);
 
     [RelayCommand]
     public async Task LoadDayAsync()
     {
-        IsLoading = true;
-        try
-        {
-            await ApplyLanguageAsync();
-            BuildHourSlots();
-            UpdateDayLabel();
+        var day = SelectedDay.Date;
+        var culture = UiCulture.For(_localizer);
+        DayLabel = UiCulture.LongDay(day, culture);
+        Month = new DateTime(day.Year, day.Month, 1);
 
-            try
-            {
-                var tasks = await _taskService.GetAllTasksAsync();
-                AvailableTasks = new ObservableCollection<TaskItem>(
-                    tasks.Where(t => !t.IsCompleted).ToList());
-            }
-            catch
-            {
-                AvailableTasks = new ObservableCollection<TaskItem>();
-            }
+        var tasks = await _taskService.GetAllTasksAsync();
+        AvailableTasks = new ObservableCollection<TaskItem>(tasks.Where(t => !t.IsCompleted));
+        DayTasks = new ObservableCollection<PlanRow>(tasks
+            .Where(t => !t.IsCompleted && t.DueDate?.Date == day)
+            .Select(t => new PlanRow(t, _localizer, LocalDay.Today)));
 
-            var (rangeStart, rangeEnd) = LocalDayUtcRange(SelectedDay);
-            var blocks = await _planService.GetBetweenAsync(rangeStart, rangeEnd);
-            var rows = blocks.Select(ToRow).ToList();
-            PlannedBlocks = new ObservableCollection<CalendarBlockRow>(rows);
-            IsEmpty = PlannedBlocks.Count == 0;
-            if (IsEmpty)
-                StatusMessage = string.Empty;
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        var (start, end) = LocalDayUtcRange(day);
+        var titles = SessionRow.Titles(tasks);
+        var blocks = await _planService.GetBetweenAsync(start, end);
+        PlannedBlocks = new ObservableCollection<CalendarBlockRow>(blocks.Select(b => ToRow(b, titles)));
+
+        var sessions = await SessionsAsync(start, end);
+        DaySessions = new ObservableCollection<SessionRow>(sessions
+            .OrderBy(s => s.StartedAt)
+            .Select(s => SessionRow.From(s, titles, _localizer)));
+
+        IsEmpty = PlannedBlocks.Count == 0 && DaySessions.Count == 0 && DayTasks.Count == 0;
+        var focus = sessions.Sum(s => s.ElapsedSeconds);
+        DaySummary = focus == 0
+            ? T("Calendar.NoFocus", "No focus time")
+            : string.Format(T("Calendar.FocusTotal", "{0} of focus"), DurationText.FromSeconds(focus));
+
+        await LoadMonthAsync(tasks);
     }
 
-    [RelayCommand]
-    public async Task PrevDayAsync()
+    public async Task SelectDayAsync(DateTime day)
     {
-        SelectedDay = SelectedDay.Date.AddDays(-1);
+        SelectedDay = day.Date;
+        StatusMessage = string.Empty;
         await LoadDayAsync();
     }
 
     [RelayCommand]
-    public async Task NextDayAsync()
-    {
-        SelectedDay = SelectedDay.Date.AddDays(1);
-        await LoadDayAsync();
-    }
+    public Task PrevDayAsync() => SelectDayAsync(SelectedDay.AddDays(-1));
 
     [RelayCommand]
-    public async Task GoTodayAsync()
-    {
-        SelectedDay = DateTime.Today;
-        await LoadDayAsync();
-    }
+    public Task NextDayAsync() => SelectDayAsync(SelectedDay.AddDays(1));
 
-    /// <summary>
-    /// Creates a block at the local hour on <see cref="SelectedDay"/>. Duration from settings.
-    /// </summary>
+    [RelayCommand]
+    public Task PrevMonthAsync() => ShowMonthAsync(Month.AddMonths(-1));
+
+    [RelayCommand]
+    public Task NextMonthAsync() => ShowMonthAsync(Month.AddMonths(1));
+
+    [RelayCommand]
+    public Task GoTodayAsync() => SelectDayAsync(DateTime.Today);
+
+    /// <summary>Plans a block at a local hour of the selected day, with the usual block length.</summary>
     [RelayCommand]
     public async Task CreateAtHourAsync(int hourLocal)
     {
         if (hourLocal is < 0 or > 23)
             return;
 
-        if (!_entitlements.CanUseFocusMode(FocusMode.TimeBlocking))
+        var settings = await _settingsService.GetSettingsAsync();
+        await CreateBlockAsync(hourLocal * 60, Math.Max(5, settings.TimeBlockingMinutes), title: null, taskId: null);
+    }
+
+    /// <summary>Plans a block. False when the plan does not include Time Blocking.</summary>
+    public async Task<bool> CreateBlockAsync(int minuteOfDay, int durationMinutes, string? title, Guid? taskId)
+    {
+        if (!CanPlan)
         {
             RaisePremiumGate();
-            return;
+            return false;
         }
 
-        var settings = await _settingsService.GetSettingsAsync();
-        var duration = Math.Max(5, settings.TimeBlockingMinutes);
-        var localStart = DateTime.SpecifyKind(SelectedDay.Date.AddHours(hourLocal), DateTimeKind.Local);
-        var startUtc = localStart.ToUniversalTime();
-        var title = T("Calendar.DefaultTitle", "Time Block");
+        var name = string.IsNullOrWhiteSpace(title)
+            ? AvailableTasks.FirstOrDefault(t => t.Id == taskId)?.Title ?? T("Calendar.DefaultTitle", "Time Block")
+            : title;
+        await _planService.CreateAsync(StartUtc(minuteOfDay), durationMinutes, name, taskId);
+        StatusMessage = string.Empty;
+        await LoadDayAsync();
+        return true;
+    }
 
-        try
-        {
-            await _planService.CreateAsync(
-                startUtc,
-                duration,
-                title,
-                SelectedTask?.Id);
-            StatusMessage = string.Empty;
-            PremiumHint = string.Empty;
-            await LoadDayAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            HandlePremiumException(ex.Message);
-        }
+    public async Task UpdateBlockAsync(CalendarBlockRow row, int minuteOfDay, int durationMinutes, string? title, Guid? taskId)
+    {
+        await _planService.UpdateAsync(row.Id, StartUtc(minuteOfDay), durationMinutes, title, taskId);
+        await LoadDayAsync();
     }
 
     [RelayCommand]
@@ -217,71 +190,95 @@ public partial class CalendarViewModel : ObservableObject
         await LoadDayAsync();
     }
 
-    /// <summary>
-    /// Configures Focus for Time Blocking with the block duration/task and navigates to Focus.
-    /// </summary>
+    /// <summary>Loads the block into Focus and asks the shell to show it.</summary>
     [RelayCommand]
     public void StartBlock(CalendarBlockRow? row)
     {
         if (row == null)
             return;
 
-        if (!_entitlements.CanUseFocusMode(FocusMode.TimeBlocking))
+        if (!CanPlan)
         {
             RaisePremiumGate();
             return;
         }
 
-        var ok = _focusViewModel.TryConfigureTimeBlock(
+        var configured = _focusViewModel.TryConfigureTimeBlock(
             row.DurationMinutes,
             row.TaskItemId,
             string.IsNullOrWhiteSpace(row.TaskTitle) ? null : row.TaskTitle);
-
-        if (!ok)
+        if (!configured)
         {
-            // Focus may have raised its own paywall; mirror status for calendar.
-            if (!_entitlements.CanUseFocusMode(FocusMode.TimeBlocking))
-                RaisePremiumGate();
-            else
-                StatusMessage = T("Calendar.SessionBusy",
-                    "Finish or stop the current focus session before starting a block.");
+            StatusMessage = T("Calendar.SessionBusy",
+                "Finish or stop the current focus session before starting a block.");
             return;
         }
 
         StatusMessage = string.Empty;
-        PremiumHint = string.Empty;
         NavigateToFocusRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private async Task ShowMonthAsync(DateTime month)
+    {
+        Month = month;
+        await LoadMonthAsync(await _taskService.GetAllTasksAsync());
+    }
+
+    private async Task LoadMonthAsync(IReadOnlyList<TaskItem> tasks)
+    {
+        var culture = UiCulture.For(_localizer);
+        MonthLabel = UiCulture.Capitalize(Month.ToString("MMMM yyyy", culture), culture);
+
+        var first = LocalDay.WeekStart(Month);
+        var startUtc = LocalDay.StartUtc(first);
+        var endUtc = LocalDay.StartUtc(first.AddDays(MonthCells));
+        var focus = (await SessionsAsync(startUtc, endUtc))
+            .GroupBy(s => LocalDay.Of(s.StartedAt))
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.ElapsedSeconds) / 60);
+        var planned = (await _planService.GetBetweenAsync(startUtc, endUtc))
+            .Select(b => LocalDay.Of(b.StartAtUtc))
+            .ToHashSet();
+        var due = tasks
+            .Where(t => !t.IsCompleted && t.DueDate != null)
+            .Select(t => t.DueDate!.Value.Date)
+            .ToHashSet();
+        var peak = focus.Count == 0 ? 0 : focus.Values.Max();
+
+        MonthDays = new ObservableCollection<CalendarMonthDay>(Enumerable.Range(0, MonthCells).Select(i =>
+        {
+            var date = first.AddDays(i);
+            var minutes = focus.GetValueOrDefault(date);
+            return new CalendarMonthDay(
+                date,
+                date.Month == Month.Month,
+                date == LocalDay.Today,
+                date == SelectedDay.Date,
+                minutes,
+                peak == 0 ? 0 : (double)minutes / peak,
+                planned.Contains(date),
+                due.Contains(date));
+        }));
+    }
+
+    private async Task<List<FocusSession>> SessionsAsync(DateTime startUtc, DateTime endUtc) =>
+        _sessions == null
+            ? new List<FocusSession>()
+            : await _sessions.GetSessionsInRangeAsync(startUtc, endUtc);
+
     private void RaisePremiumGate()
     {
-        var msg = T("Calendar.PremiumRequired",
-            "Time Blocking requires Pepinillo+ or Everywhere.");
-        StatusMessage = msg;
-        PremiumHint = msg;
+        StatusMessage = T("Calendar.PremiumRequired", "Time Blocking requires Pepinillo+ or Everywhere.");
         PremiumFeatureRequested?.Invoke(this, "time_blocking");
     }
 
-    private void HandlePremiumException(string message)
-    {
-        StatusMessage = message.Contains("Time Blocking", StringComparison.OrdinalIgnoreCase)
-            ? T("Calendar.PremiumRequired", "Time Blocking requires Pepinillo+ or Everywhere.")
-            : message;
-        PremiumHint = StatusMessage;
-        PremiumFeatureRequested?.Invoke(this, "time_blocking");
-    }
+    private DateTime StartUtc(int minuteOfDay) =>
+        DateTime.SpecifyKind(SelectedDay.Date.AddMinutes(minuteOfDay), DateTimeKind.Local).ToUniversalTime();
 
-    private CalendarBlockRow ToRow(PlannedTimeBlock block)
+    private CalendarBlockRow ToRow(PlannedTimeBlock block, IReadOnlyDictionary<Guid, string> titles)
     {
-        var localStart = block.StartAtUtc.ToLocalTime();
-        var localEnd = localStart.AddMinutes(block.DurationMinutes);
-        var taskTitle = string.Empty;
-        if (block.TaskItemId is Guid tid)
-        {
-            var match = AvailableTasks.FirstOrDefault(t => t.Id == tid);
-            taskTitle = match?.Title ?? string.Empty;
-        }
-
+        var start = DateTime.SpecifyKind(block.StartAtUtc, DateTimeKind.Utc).ToLocalTime();
+        var end = start.AddMinutes(block.DurationMinutes);
+        var culture = UiCulture.For(_localizer);
         return new CalendarBlockRow
         {
             Id = block.Id,
@@ -290,85 +287,17 @@ public partial class CalendarViewModel : ObservableObject
             Title = block.Title,
             TaskItemId = block.TaskItemId,
             IsCompleted = block.IsCompleted,
-            TimeRangeLabel = $"{localStart:HH:mm} – {localEnd:HH:mm}",
-            TaskTitle = taskTitle,
-            DurationLabel = string.Format(
-                CultureInfo.CurrentCulture,
-                T("Calendar.DurationMinutes", "{0} min"),
-                block.DurationMinutes)
+            TimeRangeLabel = $"{start.ToString("t", culture)} – {end.ToString("t", culture)}",
+            TaskTitle = block.TaskItemId is { } id ? titles.GetValueOrDefault(id, string.Empty) : string.Empty,
+            DurationLabel = DurationText.FromMinutes(block.DurationMinutes),
+            StartMinuteOfDay = (int)start.TimeOfDay.TotalMinutes
         };
-    }
-
-    private void BuildHourSlots()
-    {
-        var addLabel = T("Calendar.AddAtHour", "Add");
-        var slots = new ObservableCollection<CalendarHourSlot>();
-        for (var h = DefaultGridStartHour; h <= DefaultGridEndHour; h++)
-        {
-            slots.Add(new CalendarHourSlot
-            {
-                HourLocal = h,
-                HourLabel = $"{h:00}:00",
-                AddButtonLabel = addLabel,
-                AutomationName = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Add time block at {0:00}:00",
-                    h)
-            });
-        }
-
-        HourSlots = slots;
-    }
-
-    private void UpdateDayLabel()
-    {
-        DayLabel = SelectedDay.ToString("D", CultureInfo.CurrentCulture);
-    }
-
-    private async Task ApplyLanguageAsync()
-    {
-        if (_localizer == null)
-        {
-            UpdateDayLabel();
-            return;
-        }
-
-        try
-        {
-            var settings = await _settingsService.GetSettingsAsync();
-            _localizer.SetLanguage(settings.PreferredLanguage);
-        }
-        catch
-        {
-            // keep current language
-        }
-
-        TitleLabel = T("Calendar.Title", "Plan day");
-        SubtitleLabel = T("Calendar.Subtitle",
-            "Block deep-work hours on the desktop calendar. Start opens Focus in Time Blocking.");
-        EmptyHint = T("Calendar.Empty", "No time blocks for this day. Add one from the hour list.");
-        PrevDayLabel = T("Calendar.PrevDay", "Previous day");
-        NextDayLabel = T("Calendar.NextDay", "Next day");
-        TodayLabel = T("Calendar.Today", "Today");
-        BlocksHeadingLabel = T("Calendar.BlocksHeading", "Planned blocks");
-        HoursHeadingLabel = T("Calendar.HoursHeading", "Hours");
-        StartLabel = T("Calendar.Start", "Start");
-        DeleteLabel = T("Calendar.Delete", "Delete");
-        LinkTaskLabel = T("Calendar.LinkTask", "Link task (optional)");
-        UpdateDayLabel();
     }
 
     private string T(string key, string fallback) =>
         _localizer?.GetString(key) ?? fallback;
 
-    /// <summary>
-    /// Local calendar day → [utcStart, utcEnd) covering that local date.
-    /// </summary>
-    internal static (DateTime StartUtc, DateTime EndUtc) LocalDayUtcRange(DateTime localDay)
-    {
-        var localMidnight = DateTime.SpecifyKind(localDay.Date, DateTimeKind.Local);
-        var start = localMidnight.ToUniversalTime();
-        var end = localMidnight.AddDays(1).ToUniversalTime();
-        return (start, end);
-    }
+    /// <summary>Local calendar day as [utcStart, utcEnd).</summary>
+    internal static (DateTime StartUtc, DateTime EndUtc) LocalDayUtcRange(DateTime localDay) =>
+        (LocalDay.StartUtc(localDay), LocalDay.StartUtc(localDay.Date.AddDays(1)));
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
+using Pepinillo.Core.Utilities;
 using Pepinillo.Core.ViewModels;
 using Xunit;
 
@@ -62,7 +63,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var now = new DateTime(2026, 8, 4, 12, 0, 0, DateTimeKind.Utc);
+        var now = LocalInstant.Utc(2026, 8, 4, 12, 0, 0);
 
         var empty = await reflect.GetAchievementsAsync(now);
         var first = empty.Single(a => a.Id == "first_session");
@@ -83,7 +84,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var now = new DateTime(2026, 8, 4, 12, 0, 0, DateTimeKind.Utc);
+        var now = LocalInstant.Utc(2026, 8, 4, 12, 0, 0);
 
         await sessions.SaveSessionAsync(new FocusSession
         {
@@ -103,7 +104,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var today = new DateTime(2026, 8, 4, 0, 0, 0, DateTimeKind.Utc); // Tuesday
+        var today = LocalInstant.Utc(2026, 8, 4, 0, 0, 0); // Tuesday
 
         // 6 consecutive days ending today
         for (var i = 5; i >= 0; i--)
@@ -130,7 +131,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var day = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 1, 1, 12, 0, 0);
 
         for (var i = 0; i < 99; i++)
         {
@@ -155,7 +156,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var day = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 3, 1, 12, 0, 0);
 
         // 9 hours Flowtime (32400s) — not unlocked
         await SeedCompletedAsync(sessions, FocusMode.Flowtime, 9 * 3600, day);
@@ -178,7 +179,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var day = new DateTime(2026, 2, 1, 8, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 2, 1, 8, 0, 0);
 
         for (var i = 0; i < 99; i++)
         {
@@ -195,12 +196,12 @@ public class ReflectServiceTests
     }
 
     [Fact]
-    public async Task EarlyBird_UsesUtcHourBefore7()
+    public async Task EarlyBird_UsesLocalHourBefore7()
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var day = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 5, 1, 12, 0, 0);
 
         // 10 sessions at 06:59 UTC — count
         for (var i = 0; i < 10; i++)
@@ -209,7 +210,7 @@ public class ReflectServiceTests
                 sessions,
                 FocusMode.Pomodoro,
                 60,
-                new DateTime(2026, 5, 1, 6, 59, 0, DateTimeKind.Utc).AddDays(-i));
+                LocalInstant.Utc(2026, 5, 1, 6, 59, 0).AddDays(-i));
         }
 
         // 5 sessions at 07:00 UTC — do NOT count (hour is not < 7)
@@ -219,14 +220,14 @@ public class ReflectServiceTests
                 sessions,
                 FocusMode.Pomodoro,
                 60,
-                new DateTime(2026, 4, 1, 7, 0, 0, DateTimeKind.Utc).AddDays(-i));
+                LocalInstant.Utc(2026, 4, 1, 7, 0, 0).AddDays(-i));
         }
 
         var achievements = await reflect.GetAchievementsAsync(day);
         var bird = achievements.Single(a => a.Id == "early_bird");
         Assert.True(bird.IsUnlocked);
         Assert.Equal(10, bird.ProgressCurrent);
-        Assert.Equal(ReflectService.EarlyBirdUtcHourExclusive, 7);
+        Assert.Equal(ReflectService.EarlyBirdHourExclusive, 7);
     }
 
     [Fact]
@@ -235,7 +236,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var day = new DateTime(2026, 5, 10, 12, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 5, 10, 12, 0, 0);
 
         for (var i = 0; i < 9; i++)
         {
@@ -243,7 +244,7 @@ public class ReflectServiceTests
                 sessions,
                 FocusMode.Pomodoro,
                 60,
-                new DateTime(2026, 5, 1, 5, 0, 0, DateTimeKind.Utc).AddDays(-i));
+                LocalInstant.Utc(2026, 5, 1, 5, 0, 0).AddDays(-i));
         }
 
         var bird = (await reflect.GetAchievementsAsync(day)).Single(a => a.Id == "early_bird");
@@ -252,21 +253,12 @@ public class ReflectServiceTests
     }
 
     [Fact]
-    public void GetUtcWeekStartMonday_IsMondayInclusive()
+    public void WeekStart_IsMonday()
     {
-        // Wednesday 2026-08-05 → week starts Monday 2026-08-03
-        var wed = new DateTime(2026, 8, 5, 15, 0, 0, DateTimeKind.Utc);
-        var start = ReflectService.GetUtcWeekStartMonday(wed);
-        Assert.Equal(new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc), start);
-        Assert.Equal(DayOfWeek.Monday, start.DayOfWeek);
-
-        // Monday stays Monday
-        var mon = new DateTime(2026, 8, 3, 1, 0, 0, DateTimeKind.Utc);
-        Assert.Equal(new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc), ReflectService.GetUtcWeekStartMonday(mon));
-
-        // Sunday belongs to week starting previous Monday
-        var sun = new DateTime(2026, 8, 9, 23, 0, 0, DateTimeKind.Utc);
-        Assert.Equal(new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc), ReflectService.GetUtcWeekStartMonday(sun));
+        var monday = new DateTime(2026, 8, 3);
+        Assert.Equal(monday, LocalDay.WeekStart(new DateTime(2026, 8, 5, 15, 0, 0)));
+        Assert.Equal(monday, LocalDay.WeekStart(new DateTime(2026, 8, 3, 1, 0, 0)));
+        Assert.Equal(monday, LocalDay.WeekStart(new DateTime(2026, 8, 9, 23, 0, 0)));
     }
 
     [Fact]
@@ -286,9 +278,9 @@ public class ReflectServiceTests
         var reflect = CreateReflect(db);
 
         // Wednesday of week starting Mon 2026-08-03
-        var now = new DateTime(2026, 8, 5, 12, 0, 0, DateTimeKind.Utc);
-        var thisWeekMon = new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc);
-        var prevWeekMon = new DateTime(2026, 7, 27, 0, 0, 0, DateTimeKind.Utc);
+        var now = LocalInstant.Utc(2026, 8, 5, 12, 0, 0);
+        var thisWeekMon = LocalInstant.Utc(2026, 8, 3, 0, 0, 0);
+        var prevWeekMon = LocalInstant.Utc(2026, 7, 27, 0, 0, 0);
 
         // Previous week: 1h Pomodoro
         await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 3600, prevWeekMon.AddHours(10));
@@ -309,20 +301,20 @@ public class ReflectServiceTests
     }
 
     [Fact]
-    public async Task MonthlyReview_ComparesCalendarMonthsUtc()
+    public async Task MonthlyReview_ComparesCalendarMonths()
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var now = new DateTime(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+        var now = LocalInstant.Utc(2026, 8, 15, 12, 0, 0);
 
-        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 1800, new DateTime(2026, 7, 10, 9, 0, 0, DateTimeKind.Utc));
-        await SeedCompletedAsync(sessions, FocusMode.Stopwatch, 3600, new DateTime(2026, 8, 2, 9, 0, 0, DateTimeKind.Utc));
-        await SeedCompletedAsync(sessions, FocusMode.Stopwatch, 3600, new DateTime(2026, 8, 3, 9, 0, 0, DateTimeKind.Utc));
+        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 1800, LocalInstant.Utc(2026, 7, 10, 9, 0, 0));
+        await SeedCompletedAsync(sessions, FocusMode.Stopwatch, 3600, LocalInstant.Utc(2026, 8, 2, 9, 0, 0));
+        await SeedCompletedAsync(sessions, FocusMode.Stopwatch, 3600, LocalInstant.Utc(2026, 8, 3, 9, 0, 0));
 
         var review = await reflect.GetMonthlyReviewAsync(now, includeDetails: true);
 
-        Assert.Equal(new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc), review.PeriodStartUtc);
+        Assert.Equal(LocalInstant.Utc(2026, 8, 1, 0, 0, 0), review.PeriodStartUtc);
         Assert.Equal(2.0, review.FocusHours);
         Assert.Equal(2, review.SessionCount);
         Assert.Equal("Stopwatch", review.TopModeName);
@@ -336,7 +328,7 @@ public class ReflectServiceTests
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
-        var now = new DateTime(2026, 8, 5, 12, 0, 0, DateTimeKind.Utc);
+        var now = LocalInstant.Utc(2026, 8, 5, 12, 0, 0);
         await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 3600, now);
 
         var review = await reflect.GetWeeklyReviewAsync(now, includeDetails: false);
@@ -354,7 +346,7 @@ public class ReflectServiceTests
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
         var now = DateTime.UtcNow;
-        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 600, now.Date.AddHours(10));
+        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 600, LocalInstant.TodayUtc.AddHours(10));
 
         var vm = new AnalyticsViewModel(sessions, FreeEntitlements(), reflect);
         await vm.LoadAsync();
@@ -376,7 +368,7 @@ public class ReflectServiceTests
         var sessions = new FocusSessionService(db);
         var reflect = CreateReflect(db);
         var now = DateTime.UtcNow;
-        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 3600, now.Date.AddHours(9));
+        await SeedCompletedAsync(sessions, FocusMode.Pomodoro, 3600, LocalInstant.TodayUtc.AddHours(9));
 
         var vm = new AnalyticsViewModel(sessions, PlusEntitlements(), reflect);
         await vm.LoadAsync();

@@ -8,7 +8,7 @@ namespace Pepinillo.Core.Services;
 /// </summary>
 public class EntitlementService : IEntitlementService
 {
-    public const int FreeMaxIncompleteRootTasks = 3;
+    public const int FreeMaxIncompleteRootTasks = 10;
     public const int FreeAnalyticsHistoryDays = 7;
 
     private readonly IStoreCommerceService _commerce;

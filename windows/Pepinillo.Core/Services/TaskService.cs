@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.Models;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.Services;
 
@@ -24,35 +25,38 @@ public class TaskService : ITaskService
         return await _dbContext.TaskItems
             .Include(t => t.SubTasks)
             .Where(t => t.ParentTaskId == null)
-            .OrderByDescending(t => t.Priority)
+            .OrderBy(t => t.SortOrder)
+            .ThenByDescending(t => t.Priority)
             .ThenByDescending(t => t.CreatedAt)
             .ToListAsync();
     }
 
     public async Task<List<TaskItem>> GetTodayTasksAsync()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = LocalDay.Today;
         return await _dbContext.TaskItems
             .Include(t => t.SubTasks)
             .Where(t => t.ParentTaskId == null
                         && t.DueDate.HasValue
                         && t.DueDate.Value.Date <= today
                         && !t.IsCompleted)
-            .OrderByDescending(t => t.Priority)
+            .OrderBy(t => t.SortOrder)
+            .ThenByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate)
             .ToListAsync();
     }
 
     public async Task<List<TaskItem>> GetUpcomingTasksAsync()
     {
-        var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+        var tomorrow = LocalDay.Today.AddDays(1);
         return await _dbContext.TaskItems
             .Include(t => t.SubTasks)
             .Where(t => t.ParentTaskId == null
                         && t.DueDate.HasValue
                         && t.DueDate.Value.Date >= tomorrow
                         && !t.IsCompleted)
-            .OrderByDescending(t => t.Priority)
+            .OrderBy(t => t.SortOrder)
+            .ThenByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate)
             .ToListAsync();
     }
@@ -62,7 +66,8 @@ public class TaskService : ITaskService
         return await _dbContext.TaskItems
             .Include(t => t.SubTasks)
             .Where(t => !t.DueDate.HasValue && !t.IsCompleted && !t.ParentTaskId.HasValue)
-            .OrderByDescending(t => t.Priority)
+            .OrderBy(t => t.SortOrder)
+            .ThenByDescending(t => t.Priority)
             .ThenByDescending(t => t.CreatedAt)
             .ToListAsync();
     }
@@ -146,8 +151,17 @@ public class TaskService : ITaskService
         existing.CompletedPomodoros = task.CompletedPomodoros;
         existing.Priority = Math.Clamp(task.Priority, 0, 3);
         existing.EnergyLevel = NormalizeEnergy(task.EnergyLevel);
-        existing.RecurrenceRule = NormalizeRecurrence(task.RecurrenceRule);
+        var recurrence = NormalizeRecurrence(task.RecurrenceRule);
+        if (recurrence != null && !_entitlements.CanUseRecurrence)
+            recurrence = null;
+        existing.RecurrenceRule = recurrence;
         existing.DueDate = task.DueDate;
+        existing.CompletedMinutes = task.CompletedMinutes;
+        existing.SortOrder = task.SortOrder;
+        if (!task.IsCompleted)
+            existing.CompletedAt = null;
+        else if (!existing.IsCompleted || existing.CompletedAt == null)
+            existing.CompletedAt = task.CompletedAt ?? DateTime.UtcNow;
         existing.IsCompleted = task.IsCompleted;
 
         await _dbContext.SaveChangesAsync();
@@ -158,15 +172,114 @@ public class TaskService : ITaskService
     {
         var task = await _dbContext.TaskItems.FindAsync(taskId);
         if (task != null)
-        {
-            task.IsCompleted = !task.IsCompleted;
-            await _dbContext.SaveChangesAsync();
-        }
+            await SetCompletedAsync(taskId, !task.IsCompleted);
     }
+
+    public async Task SetCompletedAsync(Guid taskId, bool completed)
+    {
+        var task = await _dbContext.TaskItems.FindAsync(taskId);
+        if (task == null || task.IsCompleted == completed)
+            return;
+
+        if (completed)
+        {
+            task.IsCompleted = true;
+            task.CompletedAt = DateTime.UtcNow;
+            if (NextDueDate(task, LocalDay.Today) is { } next)
+                _dbContext.TaskItems.Add(NextOccurrence(task, next));
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(task.RecurrenceRule) && task.CompletedAt is { } completedAt)
+            {
+                var spawned = await _dbContext.TaskItems.FirstOrDefaultAsync(t =>
+                    t.CreatedAt == completedAt
+                    && t.Title == task.Title
+                    && !t.IsCompleted
+                    && t.CompletedMinutes == 0);
+                if (spawned != null)
+                    _dbContext.TaskItems.Remove(spawned);
+            }
+
+            task.IsCompleted = false;
+            task.CompletedAt = null;
+        }
+
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task CreditFocusAsync(Guid taskId, int minutes, bool finishedPomodoro)
+    {
+        var task = await _dbContext.TaskItems.FindAsync(taskId);
+        if (task == null)
+            return;
+
+        task.CompletedMinutes += Math.Max(0, minutes);
+        if (finishedPomodoro)
+            task.CompletedPomodoros++;
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task ReorderAsync(IReadOnlyList<Guid> orderedIds)
+    {
+        var tasks = await _dbContext.TaskItems.Where(t => orderedIds.Contains(t.Id)).ToListAsync();
+        var byId = tasks.ToDictionary(t => t.Id);
+        for (var i = 0; i < orderedIds.Count; i++)
+        {
+            if (byId.TryGetValue(orderedIds[i], out var task))
+                task.SortOrder = i + 1;
+        }
+
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task RestoreTaskAsync(TaskItem task)
+    {
+        if (await _dbContext.TaskItems.AnyAsync(t => t.Id == task.Id))
+            return;
+
+        _dbContext.TaskItems.Add(task);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    /// <summary>Next date of a daily or weekly rule, never in the past. Null when the task does not repeat.</summary>
+    internal static DateTime? NextDueDate(TaskItem task, DateTime today)
+    {
+        var step = task.RecurrenceRule switch
+        {
+            "FREQ=DAILY" => 1,
+            "FREQ=WEEKLY" => 7,
+            _ => 0
+        };
+        if (step == 0)
+            return null;
+
+        var next = (task.DueDate ?? today).Date.AddDays(step);
+        while (next <= today)
+            next = next.AddDays(step);
+        return next;
+    }
+
+    // Shares CreatedAt with the completion instant so a reopen can find it.
+    private static TaskItem NextOccurrence(TaskItem task, DateTime due) => new()
+    {
+        Title = task.Title,
+        Description = task.Description,
+        EstimatedMinutes = task.EstimatedMinutes,
+        EstimatedPomodoros = task.EstimatedPomodoros,
+        Priority = task.Priority,
+        EnergyLevel = task.EnergyLevel,
+        RecurrenceRule = task.RecurrenceRule,
+        DueDate = due,
+        ParentTaskId = task.ParentTaskId,
+        CreatedAt = task.CompletedAt!.Value
+    };
 
     public async Task DeleteTaskAsync(Guid taskId)
     {
-        var task = await _dbContext.TaskItems.FindAsync(taskId);
+        var task = await _dbContext.TaskItems
+            .Include(t => t.SubTasks)
+            .FirstOrDefaultAsync(t => t.Id == taskId);
         if (task != null)
         {
             _dbContext.TaskItems.Remove(task);

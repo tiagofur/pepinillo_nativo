@@ -30,5 +30,8 @@ public interface ITimeBlockPlanService
         string? title = null,
         Guid? taskItemId = null);
 
+    /// <summary>Changes time, length, title and linked task of a block. Does nothing when it no longer exists.</summary>
+    Task UpdateAsync(Guid id, DateTime startAtUtc, int durationMinutes, string? title, Guid? taskItemId);
+
     Task DeleteAsync(Guid id);
 }

@@ -36,9 +36,9 @@ public readonly record struct HotkeyChord(bool Win, bool Shift, bool Ctrl, bool 
 /// </summary>
 public static class HotkeyChordParser
 {
-    public const string DefaultPlayPause = "Win+Shift+P";
-    public const string DefaultSkip = "Win+Shift+S";
-    public const string DefaultMiniTimer = "Win+Shift+M";
+    public const string DefaultPlayPause = "Ctrl+Alt+F";
+    public const string DefaultSkip = "Ctrl+Alt+S";
+    public const string DefaultMiniTimer = "Ctrl+Alt+M";
 
     /// <summary>
     /// Tries to parse <paramref name="text"/>. Returns false for null/empty/invalid chords.

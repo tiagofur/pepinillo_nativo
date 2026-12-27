@@ -1,9 +1,11 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
+using Pepinillo.Core.Utilities;
 using Xunit;
 
 namespace Pepinillo.Core.Tests;
@@ -73,19 +75,55 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task Free_BlocksFourthIncompleteRootTask()
+    public async Task Free_BlocksEleventhIncompleteRootTask()
     {
         using var dbContext = CreateInMemoryDbContext();
         var service = new TaskService(dbContext, FreeEntitlements());
 
-        await service.CreateTaskAsync("t1");
-        await service.CreateTaskAsync("t2");
-        await service.CreateTaskAsync("t3");
+        for (var i = 1; i <= 10; i++)
+            await service.CreateTaskAsync($"t{i}");
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.CreateTaskAsync("t4"));
+            service.CreateTaskAsync("t11"));
 
-        Assert.Contains("3", ex.Message);
+        Assert.Contains("10", ex.Message);
+    }
+
+    [Fact]
+    public async Task CompletingRecurringTask_SchedulesNext_AndReopeningRemovesIt()
+    {
+        using var db = CreateInMemoryDbContext();
+        var service = new TaskService(db, PlusEntitlements());
+        var today = LocalDay.Today;
+        var task = await service.CreateTaskAsync("Regar plantas", dueDate: today.AddDays(-3), recurrenceRule: "FREQ=DAILY");
+
+        await service.SetCompletedAsync(task.Id, true);
+
+        var next = Assert.Single(await service.GetUpcomingTasksAsync());
+        Assert.Equal(today.AddDays(1), next.DueDate);
+        Assert.Equal("Regar plantas", next.Title);
+        Assert.NotNull((await service.GetAllTasksAsync()).Single(t => t.Id == task.Id).CompletedAt);
+
+        await service.SetCompletedAsync(task.Id, false);
+
+        var only = Assert.Single(await service.GetAllTasksAsync());
+        Assert.Equal(task.Id, only.Id);
+        Assert.Null(only.CompletedAt);
+    }
+
+    [Fact]
+    public async Task CreditFocus_AddsMinutesAndPomodoros()
+    {
+        using var db = CreateInMemoryDbContext();
+        var service = new TaskService(db, FreeEntitlements());
+        var task = await service.CreateTaskAsync("Informe");
+
+        await service.CreditFocusAsync(task.Id, 25, finishedPomodoro: true);
+        await service.CreditFocusAsync(task.Id, 7, finishedPomodoro: false);
+
+        var saved = Assert.Single(await service.GetAllTasksAsync());
+        Assert.Equal(32, saved.CompletedMinutes);
+        Assert.Equal(1, saved.CompletedPomodoros);
     }
 
     [Fact]

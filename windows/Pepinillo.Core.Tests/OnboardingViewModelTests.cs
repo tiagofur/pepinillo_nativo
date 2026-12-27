@@ -171,14 +171,14 @@ public class OnboardingViewModelTests
 
         await vm.ApplyLanguageFromSettingsAsync();
 
-        Assert.Equal("Bienvenido a Pepinillo", vm.StepTitle);
+        Assert.Equal("Te damos la bienvenida a Pepinillo", vm.StepTitle);
         Assert.Equal("Siguiente", vm.PrimaryButtonLabel);
         Assert.Equal("Omitir", vm.SkipLabel);
 
         settings.Settings.PreferredLanguage = "pt";
         await vm.ApplyLanguageFromSettingsAsync();
 
-        Assert.Equal("Bem-vindo ao Pepinillo", vm.StepTitle);
+        Assert.Equal("Boas-vindas ao Pepinillo", vm.StepTitle);
         Assert.Equal("Próximo", vm.PrimaryButtonLabel);
         Assert.Equal("Pular", vm.SkipLabel);
     }

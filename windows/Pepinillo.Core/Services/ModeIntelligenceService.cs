@@ -155,11 +155,11 @@ public sealed class ModeIntelligenceService : IModeIntelligenceService
         if (recent.Count == 0)
             return null;
 
-        var hour = utcNow.Hour;
+        var hour = LocalHour(utcNow);
         // Prefer same UTC hour ±2h when the bucket has enough sessions (≥ min, which is ≥3).
         // Otherwise score all recent completed sessions in the lookback window.
         var sameBucket = recent
-            .Where(s => HourDistance(s.StartedAt.Hour, hour) <= HourBucketHalfWidth)
+            .Where(s => HourDistance(LocalHour(s.StartedAt), hour) <= HourBucketHalfWidth)
             .ToList();
 
         var useHourBucket = sameBucket.Count >= minimumSessions;
@@ -244,6 +244,9 @@ public sealed class ModeIntelligenceService : IModeIntelligenceService
 
         return map;
     }
+
+    private static int LocalHour(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().Hour;
 
     private static int HourDistance(int a, int b)
     {

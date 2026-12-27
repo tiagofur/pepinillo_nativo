@@ -405,6 +405,10 @@ public class ModeIntelligenceServiceTests
         public Task<TaskItem?> UpdateTaskAsync(TaskItem task) => Task.FromResult<TaskItem?>(task);
         public Task ToggleTaskCompletionAsync(Guid taskId) => Task.CompletedTask;
         public Task DeleteTaskAsync(Guid taskId) => Task.CompletedTask;
+        public Task SetCompletedAsync(Guid taskId, bool completed) => Task.CompletedTask;
+        public Task CreditFocusAsync(Guid taskId, int minutes, bool finishedPomodoro) => Task.CompletedTask;
+        public Task ReorderAsync(IReadOnlyList<Guid> orderedIds) => Task.CompletedTask;
+        public Task RestoreTaskAsync(TaskItem task) => Task.CompletedTask;
     }
 
     private sealed class FakeSettingsForIntel : ISettingsService

@@ -40,7 +40,14 @@ public class TaskItem
 
     public bool IsCompleted { get; set; }
 
+    /// <summary>When the task was completed (UTC). Null for open tasks and for rows completed before this column existed.</summary>
+    public DateTime? CompletedAt { get; set; }
+
+    /// <summary>Calendar date the task is due on. Date only: the time part is ignored.</summary>
     public DateTime? DueDate { get; set; }
+
+    /// <summary>Manual position inside the Plan table; lower goes first.</summary>
+    public int SortOrder { get; set; }
 
     public Guid? ParentTaskId { get; set; }
 

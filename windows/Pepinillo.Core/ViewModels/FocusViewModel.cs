@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.ViewModels;
 
@@ -29,6 +30,10 @@ public partial class FocusViewModel : ObservableObject
     private ModeSuggestion? _pendingModeSuggestion;
     /// <summary>When true, next <see cref="InitializeAsync"/> keeps engine mode/duration (calendar Start).</summary>
     private bool _preserveConfiguredSession;
+    /// <summary>Tells a break that ended by itself from one the user skipped or stopped.</summary>
+    private bool _breakRanOut;
+    /// <summary>The preferred mode applies at launch only, so moving between pages keeps the mode the user picked.</summary>
+    private bool _preferredModeApplied;
 
     [ObservableProperty]
     private SessionState _currentState = SessionState.Idle;
@@ -65,6 +70,44 @@ public partial class FocusViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _canSkip;
+
+    [ObservableProperty]
+    private bool _canStop;
+
+    /// <summary>Flowtime at work: the user can turn the stretch into a break.</summary>
+    [ObservableProperty]
+    private bool _canTakeBreak;
+
+    /// <summary>True while a phase is underway (running, paused or on break).</summary>
+    [ObservableProperty]
+    private bool _isSessionActive;
+
+    [ObservableProperty]
+    private bool _isLongBreak;
+
+    /// <summary>Single main button: Start, Pause, Resume or Start break.</summary>
+    [ObservableProperty]
+    private string _primaryActionLabel = "Start";
+
+    /// <summary>Idle modes with a length show the ± stepper.</summary>
+    [ObservableProperty]
+    private bool _canAdjustDuration = true;
+
+    [ObservableProperty]
+    private int _todayMinutes;
+
+    [ObservableProperty]
+    private int _todaySessions;
+
+    [ObservableProperty]
+    private int _streakDays;
+
+    /// <summary>Pomodoros finished in the current cycle (0 … interval - 1, or the interval during the long break).</summary>
+    [ObservableProperty]
+    private int _cyclePosition;
+
+    [ObservableProperty]
+    private int _cycleLength = 4;
 
     [ObservableProperty]
     private string _lastCompletedMessage = string.Empty;
@@ -110,6 +153,15 @@ public partial class FocusViewModel : ObservableObject
 
     /// <summary>Raised when a premium focus mode is requested on free tier.</summary>
     public event EventHandler<string>? PremiumFeatureRequested;
+
+    /// <summary>A phase reached its end by itself (not by a Stop). Argument: true when a focus phase ended.</summary>
+    public event EventHandler<bool>? PhaseFinished;
+
+    /// <summary>A new best streak, announced once per length.</summary>
+    public event EventHandler<int>? StreakRecordReached;
+
+    /// <summary>The day's totals or the tasks changed because of a session.</summary>
+    public event EventHandler? HistoryChanged;
 
     /// <summary>Optional chip text e.g. "Soundscape: Rain" when auto-play is enabled.</summary>
     [ObservableProperty]
@@ -178,12 +230,14 @@ public partial class FocusViewModel : ObservableObject
             LinkedTaskId = _focusEngine.LinkedTaskId;
             if (LinkedTaskId == null)
                 ActiveTaskTitle = FreeFocusLabel();
+            _preferredModeApplied = true;
             UpdateTimerDisplay();
-            _preserveConfiguredSession = false;
         }
         else
         {
-            TryApplyPreferredFocusMode(_cachedSettings);
+            if (!_preferredModeApplied)
+                TryApplyPreferredFocusMode(_cachedSettings);
+            _preferredModeApplied = true;
 
             if (_focusEngine.CurrentState == SessionState.Idle && !_focusEngine.IsOnBreak)
             {
@@ -194,6 +248,7 @@ public partial class FocusViewModel : ObservableObject
         }
 
         await LoadAvailableTasksAsync();
+        await RefreshTodayAsync();
         await RefreshSoundscapeChipAsync();
         await RefreshModeSuggestionAsync();
         UpdateCommandFlags();
@@ -252,7 +307,11 @@ public partial class FocusViewModel : ObservableObject
         _cachedSettings = await _settingsService.GetSettingsAsync();
         ApplySettingsToEngine(_cachedSettings);
         ApplyLanguage(_cachedSettings.PreferredLanguage);
+        if (CurrentState is SessionState.Idle or SessionState.Completed && !_preserveConfiguredSession)
+            ConfigureIdleEngine();
         await RefreshSoundscapeChipAsync();
+        await RefreshModeSuggestionAsync();
+        UpdateCommandFlags();
     }
 
     private void ApplyLanguage(string language)
@@ -272,8 +331,7 @@ public partial class FocusViewModel : ObservableObject
         SkipLabel = _localizer.GetString("Focus.SkipBreak");
         LinkTaskLabel = _localizer.GetString("Focus.LinkTask");
         JournalTitleLabel = _localizer.GetString("Focus.JournalTitle");
-        if (CurrentState == SessionState.Idle)
-            StatusLabel = _localizer.GetString("Focus.Ready");
+        StatusLabel = LocalizedState(CurrentState);
         if (LinkedTaskId == null)
             ActiveTaskTitle = FreeFocusLabel();
     }
@@ -297,6 +355,7 @@ public partial class FocusViewModel : ObservableObject
     private void ApplySettingsToEngine(UserSettings settings)
     {
         _cachedSettings = settings;
+        CycleLength = Math.Max(1, settings.LongBreakInterval);
         _focusEngine.ApplyBreakSettings(
             shortBreakSeconds: settings.ShortBreakMinutes * 60,
             longBreakSeconds: settings.LongBreakMinutes * 60,
@@ -314,6 +373,103 @@ public partial class FocusViewModel : ObservableObject
         _ => settings.PomodoroFocusMinutes * 60
     };
 
+    private void ConfigureIdleEngine()
+    {
+        _focusEngine.ConfigureSession(
+            SelectedMode,
+            ResolveDurationSeconds(SelectedMode, _cachedSettings),
+            LinkedTaskId);
+        UpdateTimerDisplay();
+        UpdateCommandFlags();
+    }
+
+    /// <summary>Changes the length of the selected mode by the given minutes and keeps it for next time.</summary>
+    [RelayCommand]
+    private async Task AdjustDuration(int deltaMinutes)
+    {
+        if (!CanAdjustDuration)
+            return;
+
+        switch (SelectedMode)
+        {
+            case FocusMode.Pomodoro:
+                _cachedSettings.PomodoroFocusMinutes = Step(_cachedSettings.PomodoroFocusMinutes, deltaMinutes, 120);
+                break;
+            case FocusMode.Flowtime:
+                _cachedSettings.FlowtimeTargetMinutes = Step(_cachedSettings.FlowtimeTargetMinutes, deltaMinutes, 240);
+                break;
+            case FocusMode.TimeBlocking:
+                _cachedSettings.TimeBlockingMinutes = Step(_cachedSettings.TimeBlockingMinutes, deltaMinutes, 480);
+                break;
+            default:
+                return;
+        }
+
+        _preserveConfiguredSession = false;
+        ConfigureIdleEngine();
+        await _settingsService.SaveSettingsAsync(_cachedSettings);
+    }
+
+    // Lands on multiples of five: 32 + 5 is 35, not 37.
+    private static int Step(int minutes, int delta, int max)
+    {
+        var next = delta > 0 ? (minutes / 5 + 1) * 5 : ((minutes + 4) / 5 - 1) * 5;
+        return Math.Clamp(next, 5, max);
+    }
+
+    /// <summary>Flowtime: saves the stretch and rests in proportion to it.</summary>
+    [RelayCommand]
+    private void TakeBreak() => _focusEngine.TakeBreak();
+
+    /// <summary>Main button, Ctrl+Enter, tray and global hotkey.</summary>
+    [RelayCommand]
+    private void PrimaryAction() => TogglePlayPause();
+
+    /// <summary>Completes the linked task without leaving the session.</summary>
+    [RelayCommand]
+    private async Task CompleteLinkedTask()
+    {
+        if (LinkedTaskId is not { } id)
+            return;
+
+        await _taskService.SetCompletedAsync(id, true);
+        LinkedTaskId = null;
+        ActiveTaskTitle = FreeFocusLabel();
+        if (CurrentState is SessionState.Idle or SessionState.Completed)
+            ConfigureIdleEngine();
+        await LoadAvailableTasksAsync();
+        HistoryChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Whole seconds spent in the current phase.</summary>
+    public int ElapsedSeconds => _focusEngine.ElapsedSeconds;
+
+    /// <summary>Phase in progress, to resume it after a restart.</summary>
+    public FocusEngineSnapshot? CaptureSnapshot() => _focusEngine.CaptureSnapshot();
+
+    /// <summary>Brings back a phase that a restart interrupted, paused.</summary>
+    public async Task<bool> RestoreAsync(FocusEngineSnapshot snapshot)
+    {
+        if (_entitlements != null && !_entitlements.CanUseFocusMode(snapshot.Mode))
+            return false;
+
+        SelectedMode = snapshot.Mode;
+        LinkedTaskId = snapshot.LinkedTaskId;
+        if (!_focusEngine.Restore(snapshot))
+            return false;
+
+        _preferredModeApplied = true;
+        if (LinkedTaskId is { } id)
+        {
+            var task = (await _taskService.GetAllTasksAsync()).FirstOrDefault(t => t.Id == id);
+            ActiveTaskTitle = task?.Title ?? FreeFocusLabel();
+        }
+
+        UpdateTimerDisplay();
+        UpdateCommandFlags();
+        return true;
+    }
+
     [RelayCommand]
     private void StartSession()
     {
@@ -325,7 +481,11 @@ public partial class FocusViewModel : ObservableObject
 
         if (CurrentState is SessionState.Idle or SessionState.Completed)
         {
-            var duration = ResolveDurationSeconds(SelectedMode, _cachedSettings);
+            // A block planned in the calendar keeps its own length.
+            var duration = _preserveConfiguredSession
+                ? _focusEngine.TargetDurationSeconds
+                : ResolveDurationSeconds(SelectedMode, _cachedSettings);
+            _preserveConfiguredSession = false;
             _focusEngine.ConfigureSession(SelectedMode, duration, LinkedTaskId);
         }
 
@@ -362,7 +522,7 @@ public partial class FocusViewModel : ObservableObject
     /// </summary>
     public void TogglePlayPause()
     {
-        if (CurrentState is SessionState.Running or SessionState.Break)
+        if (_focusEngine.IsTicking)
             PauseSession();
         else
             StartSession();
@@ -388,11 +548,11 @@ public partial class FocusViewModel : ObservableObject
 
         PaywallFeatureHint = string.Empty;
         SelectedMode = mode;
+        StatusLabel = LocalizedState(CurrentState);
+        _preserveConfiguredSession = false;
+        _preferredModeApplied = true;
         ApplySettingsToEngine(_cachedSettings);
-        var duration = ResolveDurationSeconds(mode, _cachedSettings);
-        _focusEngine.ConfigureSession(mode, duration, LinkedTaskId);
-        UpdateTimerDisplay();
-        UpdateCommandFlags();
+        ConfigureIdleEngine();
     }
 
     /// <summary>
@@ -422,9 +582,8 @@ public partial class FocusViewModel : ObservableObject
         LinkedTaskId = task?.Id;
         ActiveTaskTitle = task?.Title ?? FreeFocusLabel();
         _modeSuggestionDismissed = false;
-
-        var duration = ResolveDurationSeconds(SelectedMode, _cachedSettings);
-        _focusEngine.ConfigureSession(SelectedMode, duration, LinkedTaskId);
+        _preserveConfiguredSession = false;
+        ConfigureIdleEngine();
         await RefreshModeSuggestionAsync();
     }
 
@@ -515,7 +674,35 @@ public partial class FocusViewModel : ObservableObject
         ShowJournalPanel = false;
     }
 
-    private async Task LoadAvailableTasksAsync()
+    public async Task RefreshTodayAsync()
+    {
+        TodayMinutes = await _sessionService.GetTodayFocusMinutesAsync();
+        var today = LocalDay.Today;
+        var sessions = await _sessionService.GetSessionsInRangeAsync(
+            LocalDay.StartUtc(today),
+            LocalDay.StartUtc(today.AddDays(1)));
+        TodaySessions = sessions.Count;
+        var (current, _, _) = await _sessionService.GetStreaksAsync();
+        StreakDays = current;
+    }
+
+    // Two days is the shortest streak worth announcing.
+    private async Task CelebrateStreakRecordAsync(int bestBefore)
+    {
+        var (_, best, _) = await _sessionService.GetStreaksAsync();
+        if (best < 2 || best <= bestBefore || best <= _cachedSettings.LastCelebratedStreak)
+            return;
+
+        _cachedSettings.LastCelebratedStreak = best;
+        await _settingsService.SaveSettingsAsync(_cachedSettings);
+        if (!_cachedSettings.CelebrateStreakRecords)
+            return;
+
+        _notificationService.ShowStreakMilestoneToast(best);
+        StreakRecordReached?.Invoke(this, best);
+    }
+
+    public async Task LoadAvailableTasksAsync()
     {
         var tasks = await _taskService.GetAllTasksAsync();
         var open = tasks.Where(t => !t.IsCompleted && t.ParentTaskId == null).Take(50);
@@ -655,38 +842,67 @@ public partial class FocusViewModel : ObservableObject
     {
         if (newState == SessionState.Break && previous != SessionState.Break && previous != SessionState.Paused)
         {
-            var isLong = _focusEngine.CompletedFocusCount > 0
-                && _cachedSettings.LongBreakInterval > 0
-                && _focusEngine.CompletedFocusCount % _cachedSettings.LongBreakInterval == 0;
-            _notificationService.ShowBreakStartedToast(isLong);
+            _notificationService.ShowBreakStartedToast(_focusEngine.IsLongBreak);
         }
 
         if (previous == SessionState.Break
-            && newState is SessionState.Idle or SessionState.Running)
+            && newState is SessionState.Idle or SessionState.Running
+            && _breakRanOut)
         {
+            _breakRanOut = false;
             _notificationService.ShowBreakCompletedToast();
+            PhaseFinished?.Invoke(this, false);
         }
     }
 
-    private void OnEngineTick(object? sender, int elapsed) => UpdateTimerDisplay();
+    private void OnEngineTick(object? sender, int elapsed)
+    {
+        _breakRanOut = _focusEngine.IsOnBreak && _focusEngine.RemainingSeconds == 0;
+        UpdateTimerDisplay();
+        // A break that waited for the user starts without a state change.
+        if (CanPause != _focusEngine.IsTicking)
+            UpdateCommandFlags();
+    }
 
     private async void OnEngineSessionCompleted(object? sender, FocusSession session)
     {
+        var ranToEnd = session.TargetDurationSeconds > 0
+            && session.ElapsedSeconds >= session.TargetDurationSeconds
+            && session.Mode is FocusMode.Pomodoro or FocusMode.TimeBlocking;
+        if (ranToEnd)
+            PhaseFinished?.Invoke(this, true);
+
         try
         {
+            var (_, bestBefore, _) = await _sessionService.GetStreaksAsync();
             await _sessionService.SaveSessionAsync(session);
             var minutes = Math.Max(1, session.ElapsedSeconds / 60);
             LastCompletedMessage = string.Format(
                 T("Focus.SessionSaved", "Saved {0} min {1} session"),
                 minutes,
                 ModeDisplayName(session.Mode));
-            _notificationService.ShowSessionCompletedToast(session.Mode.ToString(), minutes);
+            _notificationService.ShowSessionCompletedToast(ModeDisplayName(session.Mode), minutes);
+
+            if (session.TaskItemId is { } taskId)
+            {
+                await _taskService.CreditFocusAsync(
+                    taskId,
+                    session.ElapsedSeconds / 60,
+                    finishedPomodoro: session.Mode == FocusMode.Pomodoro && ranToEnd);
+            }
+
+            await RefreshTodayAsync();
+            await CelebrateStreakRecordAsync(bestBefore);
+            HistoryChanged?.Invoke(this, EventArgs.Empty);
 
             // Surface journaling after successful save.
-            PendingJournalSession = session;
-            JournalNoteDraft = session.JournalNote ?? string.Empty;
-            JournalEnergyRating = session.EnergyRating ?? 0;
-            ShowJournalPanel = true;
+            if (_cachedSettings.ShowJournalAfterSession)
+            {
+                PendingJournalSession = session;
+                JournalNoteDraft = session.JournalNote ?? string.Empty;
+                JournalEnergyRating = session.EnergyRating ?? 0;
+                ShowJournalPanel = true;
+            }
 
             // Best-effort local-first sync (no crash on failure).
             if (_syncService != null)
@@ -783,7 +999,7 @@ public partial class FocusViewModel : ObservableObject
             }
 
             _pendingModeSuggestion = suggestion;
-            SuggestedModeLabel = ModeIntelligenceService.ModeDisplayName(suggestion.SuggestedMode);
+            SuggestedModeLabel = ModeDisplayName(suggestion.SuggestedMode);
 
             if (suggestion.IsLocked || !isPremium)
             {
@@ -795,7 +1011,11 @@ public partial class FocusViewModel : ObservableObject
             {
                 ShowModeSuggestion = true;
                 ShowModeSuggestionLocked = false;
-                SuggestionReason = suggestion.Reason;
+                SuggestionReason = _localizer == null
+                    ? suggestion.Reason
+                    : string.Format(
+                        _localizer.GetString($"Focus.Suggestion{suggestion.Source}"),
+                        SuggestedModeLabel);
             }
         }
         catch
@@ -820,12 +1040,12 @@ public partial class FocusViewModel : ObservableObject
         if (SelectedMode == FocusMode.Stopwatch && !_focusEngine.IsOnBreak)
             secondsToDisplay = _focusEngine.ElapsedSeconds;
         else if (SelectedMode == FocusMode.Flowtime && !_focusEngine.IsOnBreak
-                 && _focusEngine.CurrentState is SessionState.Running or SessionState.Paused)
+                 && _focusEngine.CurrentState is (SessionState.Running or SessionState.Paused))
             secondsToDisplay = _focusEngine.ElapsedSeconds; // count-up toward soft target
         else
             secondsToDisplay = _focusEngine.RemainingSeconds;
 
-        FormattedTime = FormatTime(secondsToDisplay);
+        FormattedTime = DurationText.Clock(secondsToDisplay);
 
         if (SelectedMode != FocusMode.Stopwatch && _focusEngine.TargetDurationSeconds > 0)
             ProgressRatio = Math.Clamp((double)_focusEngine.ElapsedSeconds / _focusEngine.TargetDurationSeconds, 0, 1);
@@ -833,24 +1053,32 @@ public partial class FocusViewModel : ObservableObject
             ProgressRatio = 0;
     }
 
-    private static string FormatTime(int totalSeconds)
-    {
-        totalSeconds = Math.Max(0, totalSeconds);
-        var time = TimeSpan.FromSeconds(totalSeconds);
-        if (time.TotalHours >= 1)
-            return $"{(int)time.TotalHours}:{time.Minutes:D2}:{time.Seconds:D2}";
-        return $"{(int)time.TotalMinutes:D2}:{time.Seconds:D2}";
-    }
-
     private void UpdateCommandFlags()
     {
         var state = _focusEngine.CurrentState;
         IsOnBreak = _focusEngine.IsOnBreak || state == SessionState.Break;
 
-        CanPause = state is SessionState.Running or SessionState.Break;
-        CanSkip = IsOnBreak || state == SessionState.Break;
-        CanStart = state is SessionState.Idle or SessionState.Paused or SessionState.Completed or SessionState.Break;
-        if (state == SessionState.Running)
-            CanStart = false;
+        IsLongBreak = _focusEngine.IsLongBreak;
+        CanPause = _focusEngine.IsTicking;
+        CanStart = !_focusEngine.IsTicking;
+        CanSkip = IsOnBreak;
+        IsSessionActive = state is SessionState.Running or SessionState.Paused or SessionState.Break;
+        CanStop = IsSessionActive;
+        CanTakeBreak = SelectedMode == FocusMode.Flowtime
+            && !IsOnBreak
+            && state is SessionState.Running or SessionState.Paused;
+        CanAdjustDuration = !IsSessionActive && SelectedMode != FocusMode.Stopwatch;
+        CyclePosition = _focusEngine.CompletedFocusCount == 0
+            ? 0
+            : _focusEngine.IsLongBreak
+                ? CycleLength
+                : _focusEngine.CompletedFocusCount % CycleLength;
+        PrimaryActionLabel = state switch
+        {
+            _ when _focusEngine.IsTicking => T("Focus.Pause", "Pause"),
+            SessionState.Paused => T("Focus.Resume", "Resume"),
+            SessionState.Break => T("Focus.StartBreak", "Start break"),
+            _ => T("Focus.StartShort", "Start")
+        };
     }
 }

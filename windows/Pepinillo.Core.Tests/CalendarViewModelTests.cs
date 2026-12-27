@@ -206,13 +206,24 @@ public class CalendarViewModelTests
     }
 
     [Fact]
-    public void HourSlots_CoverDefaultGrid()
+    public async Task Month_ShowsSixWeeksFromMonday_AndMarksPlannedDays()
     {
         using var db = CreateDb();
         var vm = CreateVm(db, PlusEntitlements());
-        Assert.Equal(17, vm.HourSlots.Count); // 6..22 inclusive
-        Assert.Equal(6, vm.HourSlots.First().HourLocal);
-        Assert.Equal(22, vm.HourSlots.Last().HourLocal);
+        await vm.SelectDayAsync(new DateTime(2026, 8, 15));
+        Assert.True(await vm.CreateBlockAsync(9 * 60 + 30, 45, "Escribir", null));
+
+        Assert.Equal(42, vm.MonthDays.Count);
+        Assert.Equal(new DateTime(2026, 7, 27), vm.MonthDays[0].Date);
+        Assert.False(vm.MonthDays[0].IsInMonth);
+        var day = Assert.Single(vm.MonthDays, d => d.IsSelected);
+        Assert.True(day.HasBlocks);
+        var block = Assert.Single(vm.PlannedBlocks);
+        Assert.Equal(570, block.StartMinuteOfDay);
+
+        await vm.UpdateBlockAsync(block, 10 * 60, 90, "Escribir más", null);
+        block = Assert.Single(vm.PlannedBlocks);
+        Assert.Equal((600, 90, "Escribir más"), (block.StartMinuteOfDay, block.DurationMinutes, block.Title));
     }
 
     private sealed class FixedSettingsService : ISettingsService
@@ -237,6 +248,10 @@ public class CalendarViewModelTests
         public Task<TaskItem?> UpdateTaskAsync(TaskItem task) => Task.FromResult<TaskItem?>(task);
         public Task ToggleTaskCompletionAsync(Guid taskId) => Task.CompletedTask;
         public Task DeleteTaskAsync(Guid taskId) => Task.CompletedTask;
+        public Task SetCompletedAsync(Guid taskId, bool completed) => Task.CompletedTask;
+        public Task CreditFocusAsync(Guid taskId, int minutes, bool finishedPomodoro) => Task.CompletedTask;
+        public Task ReorderAsync(IReadOnlyList<Guid> orderedIds) => Task.CompletedTask;
+        public Task RestoreTaskAsync(TaskItem task) => Task.CompletedTask;
     }
 
     private sealed class NoopSessionService : IFocusSessionService
