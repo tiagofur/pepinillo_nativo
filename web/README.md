@@ -30,7 +30,7 @@ src/lib/domain/     → lógica pura (motor de foco, gates, inteligencia) — te
 src/lib/data/       → IndexedDB (idb.ts), apiClient, sync LWW
 src/lib/i18n/       → catálogos es/en/pt + wrapper reactivo
 src/lib/stores/     → AppStore (runes): prefs, sesión, ticker, título
-src/routes/         → / stub → /focus · (app)/focus|plan|dashboard|account · /upgrade · /guides redirect
+src/routes/         → / stub → /focus · (app)/focus|plan|dashboard|statistics|calendar|settings|account|help · /upgrade · /guides redirect
 static/             → manifest, sw.js (offline shell), iconos, robots
 ```
 
@@ -43,6 +43,17 @@ static/             → manifest, sw.js (offline shell), iconos, robots
   reservado para celebraciones; `prefers-reduced-motion` respetado.
 - Honestidad del timer: wall-clock + recompute al volver a la pestaña; nunca
   prometemos foreground con pestaña cerrada.
+
+## Paridad con Mac y extras del navegador
+
+- Atajos en una sola tabla (`src/lib/domain/shortcuts/shortcuts.ts`): la usan
+  el manejador de teclas y la página de Ayuda.
+- Mini temporizador flotante con Document Picture-in-Picture (Chrome y Edge de
+  escritorio); en los demás navegadores el botón no aparece.
+- Modo Zen a pantalla completa, reloj en el título de la pestaña, anillo de
+  progreso en el favicon e insignia en la app instalada.
+- Accesos directos de la PWA: `/focus?action=start` y `/focus?action=new-task`.
+- Estadísticas (7D/30D/Año, exportar CSV con plan de pago) y Calendario mensual.
 
 ## Batches (epic #809)
 

@@ -25,8 +25,8 @@ concurrency:
 jobs:
   # Web had no gate before merge until #1020: the vitest suite only ran inside
   # the production deploy, so a broken PR merged first and failed afterwards.
-  # `pnpm check` is blind to unresolved imports in components (#948), which is
-  # why the build is part of the gate and not just the tests.
+  # `pnpm check` covers components since #948; the build stays in the gate
+  # because it is what production ships.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
