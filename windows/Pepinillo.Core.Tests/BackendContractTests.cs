@@ -117,12 +117,95 @@ public sealed class BackendContractTests
         Assert.Equal(1500, Assert.Single(await db.FocusSessions.ToListAsync()).ElapsedSeconds);
     }
 
+    [Fact]
+    public async Task Sync_KnowsItsOwnSession_WhenTheServerGivesItAnotherId()
+    {
+        await using var db = new PepinilloDbContext(new DbContextOptionsBuilder<PepinilloDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var session = new FocusSession
+        {
+            StartedAt = new DateTime(2026, 8, 4, 10, 0, 0, DateTimeKind.Utc).AddTicks(1234567),
+            ElapsedSeconds = 1500,
+            IsCompleted = true
+        };
+        db.FocusSessions.Add(session);
+        await db.SaveChangesAsync();
+        const string serverId = "44444444-4444-4444-4444-444444444444";
+        const string copy = """{"id":"ID","mode":"pomodoro","phase":"work","startedAt":"2026-08-04T10:00:00.123457Z","elapsedSeconds":1500,"wasCompleted":true}""";
+        var mine = copy.Replace("ID", serverId);
+        var second = copy.Replace("ID", "55555555-5555-5555-5555-555555555555");
+        var server = new Server
+        {
+            Answer = url => url.Contains("sync/sessions") ? $$$"""{"sessions":[{{{mine}}}]}"""
+                : url.Contains("sync/full") ? $$$"""{"sessions":{"hasMore":false,"items":[{{{mine}}},{{{second}}}]}}"""
+                : "{}"
+        };
+        var client = await server.ClientAsync();
+        var sessions = new FocusSessionService(db);
+        var sync = new SyncService(client, sessions, new StoreCommerceService(client), new SettingsService(db));
+
+        var first = await sync.SyncNowAsync();
+        await sessions.UpdateJournalAsync(session.Id, "Good", 4);
+        await sync.SyncNowAsync();
+
+        Assert.Equal((1, 0), (first.SessionsPushed, first.SessionsPulled));
+        var kept = Assert.Single(await db.FocusSessions.ToListAsync());
+        Assert.Equal(session.Id, kept.Id);
+        Assert.Equal("Good", kept.JournalNote);
+        Assert.Contains(serverId, server.Sent.Last(body => body.Contains("elapsedSeconds")));
+    }
+
+    [Fact]
+    public async Task Sync_ReadsEveryPage_AndOnlyThenRemembersTheDate()
+    {
+        await using var db = new PepinilloDbContext(new DbContextOptionsBuilder<PepinilloDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        const string item = """{"id":"ID","mode":"pomodoro","phase":"work","startedAt":"2026-08-0DT10:00:00Z","elapsedSeconds":60,"wasCompleted":true}""";
+        var older = item.Replace("ID", "22222222-2222-2222-2222-222222222222").Replace("0DT", "01T");
+        var newer = item.Replace("ID", "33333333-3333-3333-3333-333333333333").Replace("0DT", "04T");
+        var broken = true;
+        var server = new Server
+        {
+            Answer = url => !url.Contains("sync/full") ? "{}"
+                : !url.Contains("sessionCursor=next%3D") ? $$$"""{"sessions":{"hasMore":true,"nextCursor":"next=","items":[{{{older}}}]}}"""
+                : broken ? "not json" : $$$"""{"sessions":{"hasMore":false,"items":[{{{newer}}}]}}"""
+        };
+        var client = await server.ClientAsync();
+        var settings = new SettingsService(db);
+        var sync = new SyncService(client, new FocusSessionService(db), new StoreCommerceService(client), settings);
+
+        Assert.False((await sync.SyncNowAsync()).Success);
+        Assert.Null((await settings.GetSettingsAsync()).LastSyncAtUtc);
+
+        broken = false;
+        Assert.True((await sync.SyncNowAsync()).Success);
+        Assert.Equal(2, await db.FocusSessions.CountAsync());
+        Assert.NotNull((await settings.GetSettingsAsync()).LastSyncAtUtc);
+    }
+
+    [Fact]
+    public async Task Sync_AsksToConfirmTheEmail_InsteadOfAPlan()
+    {
+        await using var db = new PepinilloDbContext(new DbContextOptionsBuilder<PepinilloDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var server = new Server { Status = HttpStatusCode.Forbidden, Body = """{"error":"email_not_verified"}""" };
+        var client = await server.ClientAsync();
+
+        var result = await new SyncService(
+            client, new FocusSessionService(db), new StoreCommerceService(client), new SettingsService(db)).SyncNowAsync();
+
+        Assert.True(result.RequiresVerifiedEmail);
+        Assert.False(result.RequiresEverywhere);
+    }
+
     private static string ContractFile([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "../../contracts/openapi.yaml"));
 
     private sealed class Server : HttpMessageHandler
     {
         public List<string> Calls { get; } = new();
+        public List<string> Sent { get; } = new();
+        public Func<string, string>? Answer { get; init; }
         public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
         public string Body { get; init; } = """{"tokens":{"accessToken":"a","refreshToken":"r","expiresIn":60}}""";
 
@@ -135,10 +218,16 @@ public sealed class BackendContractTests
             return client;
         }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Calls.Add(request.RequestUri!.ToString());
-            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Body, Encoding.UTF8, "application/json") });
+            var url = request.RequestUri!.AbsoluteUri;
+            Calls.Add(url);
+            if (request.Content != null)
+                Sent.Add(await request.Content.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(Status)
+            {
+                Content = new StringContent(Answer?.Invoke(url) ?? Body, Encoding.UTF8, "application/json")
+            };
         }
     }
 }

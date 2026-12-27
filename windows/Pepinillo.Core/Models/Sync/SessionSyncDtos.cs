@@ -84,6 +84,7 @@ public sealed class SessionSyncClientResult
 {
     public bool Success { get; init; }
     public bool RequiresEverywhere { get; init; }
+    public bool RequiresVerifiedEmail { get; init; }
     public IReadOnlyList<ServerFocusSessionDto> Sessions { get; init; } = Array.Empty<ServerFocusSessionDto>();
     public string? ErrorMessage { get; init; }
     public int? StatusCode { get; init; }
@@ -117,6 +118,7 @@ public sealed class FullSyncClientResult
 {
     public bool Success { get; init; }
     public bool RequiresEverywhere { get; init; }
+    public bool RequiresVerifiedEmail { get; init; }
     public IReadOnlyList<ServerFocusSessionDto> Sessions { get; init; } = Array.Empty<ServerFocusSessionDto>();
     public string? NextSessionCursor { get; init; }
     public bool HasMoreSessions { get; init; }

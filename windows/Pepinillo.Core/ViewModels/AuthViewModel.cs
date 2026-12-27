@@ -272,6 +272,8 @@ public partial class AuthViewModel : ObservableObject
     {
         if (!result.WasAuthenticated || (result.RequiresEverywhere && !result.Success))
             return T("Account.CloudSyncNeedsEverywhere", "Cloud sync needs Everywhere. Local data always works.");
+        if (result.RequiresVerifiedEmail)
+            return T("Account.VerifyEmail", "Confirm your email to sync: open the link we sent you, then sign in again.");
         if (!result.Success)
             return T("Account.SyncUnavailable", "Could not sync. Your sessions are safe on this computer; try again later.");
         if (result.SessionsPushed == 0 && result.SessionsPulled == 0)

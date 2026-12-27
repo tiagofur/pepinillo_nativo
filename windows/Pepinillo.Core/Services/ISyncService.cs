@@ -15,6 +15,7 @@ public class SyncResult
     public int SessionsPushed { get; set; }
     public int SessionsPulled { get; set; }
     public bool RequiresEverywhere { get; set; }
+    public bool RequiresVerifiedEmail { get; set; }
     public string Message { get; set; } = string.Empty;
     public SubscriptionStatus? Subscription { get; set; }
 }

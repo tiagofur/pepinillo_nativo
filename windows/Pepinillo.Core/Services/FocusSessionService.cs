@@ -246,14 +246,22 @@ public class FocusSessionService : IFocusSessionService
         if (remote.Id == Guid.Empty)
             remote.Id = Guid.NewGuid();
 
-        var existing = await _dbContext.FocusSessions.FindAsync(remote.Id);
+        var existing = await _dbContext.FocusSessions.FirstOrDefaultAsync(s => s.RemoteId == remote.Id)
+            ?? await _dbContext.FocusSessions.FindAsync(remote.Id)
+            ?? await FindSentUnderAnotherIdAsync(remote);
+        if (existing?.RemoteId is { } known && known != remote.Id)
+            return false; // A second copy on the server of a session already here.
+
         if (existing == null)
         {
+            remote.RemoteId = remote.Id;
             remote.IsSynced = true;
             _dbContext.FocusSessions.Add(remote);
             await _dbContext.SaveChangesAsync();
             return true;
         }
+
+        existing.RemoteId = remote.Id;
 
         // LWW by elapsed: keep richer local session (protects longer local focus / journal-rich local).
         if (existing.ElapsedSeconds > remote.ElapsedSeconds)
@@ -262,6 +270,8 @@ public class FocusSessionService : IFocusSessionService
             await _dbContext.SaveChangesAsync();
             return false;
         }
+
+        var before = (existing.ElapsedSeconds, existing.JournalNote, existing.EnergyRating);
 
         // Prefer remote when elapsed is greater-or-equal (remote wins ties / updates).
         existing.Mode = remote.Mode;
@@ -283,6 +293,18 @@ public class FocusSessionService : IFocusSessionService
             existing.EnergyRating = remote.EnergyRating;
 
         await _dbContext.SaveChangesAsync();
-        return true;
+        return before != (existing.ElapsedSeconds, existing.JournalNote, existing.EnergyRating);
+    }
+
+    /// <summary>
+    /// The server stores a new session under an ID of its own, so the copy that comes back
+    /// is recognized by its start. The database there keeps microseconds, not ticks.
+    /// </summary>
+    private Task<FocusSession?> FindSentUnderAnotherIdAsync(FocusSession remote)
+    {
+        var from = remote.StartedAt.AddMilliseconds(-1);
+        var to = remote.StartedAt.AddMilliseconds(1);
+        return _dbContext.FocusSessions.FirstOrDefaultAsync(s =>
+            s.Mode == remote.Mode && s.StartedAt >= from && s.StartedAt <= to);
     }
 }

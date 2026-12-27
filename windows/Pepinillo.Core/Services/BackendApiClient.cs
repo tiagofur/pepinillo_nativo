@@ -208,11 +208,15 @@ public class BackendApiClient : IBackendApiClient
             RecordStatus(response);
             if (response.StatusCode is HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
             {
-                LastError = "Everywhere subscription required for cloud sync.";
+                var unverified = await IsEmailUnverifiedAsync(response);
+                LastError = unverified
+                    ? "Email not verified."
+                    : "Everywhere subscription required for cloud sync.";
                 return new SessionSyncClientResult
                 {
                     Success = false,
-                    RequiresEverywhere = true,
+                    RequiresEverywhere = !unverified,
+                    RequiresVerifiedEmail = unverified,
                     ErrorMessage = LastError,
                     StatusCode = (int)response.StatusCode
                 };
@@ -279,11 +283,15 @@ public class BackendApiClient : IBackendApiClient
             RecordStatus(response);
             if (response.StatusCode is HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
             {
-                LastError = "Everywhere subscription required for cloud sync.";
+                var unverified = await IsEmailUnverifiedAsync(response);
+                LastError = unverified
+                    ? "Email not verified."
+                    : "Everywhere subscription required for cloud sync.";
                 return new FullSyncClientResult
                 {
                     Success = false,
-                    RequiresEverywhere = true,
+                    RequiresEverywhere = !unverified,
+                    RequiresVerifiedEmail = unverified,
                     ErrorMessage = LastError,
                     StatusCode = (int)response.StatusCode
                 };
@@ -464,6 +472,10 @@ public class BackendApiClient : IBackendApiClient
         LastError = null;
         LastStatusCode = null;
     }
+
+    private static async Task<bool> IsEmailUnverifiedAsync(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.Forbidden
+        && (await response.Content.ReadAsStringAsync()).Contains("email_not_verified", StringComparison.Ordinal);
 
     private static async Task<string> BuildErrorMessageAsync(HttpResponseMessage response, string prefix)
     {

@@ -13,7 +13,7 @@ public static class FocusSessionSyncMapper
 
         return new ServerFocusSessionDto
         {
-            Id = session.Id == Guid.Empty ? Guid.NewGuid().ToString() : session.Id.ToString(),
+            Id = (session.RemoteId ?? (session.Id == Guid.Empty ? Guid.NewGuid() : session.Id)).ToString(),
             StartedAt = EnsureUtc(session.StartedAt),
             EndedAt = session.CompletedAt.HasValue ? EnsureUtc(session.CompletedAt.Value) : null,
             Mode = FocusModeSyncMapper.ToServer(session.Mode),
@@ -49,6 +49,7 @@ public static class FocusSessionSyncMapper
         return new FocusSession
         {
             Id = id,
+            RemoteId = id,
             Mode = FocusModeSyncMapper.ToLocal(dto.Mode),
             TargetDurationSeconds = dto.DurationSeconds,
             ElapsedSeconds = dto.ElapsedSeconds,

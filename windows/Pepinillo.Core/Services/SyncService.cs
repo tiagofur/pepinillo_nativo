@@ -73,6 +73,7 @@ public class SyncService : ISyncService
                 if (!push.Success)
                 {
                     result.Success = false;
+                    result.RequiresVerifiedEmail = push.RequiresVerifiedEmail;
                     result.Message = push.ErrorMessage
                         ?? _backend.LastError
                         ?? "Session push failed (network or server).";
@@ -91,35 +92,44 @@ public class SyncService : ISyncService
                 }
             }
 
-            var pull = await _backend.PullSessionsAsync(limit: 100);
-            if (pull.RequiresEverywhere)
+            // Oldest first and in pages: stopping early would leave out the recent weeks.
+            string? cursor = null;
+            do
             {
-                // Push may have succeeded; still surface subscription gate for pull.
-                result.RequiresEverywhere = true;
-                if (result.SessionsPushed == 0)
+                var pull = await _backend.PullSessionsAsync(limit: 100, cursor);
+                if (pull.RequiresEverywhere)
                 {
+                    // Push may have succeeded; still surface subscription gate for pull.
+                    result.RequiresEverywhere = true;
+                    if (result.SessionsPushed > 0)
+                        break;
+
                     result.Success = false;
                     result.Message = "Everywhere subscription required for cloud sync.";
                     return result;
                 }
-            }
-            else if (pull.Success)
-            {
+
+                if (!pull.Success)
+                {
+                    result.Success = false;
+                    result.RequiresVerifiedEmail = pull.RequiresVerifiedEmail;
+                    result.Message = pull.ErrorMessage
+                        ?? _backend.LastError
+                        ?? "Session pull failed (network or server).";
+                    return result;
+                }
+
                 foreach (var dto in pull.Sessions.Where(d => !d.IsBreak))
                 {
                     var local = FocusSessionSyncMapper.ToLocal(dto);
                     if (await _sessions.UpsertFromRemoteAsync(local))
                         result.SessionsPulled++;
                 }
+
+                var next = pull.HasMoreSessions ? pull.NextSessionCursor : null;
+                cursor = next == cursor ? null : next;
             }
-            else if (result.SessionsPushed == 0)
-            {
-                result.Success = false;
-                result.Message = pull.ErrorMessage
-                    ?? _backend.LastError
-                    ?? "Session pull failed (network or server).";
-                return result;
-            }
+            while (!string.IsNullOrEmpty(cursor));
 
             userSettings.LastSyncAtUtc = DateTime.UtcNow;
             await _settings.SaveSettingsAsync(userSettings);
