@@ -136,13 +136,27 @@ func TestUpsertSessionBatchDoesNotDuplicate(t *testing.T) {
 
 	// iOS sends a session, sends it again and then writes the journal, always
 	// with updatedAt = startedAt.
-	push(workSession(me, upperID))
-	push(workSession(me, upperID))
-	noted := workSession(me, upperID)
-	noted.JournalNote = "from iOS"
+	first := workSession(me, upperID)
+	first.PauseCount = 2
+	push(first)
+	push(first)
+	noted := first
+	noted.JournalNote, noted.SatisfactionRating = "from iOS", 4
 	push(noted)
 	if row := only(me); row.ID != upperID || row.JournalNote != "from iOS" {
 		t.Fatalf("stored %q with note %q", row.ID, row.JournalNote)
+	}
+
+	// Another device sends back the copy that it pulled, incomplete and with the
+	// same timestamp: web on every change, iOS when it signs in again.
+	echo := workSession(me, upperID)
+	echo.Mode, echo.Phase = "flowtime", "flow"
+	echo.EndedAt = nil
+	echo.ElapsedSeconds = 1
+	push(echo)
+	if row := only(me); row.JournalNote != "from iOS" || row.SatisfactionRating != 4 || row.PauseCount != 2 ||
+		row.Mode != "pomodoro" || row.Phase != "work" || row.ElapsedSeconds != 1500 || row.EndedAt == nil {
+		t.Fatalf("an incomplete copy changed the row: %+v", row)
 	}
 
 	// Windows edits the same session with the ID in lower case. The late copy

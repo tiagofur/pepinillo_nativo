@@ -248,38 +248,45 @@ func (r *FocusRepository) GetTaskStats(ctx context.Context, userID string, taskI
 // D3: last-write-wins + monotonic ended_at. The old unconditional DO UPDATE
 // let a stale device resurrect a closed session (its copy still had
 // ended_at=NULL) and silently drop newer server edits (journal, ratings).
-// Now: rows apply unless the stored one is newer, and ended_at can only
+// Now: a row is replaced only by a strictly newer one, and ended_at can only
 // transition NULL→set, never back (the domain has no reopen; a NULL incoming
 // ended_at over a closed row is always a stale copy, not a reopen).
 //
-// A tie applies because iOS sends startedAt as updatedAt: the journal written
-// after the first sync arrives with the same timestamp. The user_id condition
-// keeps the row of another user untouched even if it appears between the ID
-// check in UpsertSessionBatch and this insert.
+// A tie only brings a note or a rating. iOS sends startedAt as updatedAt, so
+// what the user writes after the first sync arrives with the same timestamp.
+// Everything else stays: web and iOS also send back copies that they pulled,
+// with the same timestamp and without the task, the phase or the pauses.
+// Limit: an old note that is not empty replaces a newer one on a tie.
+//
+// The user_id condition keeps the row of another user untouched even if it
+// appears between the ID check in UpsertSessionBatch and this insert.
 func sessionUpsertConflict() clause.OnConflict {
+	assignments := map[string]any{
+		"ended_at":            newerWins("ended_at", "COALESCE(EXCLUDED.ended_at, focus_sessions.ended_at)", "FALSE"),
+		"journal_note":        newerWins("journal_note", "EXCLUDED.journal_note", "EXCLUDED.journal_note <> ''"),
+		"satisfaction_rating": newerWins("satisfaction_rating", "EXCLUDED.satisfaction_rating", "EXCLUDED.satisfaction_rating > 0"),
+	}
+	for _, column := range []string{
+		"duration_seconds", "elapsed_seconds", "task_id", "mode", "phase", "was_completed", "pause_count",
+		"total_pause_seconds", "interruptions", "pomodoro_number", "updated_at",
+	} {
+		assignments[column] = newerWins(column, "EXCLUDED."+column, "FALSE")
+	}
 	return clause.OnConflict{
-		Columns: []clause.Column{{Name: "id"}},
-		DoUpdates: clause.Assignments(map[string]any{
-			"ended_at":            gorm.Expr("CASE WHEN EXCLUDED.ended_at IS NULL THEN focus_sessions.ended_at ELSE EXCLUDED.ended_at END"),
-			"duration_seconds":    gorm.Expr("EXCLUDED.duration_seconds"),
-			"elapsed_seconds":     gorm.Expr("EXCLUDED.elapsed_seconds"),
-			"task_id":             gorm.Expr("EXCLUDED.task_id"),
-			"mode":                gorm.Expr("EXCLUDED.mode"),
-			"phase":               gorm.Expr("EXCLUDED.phase"),
-			"was_completed":       gorm.Expr("EXCLUDED.was_completed"),
-			"pause_count":         gorm.Expr("EXCLUDED.pause_count"),
-			"total_pause_seconds": gorm.Expr("EXCLUDED.total_pause_seconds"),
-			"interruptions":       gorm.Expr("EXCLUDED.interruptions"),
-			"pomodoro_number":     gorm.Expr("EXCLUDED.pomodoro_number"),
-			"satisfaction_rating": gorm.Expr("EXCLUDED.satisfaction_rating"),
-			"journal_note":        gorm.Expr("EXCLUDED.journal_note"),
-			"updated_at":          gorm.Expr("EXCLUDED.updated_at"),
-		}),
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.Assignments(assignments),
 		Where: clause.Where{Exprs: []clause.Expression{
 			gorm.Expr("EXCLUDED.updated_at >= focus_sessions.updated_at"),
 			gorm.Expr("focus_sessions.user_id = EXCLUDED.user_id"),
 		}},
 	}
+}
+
+// newerWins takes the incoming value when its row is newer, or when both have
+// the same timestamp and onTie holds. The arguments are constants of this file.
+func newerWins(column, incoming, onTie string) clause.Expr {
+	return gorm.Expr("CASE WHEN EXCLUDED.updated_at > focus_sessions.updated_at OR (" + onTie + ") THEN " +
+		incoming + " ELSE focus_sessions." + column + " END")
 }
 
 // UpsertSessionBatch stores a batch that belongs to one user: callers
@@ -333,7 +340,8 @@ func (r *FocusRepository) UpsertSessionBatch(ctx context.Context, sessions []dom
 //  3. An ID that belongs to ANOTHER user is replaced, so nobody can overwrite a
 //     row by sending its ID. The replacement depends only on the user and the ID:
 //     sending the session again finds the same row.
-//  4. Any other ID is new and stays as the client sent it.
+//  4. Any other ID is new and stays as the client sent it. This lets a caller
+//     tell from (3) that an ID exists, but only one that they already know.
 func resolveSessionIDs(sessions, owned []domain.FocusSession, foreignIDs []string) []domain.FocusSession {
 	storedByID := make(map[string]string, len(owned))
 	storedByContent := make(map[sessionContent]string, len(owned))
