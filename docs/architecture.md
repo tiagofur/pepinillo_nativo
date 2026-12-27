@@ -126,7 +126,7 @@ y `:wear` (Wear OS, `minSdk 26`), ambos `applicationId dev.creapolis.pepinillo`.
   More`; layout adaptativo `ListDetailPaneScaffold` (MEDIUM/EXPANDED) en Tasks
   y Dashboard; PiP en `onUserLeaveHint` con timer corriendo.
 - **Capas**: `core/` (auth EncryptedSharedPreferences, billing RevenueCat con
-  `SubscriptionMapper` y gracia 3 días, `FeatureGate` con `FREE_TASK_LIMIT=3`),
+  `SubscriptionMapper` y gracia 3 días, `FeatureGate` con `FREE_TASK_LIMIT=10`),
   `data/` (Room v15: `TaskEntity`, `FocusSessionEntity`, `DailyStatsEntity`,
   `SubtaskEntity`, `ProductivityReportEntity`, `UserEntity`,
   `PreferenceSyncEntity`; DataStore; `SyncEngine` serializado con `SyncLock`,
