@@ -207,7 +207,7 @@ public class FocusViewModelTests
 
         public Task MarkSessionsSyncedAsync(IEnumerable<Guid> sessionIds) => Task.CompletedTask;
 
-        public Task<bool> UpsertFromRemoteAsync(FocusSession remote) => Task.FromResult(false);
+        public Task<int> MergeRemoteAsync(IReadOnlyCollection<FocusSession> page) => Task.FromResult(0);
     }
 
     private sealed class FakeTaskService : ITaskService

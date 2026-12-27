@@ -370,7 +370,8 @@ public class BackendApiClient : IBackendApiClient
         return new SessionSyncRequest
         {
             Sessions = sessions.Select(FocusSessionSyncMapper.ToServer).ToList(),
-            LastSyncAt = lastSyncAt
+            // SQLite gives the date back without its kind, and the server refuses a date without zone.
+            LastSyncAt = lastSyncAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null
         };
     }
 

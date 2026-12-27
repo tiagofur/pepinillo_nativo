@@ -550,7 +550,7 @@ public class CommerceAndSyncTests
     }
 
     [Fact]
-    public async Task FocusSessionService_UpsertFromRemote_KeepsLocalWhenElapsedGreater()
+    public async Task FocusSessionService_MergeRemote_KeepsLocalWhenElapsedGreater()
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
@@ -566,7 +566,7 @@ public class CommerceAndSyncTests
             StartedAt = DateTime.UtcNow.AddHours(-1)
         });
 
-        var updated = await sessions.UpsertFromRemoteAsync(new FocusSession
+        var updated = await sessions.MergeRemoteAsync(new[] { new FocusSession
         {
             Id = id,
             Mode = FocusMode.Flowtime,
@@ -574,9 +574,9 @@ public class CommerceAndSyncTests
             IsCompleted = true,
             JournalNote = "remote journal",
             StartedAt = DateTime.UtcNow.AddHours(-1)
-        });
+        } });
 
-        Assert.False(updated);
+        Assert.Equal(0, updated);
         var local = await db.FocusSessions.FindAsync(id);
         Assert.Equal(2000, local!.ElapsedSeconds);
         Assert.Equal(FocusMode.Pomodoro, local.Mode);

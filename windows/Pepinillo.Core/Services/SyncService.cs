@@ -1,13 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Pepinillo.Core.Models;
+using Pepinillo.Core.Models.Sync;
 using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.Services;
 
 /// <summary>
-/// Local-first sync: push unsynced completed sessions (wrapped body), pull remote sessions,
+/// Local-first sync: pull remote sessions, push unsynced completed ones (wrapped body),
 /// refresh subscription. Cloud sync requires Everywhere on the server.
 /// </summary>
 public class SyncService : ISyncService
@@ -58,78 +60,46 @@ public class SyncService : ISyncService
             var userSettings = await _settings.GetSettingsAsync();
             var lastSyncAt = userSettings.LastSyncAtUtc;
 
-            var unsynced = await _sessions.GetUnsyncedCompletedSessionsAsync();
-            if (unsynced.Count > 0)
-            {
-                var push = await _backend.SyncSessionsAsync(unsynced, lastSyncAt);
-                if (push.RequiresEverywhere)
-                {
-                    result.Success = false;
-                    result.RequiresEverywhere = true;
-                    result.Message = "Everywhere subscription required for cloud sync.";
-                    return result;
-                }
-
-                if (!push.Success)
-                {
-                    result.Success = false;
-                    result.RequiresVerifiedEmail = push.RequiresVerifiedEmail;
-                    result.Message = push.ErrorMessage
-                        ?? _backend.LastError
-                        ?? "Session push failed (network or server).";
-                    return result;
-                }
-
-                await _sessions.MarkSessionsSyncedAsync(unsynced.Select(s => s.Id));
-                result.SessionsPushed = unsynced.Count;
-
-                // Server may return sessions updated since lastSyncAt — merge them.
-                foreach (var dto in push.Sessions.Where(d => !d.IsBreak))
-                {
-                    var local = FocusSessionSyncMapper.ToLocal(dto);
-                    if (await _sessions.UpsertFromRemoteAsync(local))
-                        result.SessionsPulled++;
-                }
-            }
-
+            // Receiving comes first. It tells which ID the server gave to a session whose
+            // answer never arrived, so that it is not sent again as a new one.
             // Oldest first and in pages: stopping early would leave out the recent weeks.
             string? cursor = null;
             do
             {
                 var pull = await _backend.PullSessionsAsync(limit: 100, cursor);
-                if (pull.RequiresEverywhere)
-                {
-                    // Push may have succeeded; still surface subscription gate for pull.
-                    result.RequiresEverywhere = true;
-                    if (result.SessionsPushed > 0)
-                        break;
-
-                    result.Success = false;
-                    result.Message = "Everywhere subscription required for cloud sync.";
-                    return result;
-                }
-
                 if (!pull.Success)
                 {
-                    result.Success = false;
-                    result.RequiresVerifiedEmail = pull.RequiresVerifiedEmail;
-                    result.Message = pull.ErrorMessage
-                        ?? _backend.LastError
-                        ?? "Session pull failed (network or server).";
-                    return result;
+                    return Refuse(result, pull.RequiresEverywhere, pull.RequiresVerifiedEmail,
+                        pull.ErrorMessage ?? "Session pull failed (network or server).");
                 }
 
-                foreach (var dto in pull.Sessions.Where(d => !d.IsBreak))
-                {
-                    var local = FocusSessionSyncMapper.ToLocal(dto);
-                    if (await _sessions.UpsertFromRemoteAsync(local))
-                        result.SessionsPulled++;
-                }
+                result.SessionsPulled += await MergeAsync(pull.Sessions);
 
                 var next = pull.HasMoreSessions ? pull.NextSessionCursor : null;
                 cursor = next == cursor ? null : next;
             }
             while (!string.IsNullOrEmpty(cursor));
+
+            var unsynced = await _sessions.GetUnsyncedCompletedSessionsAsync();
+            if (unsynced.Count > 0)
+            {
+                // The journal is open while this runs: a note saved meanwhile still has to travel.
+                var sent = unsynced.Select(s => (Session: s, s.JournalNote, s.EnergyRating)).ToList();
+                var push = await _backend.SyncSessionsAsync(unsynced, lastSyncAt);
+                if (!push.Success)
+                {
+                    return Refuse(result, push.RequiresEverywhere, push.RequiresVerifiedEmail,
+                        push.ErrorMessage ?? "Session push failed (network or server).");
+                }
+
+                await _sessions.MarkSessionsSyncedAsync(sent
+                    .Where(s => s.JournalNote == s.Session.JournalNote && s.EnergyRating == s.Session.EnergyRating)
+                    .Select(s => s.Session.Id));
+                result.SessionsPushed = unsynced.Count;
+
+                // The answer has the sessions updated since lastSyncAt, these ones among them.
+                result.SessionsPulled += await MergeAsync(push.Sessions);
+            }
 
             userSettings.LastSyncAtUtc = DateTime.UtcNow;
             await _settings.SaveSettingsAsync(userSettings);
@@ -145,6 +115,18 @@ public class SyncService : ISyncService
             result.Message = $"Sync error: {ex.Message}";
         }
 
+        return result;
+    }
+
+    private Task<int> MergeAsync(IEnumerable<ServerFocusSessionDto> remote) =>
+        _sessions.MergeRemoteAsync(remote.Where(d => !d.IsBreak).Select(FocusSessionSyncMapper.ToLocal).ToList());
+
+    private static SyncResult Refuse(SyncResult result, bool needsEverywhere, bool needsVerifiedEmail, string error)
+    {
+        result.Success = false;
+        result.RequiresEverywhere = needsEverywhere;
+        result.RequiresVerifiedEmail = needsVerifiedEmail;
+        result.Message = needsEverywhere ? "Everywhere subscription required for cloud sync." : error;
         return result;
     }
 

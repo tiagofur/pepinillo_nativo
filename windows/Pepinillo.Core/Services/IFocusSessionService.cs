@@ -23,8 +23,9 @@ public interface IFocusSessionService
     Task MarkSessionsSyncedAsync(IEnumerable<Guid> sessionIds);
 
     /// <summary>
-    /// Upserts a remote session. LWW: keep local if same id and local elapsed is greater; otherwise take remote.
+    /// Merges a page of remote sessions. A local session wins while it waits to be sent or has more
+    /// elapsed time; otherwise the remote one does.
     /// </summary>
-    /// <returns>True when a row was inserted or local fields were updated from remote.</returns>
-    Task<bool> UpsertFromRemoteAsync(FocusSession remote);
+    /// <returns>How many sessions were added, or changed in time, note or energy.</returns>
+    Task<int> MergeRemoteAsync(IReadOnlyCollection<FocusSession> page);
 }

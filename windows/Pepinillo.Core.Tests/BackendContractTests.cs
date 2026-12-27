@@ -198,6 +198,102 @@ public sealed class BackendContractTests
         Assert.False(result.RequiresEverywhere);
     }
 
+    [Fact]
+    public async Task Sync_KeepsWorking_AfterTheAppRestarts()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"pepinillo-sync-{Guid.NewGuid():N}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<PepinilloDbContext>().UseSqlite($"Data Source={path}").Options;
+            await using (var db = new PepinilloDbContext(options))
+                await db.Database.MigrateAsync();
+
+            var server = new Server { Answer = _ => "{}" };
+            for (var run = 0; run < 2; run++)
+            {
+                await using var db = new PepinilloDbContext(options);
+                var sessions = new FocusSessionService(db);
+                await sessions.SaveSessionAsync(new FocusSession { ElapsedSeconds = 60, IsCompleted = true });
+                var client = await server.ClientAsync();
+                Assert.True((await new SyncService(
+                    client, sessions, new StoreCommerceService(client), new SettingsService(db)).SyncNowAsync()).Success);
+            }
+
+            // The server only reads dates that carry their zone.
+            using var body = System.Text.Json.JsonDocument.Parse(server.Sent.Last());
+            Assert.EndsWith("Z", body.RootElement.GetProperty("lastSyncAt").GetString());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Sync_SendsLater_TheNoteSavedMeanwhile()
+    {
+        await using var db = new PepinilloDbContext(new DbContextOptionsBuilder<PepinilloDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var session = new FocusSession
+        {
+            StartedAt = new DateTime(2026, 8, 4, 10, 0, 0, DateTimeKind.Utc),
+            ElapsedSeconds = 1500,
+            IsCompleted = true
+        };
+        db.FocusSessions.Add(session);
+        await db.SaveChangesAsync();
+        var sessions = new FocusSessionService(db);
+        const string stored = """{"sessions":[{"id":"44444444-4444-4444-4444-444444444444","mode":"pomodoro","phase":"work","startedAt":"2026-08-04T10:00:00Z","elapsedSeconds":1500,"wasCompleted":true,"journalNote":"Old"}]}""";
+        var server = new Server
+        {
+            Answer = url =>
+            {
+                if (!url.Contains("sync/sessions"))
+                    return "{}";
+                if (session.JournalNote == null)
+                    sessions.UpdateJournalAsync(session.Id, "New", 5).GetAwaiter().GetResult();
+                return stored;
+            }
+        };
+        var client = await server.ClientAsync();
+        var sync = new SyncService(client, sessions, new StoreCommerceService(client), new SettingsService(db));
+
+        await sync.SyncNowAsync();
+        Assert.Equal(("New", false), (session.JournalNote, session.IsSynced));
+
+        await sync.SyncNowAsync();
+        Assert.Contains("New", server.Sent.Last());
+        Assert.Contains("44444444", server.Sent.Last());
+    }
+
+    [Fact]
+    public async Task Sync_DoesNotSendAgain_ASessionWhoseAnswerWasLost()
+    {
+        await using var db = new PepinilloDbContext(new DbContextOptionsBuilder<PepinilloDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.FocusSessions.Add(new FocusSession
+        {
+            StartedAt = new DateTime(2026, 8, 4, 10, 0, 0, DateTimeKind.Utc),
+            ElapsedSeconds = 1500,
+            IsCompleted = true
+        });
+        await db.SaveChangesAsync();
+        const string serverId = "44444444-4444-4444-4444-444444444444";
+        var server = new Server
+        {
+            Answer = url => url.Contains("sync/full")
+                ? """{"sessions":{"hasMore":false,"items":[{"id":"44444444-4444-4444-4444-444444444444","mode":"pomodoro","phase":"work","startedAt":"2026-08-04T10:00:00Z","elapsedSeconds":1500,"wasCompleted":true}]}}"""
+                : "{}"
+        };
+        var client = await server.ClientAsync();
+
+        await new SyncService(
+            client, new FocusSessionService(db), new StoreCommerceService(client), new SettingsService(db)).SyncNowAsync();
+
+        Assert.Contains($"\"id\":\"{serverId}\"", Assert.Single(server.Sent));
+    }
+
     private static string ContractFile([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "../../contracts/openapi.yaml"));
 
