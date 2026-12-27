@@ -1,4 +1,3 @@
-export const prerender = true;
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
