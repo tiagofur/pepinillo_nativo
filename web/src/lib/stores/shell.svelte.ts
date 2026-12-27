@@ -17,6 +17,7 @@ class ShellStore {
 	zen = $state(false);
 	miniOpen = $state(false);
 	private mini: Window | null = null;
+	private opening = false;
 
 	/** Chrome and Edge only; the button is hidden elsewhere. */
 	get miniSupported(): boolean {
@@ -40,12 +41,15 @@ class ShellStore {
 			return;
 		}
 		const api = pipApi();
-		if (!api) return;
+		if (!api || this.opening) return;
+		this.opening = true;
 		let win: Window;
 		try {
 			win = await api.requestWindow({ width: 280, height: 190 });
 		} catch {
 			return; // needs a click, or the browser refused
+		} finally {
+			this.opening = false;
 		}
 		this.mini = win;
 		this.miniOpen = true;

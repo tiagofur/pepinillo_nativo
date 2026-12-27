@@ -65,6 +65,7 @@ import {
 import { canUseMode } from '$lib/domain/gates/freeLimits';
 import { app } from '$lib/stores/app.svelte';
 import { FocusAmbient } from '$lib/stores/focus-ambient';
+import { TabLock } from '$lib/system/tab-lock';
 import type { FocusMode, FocusPhase, FocusSession, Task } from '$lib/domain/entities/types';
 
 const CYCLE_META_ID = 'focus.cycle';
@@ -114,11 +115,21 @@ class FocusController {
 	private pausedAt: string | null = null;
 	private lastHeartbeat = 0;
 	private ambient = new FocusAmbient();
+	private tabLock = new TabLock();
+	private ready: Promise<void> | null = null;
+	/** The user picked a mode: the default one no longer applies. */
+	private modePicked = false;
 	private latches: MilestoneLatches = FRESH_LATCHES;
 	nextAfterHold = $state<FocusPhase>('work');
 
-	async init(): Promise<void> {
-		if (!browser || this.ticker) return;
+	/** The shell and the Focus page both call it: they share one run. */
+	init(): Promise<void> {
+		if (!browser) return Promise.resolve();
+		this.ready ??= this.load();
+		return this.ready;
+	}
+
+	private async load(): Promise<void> {
 		await app.init();
 		const [cycle, latches, bestStreak, sessions] = await Promise.all([
 			getMetaValue<PersistedCycle>(CYCLE_META_ID),
@@ -132,13 +143,23 @@ class FocusController {
 		this.latches = latches ?? FRESH_LATCHES;
 		this.bestStreak = bestStreak ?? 0;
 		this.reevaluateStats(sessions);
-		this.detectGhost(sessions);
+		// A session running in another tab is not an abandoned one.
+		if (!(await this.tabLock.heldElsewhere())) this.detectGhost(sessions);
 		this.blockMinutes = app.prefs.timeBlockMinutes;
-		if (canUseMode(app.prefs.defaultMode, app.tier) && this.idle) this.mode = app.prefs.defaultMode;
 		// A session started from another surface (Plan "Start Focus") must
 		// survive this late init — only reset when nothing is live.
-		if (!this.session || this.session.status === 'idle') this.resetIdle();
+		if (this.idle && !this.waiting) this.resetIdle();
+		this.applyDefaultMode();
 		this.startTicker();
+	}
+
+	/** Mode chosen in Settings. The shell calls it again once the account is
+	 * known: paid modes are not available before that. */
+	applyDefaultMode(): void {
+		const mode = app.prefs.defaultMode;
+		if (this.modePicked || !this.idle || this.waiting || !canUseMode(mode, app.tier)) return;
+		this.mode = mode;
+		this.resetIdle();
 	}
 
 	// ---------- Derived ----------
@@ -201,6 +222,7 @@ class FocusController {
 
 	selectMode(mode: FocusMode): void {
 		if (this.session && !this.idle) return;
+		this.modePicked = true;
 		this.mode = mode;
 		this.blockMinutes = app.prefs.timeBlockMinutes;
 		this.pomodoroMinutes = null;
@@ -223,6 +245,12 @@ class FocusController {
 	}
 
 	/** Settings may have changed while the stage was idle: show the new length. */
+	settingsChanged(): void {
+		this.blockMinutes = app.prefs.timeBlockMinutes;
+		this.pomodoroMinutes = null;
+		this.refreshIdle();
+	}
+
 	refreshIdle(): void {
 		if (this.idle && !this.waiting) this.resetIdle();
 	}
@@ -241,6 +269,8 @@ class FocusController {
 	}
 
 	start(): void {
+		// The session left open comes first: resume it or discard it.
+		if (this.ghost) return;
 		primeAudio();
 		if (this.waiting) {
 			// The hold already shows the length of the next phase, +5 min included.
@@ -367,6 +397,7 @@ class FocusController {
 	}
 
 	private onTick(fromVisible = false): void {
+		this.tabLock.hold(!this.idle);
 		const s = this.session;
 		// Only a running clock moves. A finished session must never re-enter the
 		// completion path: it would save itself again on every tick.
@@ -510,7 +541,8 @@ class FocusController {
 		const now = new Date();
 		const ended =
 			status === 'completed' ? completeSession(this.session, now) : skipSession(this.session, now);
-		this.session = { ...ended, elapsedMs, taskId: this.activeTask?.id ?? null };
+		// The session keeps its own link: after a reload the task is not loaded yet.
+		this.session = { ...ended, elapsedMs };
 		void saveSession($state.snapshot(this.session));
 		notifyMutation();
 		if (status === 'completed' && this.mode === 'pomodoro' && this.session.taskId) {
@@ -587,7 +619,7 @@ class FocusController {
 			const age = Date.now() - new Date(s.startedAt ?? 0).getTime();
 			const breakOver = isBreak && ghostElapsedMs(s, new Date()) >= (s.targetMs ?? 0);
 			// Newest first: only the latest one can be the session left open.
-			if (!this.ghost && s.id !== this.session?.id && age <= GHOST_MAX_AGE_MS && !breakOver) {
+			if (!this.ghost && this.idle && s.id !== this.session?.id && age <= GHOST_MAX_AGE_MS && !breakOver) {
 				this.ghost = s;
 			} else if (s.id !== this.session?.id) {
 				if (isBreak) void removeSession(s.id);
@@ -661,10 +693,11 @@ class FocusController {
 		this.journalPrompt = null;
 		void listSessions().then(async (sessions) => {
 			const rec = sessions.find((s) => s.id === p.sessionId);
-			if (rec) {
-				notifyMutation();
-				await saveSession({ ...rec, journal: note, satisfactionRating: rating });
-			}
+			if (!rec) return;
+			// Newer than the copy already synced, or the cloud would win over the note.
+			const updatedAt = new Date().toISOString();
+			await saveSession({ ...rec, journal: note, satisfactionRating: rating, updatedAt });
+			notifyMutation();
 		});
 	}
 

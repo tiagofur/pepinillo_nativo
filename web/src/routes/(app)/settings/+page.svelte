@@ -31,7 +31,7 @@
 	}
 
 	// New lengths show on the stage as soon as the user goes back to it.
-	onDestroy(() => focus.refreshIdle());
+	onDestroy(() => focus.settingsChanged());
 </script>
 
 <section class="rise-in">

@@ -11,7 +11,7 @@
 	import { isBreakPhase } from '$lib/domain/focus/phases';
 	import { msUntilNextFire } from '$lib/domain/notifications/reminder';
 	import { matchShortcut } from '$lib/domain/shortcuts/shortcuts';
-	import { isEditable } from '$lib/system/platform';
+	import { isApplePlatform, isEditable } from '$lib/system/platform';
 	import { runCommand } from '$lib/features/shell/commands';
 	import { showPresence } from '$lib/features/shell/presence';
 	import Icon from '$lib/design/Icon.svelte';
@@ -45,6 +45,7 @@
 		// The clock belongs to the app, not to the Focus page: a session left
 		// open is offered, and keeps running, whatever page is opened first.
 		await focus.init();
+		focus.applyDefaultMode();
 		await runLaunchAction();
 		scheduleDailyReminder();
 	}
@@ -54,7 +55,7 @@
 	async function runLaunchAction(): Promise<void> {
 		if (page.url.pathname !== '/focus') return;
 		const action = page.url.searchParams.get('action');
-		if (action) await goto('/focus', { replaceState: true });
+		if (action) await goto('/focus', { replaceState: true, keepFocus: true });
 		if (action === 'start') {
 			if (focus.idle && !focus.waiting) focus.start();
 		} else if (action === 'new-task') {
@@ -66,7 +67,7 @@
 
 	function onKeydown(e: KeyboardEvent): void {
 		if (e.key === 'Escape' && zen && !e.defaultPrevented) return shell.exitZen();
-		const id = matchShortcut(e, isEditable(e.target));
+		const id = matchShortcut(e, isEditable(e.target), isApplePlatform());
 		if (!id) return;
 		e.preventDefault();
 		if (!e.repeat) void runCommand(id);
@@ -186,9 +187,9 @@
 		border-right-color: transparent;
 	}
 
+	/* No z-index: it would trap the sheets of a page under the tab bar. */
 	.content {
 		position: relative;
-		z-index: 1;
 		min-width: 0;
 		height: 100%;
 		overflow-y: auto;

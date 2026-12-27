@@ -60,6 +60,8 @@ class DashboardStore {
 	}
 
 	private recompute(): void {
+		// Signing out takes the long periods away.
+		if (!canUseAnalyticsPeriod(this.period, app.tier)) this.period = 7;
 		const now = new Date();
 		this.stats = computeDashboardStats(this.history, now, this.period);
 		this.week = computeDashboardStats(this.history, now, 7);

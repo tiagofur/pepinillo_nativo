@@ -70,7 +70,11 @@
 				{t('focus.ghost.body', { time: focus.ghostTime, mode: t(`focus.mode.${focus.ghost.mode}`) })}
 			</p>
 			<div class="ghost-actions">
-				<button class="btn btn-primary pressable" onclick={() => focus.resumeGhost()}>
+				<button
+					class="btn btn-primary pressable"
+					{@attach (button) => button.focus()}
+					onclick={() => focus.resumeGhost()}
+				>
 					{t('focus.ghost.resume')}
 				</button>
 				<button class="btn btn-ghost pressable" onclick={() => focus.discardGhost()}>

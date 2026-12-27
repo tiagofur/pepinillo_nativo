@@ -3,6 +3,7 @@
 	 * it, wherever there is more room; bottom sheet on phones. The parent element must be `position: relative`. */
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { pushLayer, takesEscape } from './layers';
 	import Sheet from './Sheet.svelte';
 
 	let {
@@ -43,8 +44,11 @@
 		if (!panel.parentElement?.contains(e.target as Node)) onclose();
 	}
 
+	const layer = Symbol('popover');
+	$effect(() => (open && wide.current ? pushLayer(layer) : undefined));
+
 	function onKeydown(e: KeyboardEvent): void {
-		if (!open || !wide.current || e.key !== 'Escape') return;
+		if (!open || !wide.current || !takesEscape(layer, e)) return;
 		e.preventDefault();
 		onclose();
 	}

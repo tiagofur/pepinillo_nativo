@@ -8,7 +8,7 @@
 	import { plan } from '$lib/stores/plan.svelte';
 	import { canUseSync } from '$lib/domain/gates/freeLimits';
 	import { app } from '$lib/stores/app.svelte';
-	import { t } from '$lib/i18n/i18n.svelte';
+	import { currentLocale, t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
 	import type { PlanFilter } from '$lib/domain/tasks/plan';
 	import Icon from '$lib/design/Icon.svelte';
@@ -31,12 +31,21 @@
 	let displayName = $derived(auth.user?.name || auth.user?.email || t('nav.account'));
 	let initial = $derived(displayName.trim().charAt(0).toUpperCase());
 
-	let sync = $derived.by((): { key: MessageKey; tone: string } => {
+	let syncedAt = $derived(
+		auth.lastSyncAt
+			? new Date(auth.lastSyncAt).toLocaleTimeString(currentLocale(), {
+					hour: '2-digit',
+					minute: '2-digit'
+				})
+			: ''
+	);
+	let sync = $derived.by((): { key: MessageKey; tone: string; time?: string } => {
 		if (!auth.user) return { key: 'sync.local', tone: 'off' };
 		if (auth.syncing) return { key: 'sync.running', tone: 'busy' };
 		if (!canUseSync(app.tier)) return { key: 'sync.local', tone: 'off' };
 		if (auth.lastSyncError) return { key: 'sync.error', tone: 'error' };
-		return { key: 'sync.done', tone: 'on' };
+		if (!syncedAt) return { key: 'sync.pending', tone: 'off' };
+		return { key: 'sync.done', tone: 'on', time: syncedAt };
 	});
 
 	// Drop a task on Focus to start it (Mac sidebar drop target).
@@ -52,7 +61,7 @@
 		dropping = false;
 		const id = e.dataTransfer?.getData('text/pepinillo-task');
 		const task = plan.tasks.find((x) => x.id === id);
-		if (!task) return;
+		if (!task || task.status === 'completed') return;
 		e.preventDefault();
 		plan.focusOn(task);
 		if (focus.idle && !focus.waiting) focus.start();
@@ -130,7 +139,7 @@
 			{/if}
 			<span class="account-meta">
 				<span class="account-name">{displayName}</span>
-				<span class="sync {sync.tone}">{t(sync.key)}</span>
+				<span class="sync {sync.tone}">{t(sync.key)} {sync.time ?? ''}</span>
 			</span>
 		</a>
 		<a
@@ -206,7 +215,24 @@
 	}
 
 	.sync.busy::before {
-		background: var(--mode-flowtime);
+		width: 9px;
+		height: 9px;
+		border: 1.5px solid var(--mode-flowtime);
+		border-top-color: transparent;
+		background: none;
+		animation: sync-spin 1s linear infinite;
+	}
+
+	@keyframes sync-spin {
+		to {
+			rotate: 1turn;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sync.busy::before {
+			animation: none;
+		}
 	}
 
 	.sync.error::before {

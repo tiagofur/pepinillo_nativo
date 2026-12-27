@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { pushLayer, takesEscape } from './layers';
 	import Icon from './Icon.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	/**
@@ -13,8 +14,11 @@
 		children
 	}: { open: boolean; onclose: () => void; title: string; children: Snippet } = $props();
 
+	const layer = Symbol('sheet');
+	$effect(() => (open ? pushLayer(layer) : undefined));
+
 	function onKeydown(e: KeyboardEvent): void {
-		if (!open || e.key !== 'Escape') return;
+		if (!open || !takesEscape(layer, e)) return;
 		e.preventDefault(); // zen must not close behind the sheet
 		onclose();
 	}

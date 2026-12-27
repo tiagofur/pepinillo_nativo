@@ -156,18 +156,20 @@ export type KeyLike = Pick<
 	'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'
 >;
 
-function matches(c: Combo, e: KeyLike): boolean {
+function matches(c: Combo, e: KeyLike, apple: boolean): boolean {
 	if (c.code !== e.code) return false;
 	if (!!c.alt !== e.altKey || !!c.shift !== e.shiftKey) return false;
 	if (c.ctrl) return e.ctrlKey && !e.metaKey;
-	return !!c.mod === (e.metaKey || e.ctrlKey);
+	// Ctrl+K, Ctrl+F… edit text on a Mac: there only ⌘ is the command key.
+	const [command, other] = apple ? [e.metaKey, e.ctrlKey] : [e.ctrlKey, e.metaKey];
+	return !!c.mod === command && !other;
 }
 
 /** `editing`: the focus is in a text field. There, Ctrl+Alt is AltGr on many
  * keyboards and ⌘→ moves the caret, so only the `typing` combos fire. */
-export function matchShortcut(e: KeyLike, editing: boolean): CommandId | null {
+export function matchShortcut(e: KeyLike, editing: boolean, apple: boolean): CommandId | null {
 	for (const s of SHORTCUTS) {
-		if (s.combos.some((c) => (!editing || c.typing) && matches(c, e))) return s.id;
+		if (s.combos.some((c) => (!editing || c.typing) && matches(c, e, apple))) return s.id;
 	}
 	return null;
 }

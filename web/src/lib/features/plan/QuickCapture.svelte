@@ -14,6 +14,7 @@
 	import { shortcutLabel, type CommandId } from '$lib/domain/shortcuts/shortcuts';
 	import { PALETTE_EVENT, runCommand } from '$lib/features/shell/commands';
 	import { isApplePlatform } from '$lib/system/platform';
+	import { pushLayer, takesEscape } from '$lib/design/layers';
 	import Icon from '$lib/design/Icon.svelte';
 	import { captureTask } from './capture';
 
@@ -113,6 +114,7 @@
 		const created = await captureTask(text);
 		if (!created) {
 			open = true; // blocked by the free cap: keep the text
+			void tick().then(() => inputEl?.focus());
 			return;
 		}
 		if (!created.dated) toast.show(t('quickCapture.captured', { title: created.task.title }));
@@ -135,14 +137,16 @@
 
 	async function run(result: Result | undefined): Promise<void> {
 		if (!result) return;
-		if (result.id !== 'capture') close();
-		else open = false;
+		close();
 		await result.run();
 	}
 
+	const layer = Symbol('palette');
+	$effect(() => (open ? pushLayer(layer) : undefined));
+
 	function onKeydown(e: KeyboardEvent): void {
 		if (!open) return;
-		if (e.key === 'Escape') {
+		if (takesEscape(layer, e)) {
 			e.preventDefault();
 			close();
 		} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -188,14 +192,29 @@
 				bind:this={inputEl}
 				bind:value
 				class="qc-input"
+				role="combobox"
+				aria-expanded="true"
+				aria-controls="palette-results"
+				aria-activedescendant={results[activeIndex] && `palette-${results[activeIndex].id}`}
+				autocomplete="off"
 				placeholder={t('palette.placeholder')}
 				aria-label={t('palette.placeholder')}
 			/>
 			<kbd class="esc">esc</kbd>
 		</div>
-		<div class="results" bind:this={listEl}>
+		<div
+			id="palette-results"
+			class="results"
+			role="listbox"
+			aria-label={t('quickCapture.title')}
+			bind:this={listEl}
+		>
 			{#each results as result, i (result.id)}
 				<button
+					id="palette-{result.id}"
+					role="option"
+					aria-selected={i === activeIndex}
+					tabindex="-1"
 					class="result pressable"
 					class:is-active={i === activeIndex}
 					onclick={(e) => {
