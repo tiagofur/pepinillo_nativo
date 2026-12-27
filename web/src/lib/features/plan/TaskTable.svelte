@@ -1,388 +1,407 @@
 <script lang="ts">
 	/**
-	 * Mac-style tasks table (MacPlanView parity) for ≥1024px:
-	 * columns ✓ / Title / Priority / Energy / 🍅 / Due, inline title
-	 * editing, row selection for the inspector. Hidden below 1024px
-	 * (the energy-grouped list takes over).
+	 * Mac tasks table (MacPlanView) from 1024px up: Done / Title / Priority /
+	 * Energy / Pomodoros / Due. Click selects, double click renames, ⓘ opens
+	 * the inspector; rows drag to reorder or onto Focus in the sidebar.
 	 */
 	import { tick } from 'svelte';
 	import { plan } from '$lib/stores/plan.svelte';
-	import { t } from '$lib/i18n/i18n.svelte';
+	import { currentLocale, t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
-	import { subtaskProgress, dueInfo, formatDueShort } from '$lib/domain/tasks/plan';
-	import { currentLocale } from '$lib/i18n/i18n.svelte';
-	import type { Task } from '$lib/domain/entities/types';
+	import { dueInfo, formatDueShort, subtaskProgress } from '$lib/domain/tasks/plan';
+	import type { Task, TaskPriority } from '$lib/domain/entities/types';
+	import Icon from '$lib/design/Icon.svelte';
+	import EnergyIcon from './EnergyIcon.svelte';
 
 	let {
 		tasks,
 		selectedId,
-		onselect,
-		ontoggle,
-		oncontext,
 		compact = false,
-		startRenameId = null,
-		onrenamehandled
+		reorderable = false,
+		renameId = $bindable(null),
+		onselect,
+		oninspect,
+		oncontext
 	}: {
 		tasks: Task[];
 		selectedId: string | null;
-		onselect: (id: string) => void;
-		ontoggle: (id: string) => void;
-		oncontext?: (task: Task, x: number, y: number) => void;
-		/** Inspector open: drop the Energy column (Mac narrow-width adaptation) */
+		/** Inspector open: drop the Energy column. */
 		compact?: boolean;
-		/** Context-menu "Rename Task": the row enters inline title edit. */
-		startRenameId?: string | null;
-		onrenamehandled?: () => void;
+		reorderable?: boolean;
+		/** Row in inline title edit. */
+		renameId?: string | null;
+		onselect: (id: string) => void;
+		oninspect: (id: string) => void;
+		oncontext: (task: Task, x: number, y: number) => void;
 	} = $props();
 
-	/** Mac priority arrows: ↑ Alta / − Media / ↓ Baja / — (MacPlanView). */
-	const PRIORITY_ARROW: Record<string, string> = {
-		none: '—',
-		low: '↓',
-		medium: '−',
-		high: '↑'
-	};
+	const ARROW: Record<TaskPriority, string> = { none: '', low: '↓', medium: '−', high: '↑' };
 
-	// Native PriorityColors.kt fixed semantic colors — glyph only; the label
-	// stays secondary (MacPlanView priority cell treatment).
-	const PRIORITY_COLOR: Record<string, string> = {
-		none: 'var(--faint)',
-		low: '#1e88e5',
-		medium: '#fb8c00',
-		high: '#e53935'
-	};
-
-	const ENERGY_COLOR: Record<string, string> = {
-		deep: 'var(--mode-timeblock)',
-		shallow: 'var(--mode-flowtime)',
-		admin: 'var(--streak)'
-	};
-
-	function emitContext(task: Task, e: MouseEvent): void {
-		if (!oncontext) return;
-		e.preventDefault();
-		e.stopPropagation();
-		oncontext(task, e.clientX, e.clientY);
-	}
-
-	const ENERGY_KEYS: Record<string, MessageKey> = {
-		deep: 'plan.energy.deep',
-		shallow: 'plan.energy.shallow',
-		admin: 'plan.energy.admin'
-	};
-
-	let editingId = $state<string | null>(null);
-	let draftTitle = $state('');
 	let editEl = $state<HTMLInputElement | null>(null);
-
-	function startEdit(task: Task): void {
-		editingId = task.id;
-		draftTitle = task.title;
-		// Focus after the input mounts (avoids autofocus).
-		tick().then(() => editEl?.focus());
-	}
-
-	function commitEdit(task: Task): void {
-		if (editingId === task.id && draftTitle.trim() && draftTitle !== task.title) {
-			void plan.updateTask(task.id, { title: draftTitle.trim() });
-		}
-		editingId = null;
-	}
-
 	$effect(() => {
-		if (!startRenameId) return;
-		const task = tasks.find((x) => x.id === startRenameId);
-		onrenamehandled?.();
-		if (task) startEdit(task);
+		if (renameId) void tick().then(() => editEl?.select());
 	});
 
-	/** MacPlanView.dueText: Hoy / Mañana / Vencida / abbreviated date. */
+	function commit(task: Task, value: string): void {
+		if (renameId !== task.id) return; // Escape already left the field
+		renameId = null;
+		const title = value.trim();
+		if (title && title !== task.title) void plan.updateTask(task.id, { title });
+	}
+
 	function dueLabel(task: Task): string {
 		const info = dueInfo(task);
 		if (info.kind === 'none') return '—';
-		if (info.kind === 'date' && info.dateKey) return formatDueShort(info.dateKey, currentLocale());
-		return t(
-			info.kind === 'today'
-				? 'plan.due.today'
-				: info.kind === 'tomorrow'
-					? 'plan.due.tomorrow'
-					: 'plan.due.overdue'
-		);
+		if (info.kind === 'date') return formatDueShort(info.dateKey ?? '', currentLocale());
+		return t(`plan.due.${info.kind}`);
+	}
+
+	function onRowKey(e: KeyboardEvent, i: number): void {
+		if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+		const task = tasks[i];
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			const next = tasks[i + (e.key === 'ArrowDown' ? 1 : -1)];
+			if (!next) return;
+			onselect(next.id);
+			document.getElementById(`task-${next.id}`)?.focus();
+		} else if (e.key === 'Enter') oninspect(task.id);
+		else if (e.key === 'F2') renameId = task.id;
+		else if (e.key === 'Delete' || e.key === 'Backspace') void plan.deleteTask(task.id);
+		else return;
+		e.preventDefault();
+	}
+
+	// ---- Drag: reorder inside the table, or drop on Focus in the sidebar ----
+	let dragId = $state<string | null>(null);
+	let dropAt = $state<number | null>(null);
+
+	function dragStart(e: DragEvent, task: Task): void {
+		dragId = task.id;
+		e.dataTransfer?.setData('text/pepinillo-task', task.id);
+		if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+	}
+
+	function dragOver(e: DragEvent & { currentTarget: HTMLElement }, i: number): void {
+		if (!dragId || !reorderable) return;
+		e.preventDefault();
+		const box = e.currentTarget.getBoundingClientRect();
+		dropAt = e.clientY > box.top + box.height / 2 ? i + 1 : i;
+	}
+
+	function drop(e: DragEvent): void {
+		if (!dragId || dropAt === null) return;
+		e.preventDefault();
+		const from = tasks.findIndex((x) => x.id === dragId);
+		// The target index is counted without the moved row.
+		void plan.reorder(dragId, dropAt > from ? dropAt - 1 : dropAt);
+		dragEnd();
+	}
+
+	function dragEnd(): void {
+		dragId = null;
+		dropAt = null;
 	}
 </script>
 
-<div class="task-table" role="table" aria-label={t('plan.title')}>
-	<div class="thead" class:compact={compact} role="row">
-		<span class="col-check" aria-hidden="true"></span>
-		<span class="col-title" role="columnheader">{t('plan.taskTitle' as MessageKey)}</span>
-		<span class="col-pri" role="columnheader">{t('plan.priority')}</span>
-		<span class="col-energy" role="columnheader">{t('plan.energy')}</span>
-		<span class="col-pomo" role="columnheader">{t('plan.pomodoros' as MessageKey)}</span>
-		<span class="col-due" role="columnheader">{t('plan.dueDate')}</span>
-		<span class="col-actions" aria-hidden="true"></span>
+<div class="table" class:compact role="grid" aria-label={t('plan.title')}>
+	<div class="row head" role="row">
+		<span role="columnheader">{t('plan.done')}</span>
+		<span role="columnheader">{t('plan.taskTitle')}</span>
+		<span role="columnheader">{t('plan.priority')}</span>
+		<span class="energy" role="columnheader">{t('plan.energy')}</span>
+		<span role="columnheader">{t('plan.pomodoros')}</span>
+		<span role="columnheader">{t('plan.dueDate')}</span>
 	</div>
 
-	{#each tasks as task (task.id)}
+	{#each tasks as task, i (task.id)}
+		{@const done = task.status === 'completed'}
+		{@const selected = selectedId === task.id}
+		{@const subs = subtaskProgress(task)}
 		<div
-			class="trow"
-			class:compact={compact}
-			class:selected={selectedId === task.id}
+			id="task-{task.id}"
+			class="row"
+			class:selected
+			class:done
+			class:drop-before={dropAt === i}
+			class:drop-after={dropAt === tasks.length && i === tasks.length - 1}
 			role="row"
+			aria-selected={selected}
+			tabindex={selected || (!tasks.some((x) => x.id === selectedId) && i === 0) ? 0 : -1}
+			draggable={renameId !== task.id}
 			onclick={() => onselect(task.id)}
-			oncontextmenu={(e) => emitContext(task, e)}
-			onkeydown={(e) => e.key === 'Enter' && onselect(task.id)}
-			tabindex="0"
+			onkeydown={(e) => onRowKey(e, i)}
+			oncontextmenu={(e) => {
+				e.preventDefault();
+				oncontext(task, e.clientX, e.clientY);
+			}}
+			ondragstart={(e) => dragStart(e, task)}
+			ondragover={(e) => dragOver(e, i)}
+			ondrop={drop}
+			ondragend={dragEnd}
 		>
-			<span class="col-check" role="cell">
+			<span role="gridcell">
 				<button
 					class="check pressable"
-					aria-label={t('plan.complete')}
-					aria-pressed={task.status === 'completed'}
+					tabindex="-1"
+					aria-label="{t(done ? 'plan.markIncomplete' : 'plan.complete')}: {task.title}"
+					aria-pressed={done}
 					onclick={(e) => {
 						e.stopPropagation();
-						ontoggle(task.id);
+						void plan.toggleComplete(task.id);
 					}}
-				></button>
+				>
+					{#if done}<Icon name="check" size={11} />{/if}
+				</button>
 			</span>
-			<span class="col-title" role="cell">
-				{#if editingId === task.id}
+			<span class="title" role="gridcell">
+				{#if renameId === task.id}
 					<input
-						class="title-edit"
 						bind:this={editEl}
-						value={draftTitle}
-						onblur={() => commitEdit(task)}
+						value={task.title}
+						aria-label={t('plan.context.rename')}
+						onclick={(e) => e.stopPropagation()}
+						onblur={(e) => commit(task, e.currentTarget.value)}
 						onkeydown={(e) => {
-							if (e.key === 'Enter') commitEdit(task);
-							if (e.key === 'Escape') editingId = null;
+							if (e.key === 'Enter') commit(task, e.currentTarget.value);
+							if (e.key === 'Escape') renameId = null;
 						}}
 					/>
 				{:else}
-					<button
-						class="title-btn"
-						ondblclick={(e) => {
-							e.stopPropagation();
-							startEdit(task);
-						}}
-						aria-label={task.title}
-					>
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<span class="text" title={task.title} ondblclick={() => (renameId = task.id)}>
 						{task.title}
+					</span>
+					{#if subs.total > 0}<span class="mini nums">{subs.done}/{subs.total}</span>{/if}
+					{#if task.recurrenceRule}<Icon name="repeat" size={12} />{/if}
+					<button
+						class="info pressable"
+						tabindex="-1"
+						title={t('plan.inspector')}
+						aria-label={t('plan.inspector')}
+						onclick={(e) => {
+							e.stopPropagation();
+							oninspect(task.id);
+						}}
+					>
+						<Icon name="info" size={14} />
 					</button>
 				{/if}
-				{#if (task.subtasks?.length ?? 0) > 0}
-					<span class="mini nums">{subtaskProgress(task).done}/{subtaskProgress(task).total}</span>
+			</span>
+			<span class="priority {task.priority}" role="gridcell">
+				{#if task.priority === 'none'}
+					—
+				{:else}
+					<i aria-hidden="true">{ARROW[task.priority]}</i>
+					{t(`plan.priority.${task.priority}` as MessageKey)}
 				{/if}
-				{#if task.recurrenceRule}
-					<span class="mini">🔁</span>
-				{/if}
 			</span>
-			<span class="col-pri" role="cell">
-				<span class="pri">
-					<span class="arrow" style="color: {PRIORITY_COLOR[task.priority]}" aria-hidden="true">{PRIORITY_ARROW[task.priority]}</span>
-					<span class="pri-label">{t(`plan.priority.${task.priority}` as MessageKey)}</span>
-				</span>
+			<span class="energy" role="gridcell">
+				<EnergyIcon energy={task.energy} size={14} />
+				{t(`plan.energy.${task.energy}` as MessageKey)}
 			</span>
-			<span class="col-energy" role="cell">
-				<span class="energy">
-					<span class="energy-dot" style="background: {ENERGY_COLOR[task.energy]}" aria-hidden="true"></span>
-					{t(ENERGY_KEYS[task.energy])}
-				</span>
+			<span class="pomos nums" role="gridcell">
+				<Icon name="timer" size={13} />
+				{task.completedPomodoros ?? 0}/{task.estimatedPomodoros}
 			</span>
-			<span class="col-pomo nums" role="cell">⏱ {task.completedPomodoros ?? 0}/{task.estimatedPomodoros}</span>
-			<span class="col-due" role="cell" class:overdue={dueInfo(task).kind === 'overdue'}>
+			<span class="due" class:overdue={dueInfo(task).kind === 'overdue'} role="gridcell">
 				{dueLabel(task)}
-			</span>
-			<span class="col-actions" role="cell">
-				<!-- Mac: hover/selection-only inspector affordance (no per-row ▶) -->
-				<button
-					class="row-inspect pressable"
-					title={t('plan.inspector')}
-					aria-label={t('plan.inspector')}
-					onclick={(e) => {
-						e.stopPropagation();
-						onselect(task.id);
-					}}
-				>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-						<circle cx="12" cy="12" r="9" />
-						<path d="M12 11v5" />
-						<path d="M12 8h.01" />
-					</svg>
-				</button>
 			</span>
 		</div>
 	{/each}
 </div>
 
 <style>
-	/* MacPlanView: the table sits directly on the window background, rows 30 /
-	 * header 28, hairline separators, no card chrome. */
-	.task-table {
-		width: 100%;
+	.table {
+		padding: 0 var(--space-3);
+		font-size: var(--text-sm);
 	}
 
-	.thead,
-	.trow {
+	.row {
+		position: relative;
 		display: grid;
-		grid-template-columns: 44px minmax(0, 1fr) 100px 140px 84px 110px 44px;
-
-	/* Inspector open: the narrowed pane drops Energy (like Mac at width) */
-	&.compact {
-		grid-template-columns: 44px minmax(0, 1fr) 100px 84px 110px 44px;
+		grid-template-columns: 34px minmax(0, 1fr) 104px 128px 92px 92px;
+		align-items: center;
+		column-gap: var(--space-3);
+		min-height: 32px;
+		padding: 0 var(--space-2);
+		border-bottom: 1px solid var(--border);
+		cursor: default;
 	}
 
-	&.compact .col-energy {
+	.compact .row {
+		grid-template-columns: 34px minmax(0, 1fr) 84px 72px 84px;
+	}
+
+	.compact .energy {
 		display: none;
 	}
 
-		align-items: center;
-		gap: var(--space-2);
-		padding: 0 var(--space-4);
-	}
-
-	.thead {
+	.head {
+		position: sticky;
+		top: 0;
+		z-index: 2;
 		min-height: 28px;
-		border-bottom: 1px solid var(--hairline);
+		background: var(--bg);
 		font-size: var(--text-2xs);
-		font-weight: 700;
-		color: var(--muted);
+		font-weight: 600;
 	}
 
-	.trow {
-		min-height: 30px;
-		border-bottom: 1px solid var(--hairline);
-		cursor: default;
-		transition: background-color var(--dur-fast) var(--ease-out-quint);
+	.head span + span {
+		border-left: 1px solid var(--border);
+		padding-left: var(--space-2);
+		margin-left: calc(-1 * var(--space-2));
 	}
 
-	.trow:last-child {
-		border-bottom: none;
-	}
-
-	.trow:hover {
+	.row:not(.head):hover {
 		background: var(--surface-alt);
 	}
 
-	.trow.selected {
-		background: var(--brand-softer);
+	.row:focus-visible {
+		border-radius: 6px;
 	}
 
-	.col-title {
+	/* Mac selection: solid accent, everything on the row turns white */
+	.row.selected {
+		border-color: transparent;
+		border-radius: 6px;
+		background: var(--brand);
+		color: var(--on-brand);
+	}
+
+	.row.selected :global(*) {
+		color: var(--on-brand) !important;
+	}
+
+	.row.done .text {
+		color: var(--muted);
+		text-decoration: line-through;
+	}
+
+	.drop-before::before,
+	.drop-after::after {
+		content: '';
+		position: absolute;
+		inset: auto 0;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--mode-flowtime);
+	}
+
+	.drop-before::before {
+		top: -1px;
+	}
+
+	.drop-after::after {
+		bottom: -1px;
+	}
+
+	.check {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 15px;
+		height: 15px;
+		margin-left: 5px;
+		padding: 0;
+		border: 1.5px solid var(--faint);
+		border-radius: 50%;
+		background: none;
+		color: var(--on-brand);
+		cursor: pointer;
+	}
+
+	/* 15px drawn, 30px to hit */
+	.check::after {
+		content: '';
+		position: absolute;
+		width: 30px;
+		height: 30px;
+	}
+
+	.check[aria-pressed='true'] {
+		border-color: var(--brand);
+		background: var(--brand);
+	}
+
+	.selected .check {
+		border-color: var(--on-brand);
+	}
+
+	.title,
+	.energy,
+	.pomos,
+	.priority {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
+		gap: 6px;
 		min-width: 0;
 	}
 
-	.title-btn {
-		flex: 1;
-		min-width: 0;
-		background: none;
-		border: none;
-		padding: 0;
-		font-weight: 550;
+	.title {
 		color: var(--ink);
-		cursor: text;
-		text-align: start;
+	}
+
+	.text {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		min-height: 32px;
 	}
 
-	.title-edit {
+	.title input {
 		width: 100%;
-		min-height: 32px;
-		padding: 0 var(--space-2);
+		min-height: 24px;
+		padding: 0 6px;
+		border: 1px solid var(--brand);
+		border-radius: 5px;
+		background: var(--bg);
+		color: var(--ink) !important;
 	}
 
 	.mini {
 		font-size: var(--text-2xs);
-		color: var(--faint);
-	}
-
-	.check {
-		width: 20px;
-		height: 20px;
-		border-radius: 50%;
-		border: 2px solid var(--border-strong);
-		background: transparent;
-		cursor: pointer;
-	}
-
-	.check[aria-pressed='true'] {
-		background: var(--brand);
-		border-color: var(--brand);
-	}
-
-	.pri {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		font-size: var(--text-sm);
-		font-weight: 550;
-		white-space: nowrap;
-	}
-
-	.arrow {
-		font-weight: 700;
-	}
-
-	.pri-label {
-		color: var(--ink-secondary);
-	}
-
-	.energy {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		font-size: var(--text-sm);
-		font-weight: 550;
-		color: var(--ink-secondary);
-		white-space: nowrap;
-	}
-
-	.energy-dot {
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
-		flex: none;
-	}
-
-	.col-pomo,
-	.col-due {
-		font-size: var(--text-xs);
 		color: var(--muted);
 	}
 
-	.col-due.overdue {
-		color: var(--mode-pomodoro);
-		font-weight: 650;
-	}
-
-	/* Inspector ⓘ: revealed on row hover or selection (Mac affordance) */
-	.row-inspect {
+	.info {
 		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		background: none;
+		margin-left: auto;
+		padding: 4px;
 		border: none;
-		border-radius: 50%;
+		background: none;
 		color: var(--muted);
-		cursor: pointer;
 		opacity: 0;
-		transition: opacity var(--dur-fast) var(--ease-out-quint);
+		cursor: pointer;
 	}
 
-	.trow:hover .row-inspect,
-	.trow.selected .row-inspect,
-	.row-inspect:focus-visible {
+	.row:hover .info,
+	.row.selected .info {
 		opacity: 1;
 	}
 
-	.trow:hover .row-inspect:hover {
-		color: var(--ink);
-		background: var(--surface-alt);
+	.priority i {
+		width: 10px;
+		font-style: normal;
+		font-weight: 700;
+	}
+
+	.high i {
+		color: #e53935;
+	}
+	.medium i {
+		color: #fb8c00;
+	}
+	.low i {
+		color: #1e88e5;
+	}
+
+	.priority.none,
+	.pomos :global(svg),
+	.due {
+		color: var(--muted);
+	}
+
+	.due.overdue {
+		color: var(--danger);
+		font-weight: 550;
 	}
 </style>

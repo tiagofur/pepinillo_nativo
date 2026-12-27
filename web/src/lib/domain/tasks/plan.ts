@@ -47,6 +47,24 @@ export function derivedLegacyFlag(plannedDate: string | null | undefined, today:
 	return planningBucket(plannedDate, null, false, 'active', today).kind === 'today';
 }
 
+/** The write that plans a task for a day, or clears its day. */
+export function planPatch(
+	plannedDate: string | null,
+	today: Date = new Date()
+): Pick<Task, 'plannedDate' | 'scheduledForToday'> {
+	return { plannedDate, scheduledForToday: derivedLegacyFlag(plannedDate, today) };
+}
+
+export type QuickDay = 'today' | 'tomorrow' | 'weekend';
+
+/** Quick choices of «Planificar para…». On a Saturday, weekend is the next one. */
+export function quickDayKey(day: QuickDay, today: Date = new Date()): string {
+	const d = new Date(today);
+	if (day === 'tomorrow') d.setDate(d.getDate() + 1);
+	if (day === 'weekend') d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+	return localDateKey(d);
+}
+
 export function planningBucket(
 	plannedDate: string | null | undefined,
 	dueDate: string | null | undefined,

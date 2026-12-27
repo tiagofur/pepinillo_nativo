@@ -1,546 +1,472 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	/** Mac task inspector: a column on the right edge on desktop, a sheet on
+	 * smaller screens. Same grouped rows as Settings. */
+	import { MediaQuery } from 'svelte/reactivity';
 	import { plan } from '$lib/stores/plan.svelte';
-	import { focus } from '$lib/stores/focus.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
-	import Sheet from '$lib/design/Sheet.svelte';
 	import { listSessions } from '$lib/data/local/idb';
-	import { RECURRENCE_PRESETS, localDateKey, type RecurrencePresetKey } from '$lib/domain/tasks/recurrence';
-	import { derivedLegacyFlag } from '$lib/domain/tasks/plan';
-	import type { Task, TaskEnergy, TaskPriority } from '$lib/domain/entities/types';
+	import type { Task } from '$lib/domain/entities/types';
+	import { isWorkPhase } from '$lib/domain/stats/daily';
 	import { suggestEnergy } from '$lib/domain/tasks/energy';
+	import { planPatch, quickDayKey } from '$lib/domain/tasks/plan';
+	import { RECURRENCE_PRESETS, type RecurrencePresetKey } from '$lib/domain/tasks/recurrence';
+	import { formatDuration } from '$lib/format/duration';
+	import NumberRow from '$lib/features/settings/NumberRow.svelte';
+	import SelectRow from '$lib/features/settings/SelectRow.svelte';
 	import Icon from '$lib/design/Icon.svelte';
+	import Sheet from '$lib/design/Sheet.svelte';
+	import { ENERGIES, PRIORITIES, QUICK_DAYS } from './taskMenu';
 
 	let {
 		task,
-		onclose
-	}: { task: Task | null; onclose: () => void } = $props();
+		onclose,
+		onfocus
+	}: { task: Task | null; onclose: () => void; onfocus: (task: Task) => void } = $props();
 
-	// One inspector instance in the DOM: side panel on desktop, sheet on mobile.
-	let isDesktop = $state(false);
+	const desktop = new MediaQuery('min-width: 1024px');
 
-	onMount(() => {
-		const mq = window.matchMedia('(min-width: 1024px)');
-		isDesktop = mq.matches;
-		const onChange = (e: MediaQueryListEvent) => {
-			isDesktop = e.matches;
-		};
-		mq.addEventListener('change', onChange);
-		return () => mq.removeEventListener('change', onChange);
-	});
+	let subtask = $state('');
+	let history = $state<{ sessions: number; seconds: number } | null>(null);
 
-	// Mac order: high → none (MacTaskInspectorView:173)
-	const PRIORITIES: { id: TaskPriority; key: MessageKey }[] = [
-		{ id: 'high', key: 'plan.priority.high' },
-		{ id: 'medium', key: 'plan.priority.medium' },
-		{ id: 'low', key: 'plan.priority.low' },
-		{ id: 'none', key: 'plan.priority.none' }
-	];
-
-	const ENERGIES: { id: TaskEnergy; key: MessageKey }[] = [
-		{ id: 'deep', key: 'plan.energy.deep' },
-		{ id: 'shallow', key: 'plan.energy.shallow' },
-		{ id: 'admin', key: 'plan.energy.admin' }
-	];
-
-	let subInput = $state('');
-	let confirmDelete = $state(false);
-	let analytics = $state<{ sessions: number; seconds: number } | null>(null);
-	let draftTitle = $state('');
-
-	// Load per-task analytics when the inspected task changes.
-	let analyticsFor = $state<string | null>(null);
+	let taskId = $derived(task?.id);
 	$effect(() => {
-		const id = task?.id ?? null;
-		draftTitle = task?.title ?? '';
-		confirmDelete = false;
-		if (!id || analyticsFor === id) return;
-		analyticsFor = id;
-		analytics = null;
-		void listSessions().then((sessions) => {
-			const mine = sessions.filter((s) => s.taskId === id && (s.phase ?? 'work') === 'work');
-			analytics = {
+		const id = taskId;
+		history = null;
+		if (!id) return;
+		let current = true;
+		void listSessions().then((all) => {
+			if (!current) return;
+			const mine = all.filter((s) => s.taskId === id && isWorkPhase(s.phase));
+			history = {
 				sessions: mine.filter((s) => s.status === 'completed').length,
-				seconds: Math.round(mine.reduce((acc, s) => acc + s.elapsedMs / 1000, 0))
+				seconds: mine.reduce((sum, s) => sum + s.elapsedMs / 1000, 0)
 			};
 		});
+		return () => (current = false);
 	});
 
-	function fmt(seconds: number): string {
-		const m = Math.floor(seconds / 60);
-		if (m < 60) return `${m}m`;
-		return `${Math.floor(m / 60)}h ${m % 60}m`;
+	function update(patch: Partial<Task>): void {
+		if (task) void plan.updateTask(task.id, patch);
 	}
 
 	async function addSubtask(): Promise<void> {
-		if (!task || !subInput.trim()) return;
-		await plan.addSubtask(task.id, subInput);
-		subInput = '';
+		if (!task || !subtask.trim()) return;
+		const title = subtask;
+		subtask = '';
+		await plan.addSubtask(task.id, title);
 	}
 
-	function setPomodoros(delta: number): void {
+	function remove(): void {
 		if (!task) return;
-		const next = Math.max(1, Math.min(8, task.estimatedPomodoros + delta));
-		void plan.updateTask(task.id, { estimatedPomodoros: next });
-	}
-
-	function suggestNow(): void {
-		if (!task) return;
-		void plan.updateTask(task.id, { energy: suggestEnergy(new Date().getHours()) });
-	}
-
-	async function remove(): Promise<void> {
-		if (!task) return;
-		await plan.deleteTask(task.id);
+		void plan.deleteTask(task.id); // the toast offers to undo it
 		onclose();
 	}
 
-	async function focusTask(): Promise<void> {
-		if (!task) return;
-		plan.focusOn(task);
-		// Mac inspector footer parity: starts the session, not just links it.
-		if (focus.idle && !focus.waiting) focus.start();
-		onclose();
-		const { goto } = await import('$app/navigation');
-		await goto('/focus');
+	const NEVER = 'never';
+	const CUSTOM = 'custom';
+	let repeat = $derived.by(() => {
+		if (!task?.recurrenceRule) return NEVER;
+		return RECURRENCE_PRESETS.find((p) => p.rrule === task.recurrenceRule)?.key ?? CUSTOM;
+	});
+	let repeatOptions = $derived([
+		{ id: NEVER, label: t('plan.recurrence.never') },
+		...RECURRENCE_PRESETS.map((p) => ({
+			id: p.key as string,
+			label: t(`plan.recurrence.${p.key}` as MessageKey),
+			disabled: !plan.canUseRecurrence()
+		})),
+		// A rule made on another device that has no preset here.
+		...(repeat === CUSTOM ? [{ id: CUSTOM, label: t('plan.recurrence.custom') }] : [])
+	]);
+
+	function setRepeat(id: string): void {
+		if (task && id !== CUSTOM) {
+			void plan.setRecurrence(task.id, id === NEVER ? null : (id as RecurrencePresetKey));
+		}
 	}
 </script>
 
-<!-- Desktop: side panel -->
-{#if isDesktop}
-	<aside class="inspector card" class:open={task !== null}>
-		{#if task}
-			{@render Body()}
-		{/if}
-	</aside>
+{#if desktop.current}
+	{#if task}
+		<aside class="inspector" aria-label={t('plan.inspector')}>{@render body(task)}</aside>
+	{/if}
 {:else}
-	<!-- Mobile: sheet -->
-	<Sheet open={task !== null} onclose={onclose} title={t('plan.inspector')}>
-		{#if task}
-			{@render Body()}
-		{/if}
+	<Sheet open={task !== null} {onclose} title={t('plan.inspector')}>
+		{#if task}{@render body(task)}{/if}
 	</Sheet>
 {/if}
 
-{#snippet Body()}
-	<div class="head">
+{#snippet body(task: Task)}
+	{@const done = task.status === 'completed'}
+	<header>
 		<button
 			class="check pressable"
-			aria-label={t('plan.complete')}
-			aria-pressed={task?.status === 'completed'}
-			onclick={() => task && plan.toggleComplete(task.id)}
-		></button>
+			aria-label={t(done ? 'plan.markIncomplete' : 'plan.complete')}
+			aria-pressed={done}
+			onclick={() => void plan.toggleComplete(task.id)}
+		>
+			{#if done}<Icon name="check" size={12} />{/if}
+		</button>
 		<input
-			class="title-input field"
-			value={draftTitle}
-			onchange={(e) => task && plan.updateTask(task.id, { title: e.currentTarget.value })}
-			aria-label={t('plan.title')}
+			class="title"
+			value={task.title}
+			aria-label={t('plan.taskTitle')}
+			onchange={(e) => {
+				const title = e.currentTarget.value.trim();
+				if (title) update({ title });
+				else e.currentTarget.value = task.title;
+			}}
+			onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
 		/>
-	</div>
-
-	<div class="chips">
-		{#each PRIORITIES as p (p.id)}
-			<button
-				class="chip pressable"
-				aria-pressed={task?.priority === p.id}
-				class:is-active={task?.priority === p.id}
-				onclick={() => task && plan.updateTask(task.id, { priority: p.id })}
-			>
-				{t(p.key)}
+		{#if desktop.current}
+			<button class="icon pressable" aria-label={t('common.close')} onclick={onclose}>
+				<Icon name="close" size={14} />
 			</button>
-		{/each}
-	</div>
+		{/if}
+	</header>
 
-	<div class="chips">
-		{#each ENERGIES as en (en.id)}
+	<div class="scroll">
+		<section>
+			<h3 class="form-title">{t('plan.notes')}</h3>
+			<textarea
+				rows="3"
+				placeholder={t('plan.notesPlaceholder')}
+				aria-label={t('plan.notes')}
+				value={task.notes ?? ''}
+				onchange={(e) => update({ notes: e.currentTarget.value })}
+			></textarea>
+		</section>
+
+		<section>
+			<h3 class="form-title">{t('plan.planning')}</h3>
+			<div class="form-group">
+				<SelectRow
+					label={t('plan.priority')}
+					value={task.priority}
+					options={PRIORITIES.map((id) => ({
+						id,
+						label: t(`plan.priority.${id}` as MessageKey)
+					}))}
+					onchange={(priority) => update({ priority })}
+				/>
+				<SelectRow
+					label={t('plan.energy')}
+					value={task.energy}
+					options={ENERGIES.map((id) => ({ id, label: t(`plan.energy.${id}` as MessageKey) }))}
+					onchange={(energy) => update({ energy })}
+				/>
+				<NumberRow
+					label={t('plan.estPomos')}
+					value={task.estimatedPomodoros}
+					min={1}
+					max={Math.max(8, task.estimatedPomodoros)}
+					unit=""
+					onchange={(estimatedPomodoros) => update({ estimatedPomodoros })}
+				/>
+				<div class="form-row">
+					<span>{t('plan.scheduleFor')}</span>
+					<input
+						type="date"
+						aria-label={t('plan.scheduleFor')}
+						value={task.plannedDate ?? ''}
+						onchange={(e) => update(planPatch(e.currentTarget.value || null))}
+					/>
+				</div>
+				<div class="days">
+					{#each QUICK_DAYS as day (day.id)}
+						{@const key = quickDayKey(day.id)}
+						<button
+							class="pressable"
+							aria-pressed={task.plannedDate === key}
+							onclick={() => update(planPatch(task.plannedDate === key ? null : key))}
+						>
+							{t(day.key)}
+						</button>
+					{/each}
+				</div>
+				<label class="form-row">
+					<span>{t('plan.dueDate')}</span>
+					<input
+						type="date"
+						value={task.dueDate ?? ''}
+						onchange={(e) => update({ dueDate: e.currentTarget.value || null })}
+					/>
+				</label>
+				<SelectRow
+					label={t('plan.recurrence')}
+					value={repeat}
+					options={repeatOptions}
+					onchange={setRepeat}
+				/>
+			</div>
 			<button
-				class="chip pressable"
-				aria-pressed={task?.energy === en.id}
-				class:is-active={task?.energy === en.id}
-				onclick={() => task && plan.updateTask(task.id, { energy: en.id })}
+				class="hint pressable"
+				onclick={() => update({ energy: suggestEnergy(new Date().getHours()) })}
 			>
-				{t(en.key)}
+				<Icon name="sparkles" size={13} />
+				{t('plan.energySuggest')}
 			</button>
-		{/each}
-		<button class="chip pressable hint-chip" onclick={suggestNow} title={t('plan.energySuggest')}>
-			✨ {t('plan.energySuggest')}
+		</section>
+
+		<section>
+			<h3 class="form-title">{t('plan.subtasks')}</h3>
+			<div class="form-group">
+				{#each task.subtasks ?? [] as s (s.id)}
+					<div class="form-row sub">
+						<button
+							class="check pressable"
+							aria-pressed={s.isCompleted}
+							aria-label="{t('plan.complete')}: {s.title}"
+							onclick={() => void plan.toggleSubtask(task.id, s.id)}
+						>
+							{#if s.isCompleted}<Icon name="check" size={12} />{/if}
+						</button>
+						<span class:done={s.isCompleted}>{s.title}</span>
+						<button
+							class="icon pressable"
+							aria-label="{t('plan.subtaskDelete')}: {s.title}"
+							onclick={() => void plan.deleteSubtask(task.id, s.id)}
+						>
+							<Icon name="close" size={12} />
+						</button>
+					</div>
+				{/each}
+				{#if plan.canUseSubtasks()}
+					<div class="form-row">
+						<input
+							class="add"
+							placeholder={t('plan.subtaskAdd')}
+							aria-label={t('plan.subtaskAdd')}
+							bind:value={subtask}
+							onkeydown={(e) => e.key === 'Enter' && void addSubtask()}
+						/>
+					</div>
+				{:else}
+					<p class="form-row form-value">
+						<span>{t('plan.subtasksGate')}</span>
+						<a href="/upgrade">{t('plan.upgradeCta')}</a>
+					</p>
+				{/if}
+			</div>
+		</section>
+
+		<section>
+			<h3 class="form-title">{t('plan.analytics')}</h3>
+			<div class="form-group">
+				<div class="form-row">
+					<span>{t('plan.history.time')}</span>
+					<span class="form-value nums">{formatDuration(history?.seconds ?? 0)}</span>
+				</div>
+				<div class="form-row">
+					<span>{t('dash.kpi.sessions')}</span>
+					<span class="form-value nums">{history?.sessions ?? 0}</span>
+				</div>
+				<div class="form-row">
+					<span>{t('plan.history.pomodoros')}</span>
+					<span class="form-value nums">{task.completedPomodoros ?? 0}</span>
+				</div>
+			</div>
+		</section>
+
+		<button class="delete pressable" onclick={remove}>
+			<Icon name="trash" size={14} />
+			{t('plan.delete')}
 		</button>
 	</div>
 
-	<div class="row-block">
-		<span class="label">🍅 {t('plan.estPomos')}</span>
-		<div class="stepper">
-			<button class="btn btn-ghost btn-icon pressable" onclick={() => setPomodoros(-1)}>−</button>
-			<span class="nums">{task?.estimatedPomodoros ?? 1}</span>
-			<button class="btn btn-ghost btn-icon pressable" onclick={() => setPomodoros(1)}>+</button>
-		</div>
-	</div>
-
-	<label class="row-block">
-		<span class="label">📅 {t('plan.dueDate')}</span>
-		<input
-			type="date"
-			class="field"
-			value={task?.dueDate ?? ''}
-			onchange={(e) => task && plan.updateTask(task.id, { dueDate: e.currentTarget.value || null })}
-		/>
-	</label>
-
-	<!-- «Planificar para…» (issue #991 S4) replaces the binary today switch. -->
-	<div class="row-block">
-		<span class="label">⭐ {t('plan.scheduleFor')}</span>
-		<div class="plan-actions">
-			<button
-				class="btn btn-ghost pressable"
-				title={t('plan.filter.today')}
-				onclick={() =>
-					task &&
-					plan.updateTask(task.id, {
-						plannedDate: localDateKey(new Date()),
-						scheduledForToday: derivedLegacyFlag(localDateKey(new Date()))
-					})}
-			>
-				{t('plan.filter.today')}
-			</button>
-			<button
-				class="btn btn-ghost pressable"
-				title={t('plan.planTomorrow')}
-				onclick={() => {
-					const d = new Date();
-					d.setDate(d.getDate() + 1);
-					task &&
-					plan.updateTask(task.id, {
-						plannedDate: localDateKey(d),
-						scheduledForToday: derivedLegacyFlag(localDateKey(d))
-					});
-				}}
-			>
-				{t('plan.planTomorrow')}
-			</button>
-			<button
-				class="btn btn-ghost pressable"
-				title={t('plan.planWeekend')}
-				onclick={() => {
-					const d = new Date();
-					const delta = (6 - d.getDay() + 7) % 7 || 7; // next Saturday (0 = Sat → +7)
-					d.setDate(d.getDate() + delta);
-					task &&
-					plan.updateTask(task.id, {
-						plannedDate: localDateKey(d),
-						scheduledForToday: derivedLegacyFlag(localDateKey(d))
-					});
-				}}
-			>
-				{t('plan.planWeekend')}
-			</button>
-		</div>
-		<label class="row-inline">
-			<span class="label">{t('plan.scheduleFor')}</span>
-			<input
-				type="date"
-				class="field"
-				value={task?.plannedDate ?? ''}
-				onchange={(e) => {
-					if (!task) return;
-					const planned = e.currentTarget.value || null;
-					plan.updateTask(task.id, { plannedDate: planned, scheduledForToday: derivedLegacyFlag(planned) });
-				}}
-			/>
-			{#if task?.plannedDate}
-				<button
-					class="btn btn-ghost pressable"
-					title={t('plan.removeDate')}
-					onclick={() => task && plan.updateTask(task.id, { plannedDate: null, scheduledForToday: false })}
-				>
-					✕ {t('plan.removeDate')}
-				</button>
-			{/if}
-		</label>
-	</div>
-
-	<div class="row-block">
-		<span class="label">🔁 {t('plan.recurrence')}</span>
-		<div class="chips">
-			{#each RECURRENCE_PRESETS as p (p.key)}
-				{@const active = task?.recurrenceRule === p.rrule}
-				<button
-					class="chip pressable"
-					class:is-active={active}
-					class:is-locked={!plan.canUseRecurrence() && !active}
-					disabled={!plan.canUseRecurrence() && !active}
-					onclick={() => task && plan.setRecurrence(task.id, active ? null : (p.key as RecurrencePresetKey))}
-					title={!plan.canUseRecurrence() && !active ? t('common.proLocked') : ''}
-				>
-					{t(`plan.recurrence.${p.key}` as MessageKey)}
-				</button>
-			{/each}
-		</div>
-	</div>
-
-	<div class="row-block">
-		<span class="label">🗒️ {t('plan.notes')}</span>
-		<textarea
-			class="field"
-			rows="2"
-			placeholder={t('plan.notesPlaceholder')}
-			value={task?.notes ?? ''}
-			onchange={(e) => task && plan.updateTask(task.id, { notes: e.currentTarget.value })}
-		></textarea>
-	</div>
-
-	<div class="row-block">
-		<span class="label">☑️ {t('plan.subtasks')}</span>
-		<ul class="subs">
-			{#each task?.subtasks ?? [] as s (s.id)}
-				<li class="sub">
-					<button
-						class="sub-check pressable"
-						aria-pressed={s.isCompleted}
-						aria-label={t('plan.complete')}
-						onclick={() => task && plan.toggleSubtask(task.id, s.id)}
-					></button>
-					<span class="sub-title" class:done={s.isCompleted}>{s.title}</span>
-					<button
-						class="sub-del pressable"
-						aria-label={t('plan.subtaskDelete')}
-						onclick={() => task && plan.deleteSubtask(task.id, s.id)}
-					>✕</button>
-				</li>
-			{/each}
-		</ul>
-		{#if plan.canUseSubtasks()}
-			<input
-				class="field"
-				placeholder={t('plan.subtaskAdd')}
-				bind:value={subInput}
-				onkeydown={(e) => e.key === 'Enter' && addSubtask()}
-			/>
-		{:else}
-			<p class="gate">🔒 {t('plan.subtasksGate')}</p>
-		{/if}
-	</div>
-
-	{#if analytics}
-		<div class="row-block analytics">
-			<span class="label">📊 {t('plan.analytics')}</span>
-			<span class="nums">
-				{t('plan.analytics.sessions', { count: analytics.sessions })} ·
-				{t('plan.analytics.focus', { time: fmt(analytics.seconds) })}
-			</span>
-		</div>
-	{/if}
-
-	<div class="actions">
-		<button class="btn btn-primary pressable focus-cta" onclick={focusTask}>
-			<Icon name="play" size={15} />
+	<footer>
+		<button class="btn btn-primary pressable" disabled={done} onclick={() => onfocus(task)}>
+			<Icon name="play" size={14} />
 			{t('plan.focusSession')}
 		</button>
-		{#if confirmDelete}
-			<button class="btn pressable danger-confirm" onclick={remove}>
-				{t('plan.deleteConfirm')}
-			</button>
-			<button class="btn btn-ghost pressable" onclick={() => (confirmDelete = false)}>
-				{t('journal.skip')}
-			</button>
-		{:else}
-			<button class="btn btn-ghost pressable danger" onclick={() => (confirmDelete = true)}>
-				🗑 {t('plan.delete')}
-			</button>
-		{/if}
-	</div>
+	</footer>
 {/snippet}
 
 <style>
 	.inspector {
-		display: none;
+		display: flex;
+		flex-direction: column;
+		width: 300px;
+		flex: none;
+		min-height: 0;
+		border-left: 1px solid var(--border);
 	}
 
-	@media (min-width: 1024px) {
-		.inspector {
-			display: flex;
-			position: sticky;
-			top: var(--space-6);
-			flex-direction: column;
-			gap: var(--space-4);
-			padding: var(--space-5);
-			/* Lives inside .plan-scroll (≈100dvh − toolbar/gaps/bar) on desktop */
-			max-height: calc(100dvh - 200px);
-			overflow-y: auto;
-			overflow-y: auto;
-			visibility: hidden;
-			opacity: 0;
-			transition: opacity var(--dur-base) var(--ease-out-quint);
-		}
-
-		.inspector.open {
-			visibility: visible;
-			opacity: 1;
-		}
-
-		:global(.inspector-grid) {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) 360px;
-			gap: var(--space-6);
-			align-items: start;
-		}
-
-		/* Closed inspector: the table spans the full width (Mac behavior) */
-		:global(.inspector-grid:not(.with-inspector)) {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
-	.head {
+	header {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+	}
+
+	.inspector header {
+		border-bottom: 1px solid var(--border);
+	}
+
+	.title {
+		flex: 1;
+		min-width: 0;
+		padding: 4px 6px;
+		border: none;
+		border-radius: 6px;
+		background: none;
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+
+	.scroll {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+		padding: var(--space-3) var(--space-4);
+	}
+
+	.inspector .scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: thin;
 	}
 
 	.check {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 18px;
+		height: 18px;
 		flex: none;
-		width: 22px;
-		height: 22px;
+		padding: 0;
+		border: 1.5px solid var(--faint);
 		border-radius: 50%;
-		border: 2px solid var(--border-strong);
-		background: transparent;
+		background: none;
+		color: var(--on-brand);
 		cursor: pointer;
 	}
 
 	.check[aria-pressed='true'] {
-		background: var(--brand);
 		border-color: var(--brand);
+		background: var(--brand);
 	}
 
-	.title-input {
-		font-weight: 650;
-	}
-
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-
-	.hint-chip {
-		border-style: dashed;
-	}
-
-	.row-block {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.label {
+	.icon {
+		display: inline-flex;
+		padding: 5px;
+		border: none;
+		border-radius: 50%;
+		background: var(--surface-sunken);
 		color: var(--muted);
+		cursor: pointer;
+	}
+
+	textarea {
+		display: block;
+		width: 100%;
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--hairline);
+		border-radius: 10px;
+		background: var(--surface-alt);
+		resize: vertical;
+	}
+
+	input[type='date'] {
+		padding: 2px 6px;
+		border: 1px solid var(--border);
+		border-radius: 7px;
+		background: var(--surface);
 		font-size: var(--text-sm);
-		font-weight: 600;
 	}
 
-	.stepper {
+	@media (pointer: coarse) {
+		input[type='date'] {
+			font-size: 16px; /* iOS zooms into smaller fields */
+		}
+	}
+
+	.days {
 		display: flex;
+		gap: 6px;
+		padding-bottom: var(--space-2);
+	}
+
+	.days button {
+		flex: 1;
+		min-height: max(26px, calc(var(--touch-target) - 8px));
+		padding: 0 4px;
+		border: none;
+		border-radius: 7px;
+		background: var(--surface-sunken);
+		font-size: var(--text-xs);
+		cursor: pointer;
+	}
+
+	.days button[aria-pressed='true'] {
+		background: var(--brand);
+		color: var(--on-brand);
+	}
+
+	.days + :global(.form-row) {
+		border-top: 1px solid var(--border);
+	}
+
+	.hint,
+	.delete {
+		display: inline-flex;
 		align-items: center;
-		gap: var(--space-3);
-		font-weight: 650;
+		align-self: flex-start;
+		gap: 6px;
+		margin-top: var(--space-2);
+		padding: 4px 6px;
+		border: none;
+		border-radius: 6px;
+		background: none;
+		color: var(--brand);
+		font-size: var(--text-xs);
+		cursor: pointer;
 	}
 
-	.plan-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-
-	.row-inline {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.subs {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
+	.delete {
+		color: var(--danger);
+		font-size: var(--text-sm);
 	}
 
 	.sub {
-		display: flex;
-		align-items: center;
+		justify-content: flex-start;
 		gap: var(--space-2);
-		min-height: 40px;
 	}
 
-	.sub-check {
-		width: 18px;
-		height: 18px;
-		border-radius: 6px;
-		border: 2px solid var(--border-strong);
-		background: transparent;
-		cursor: pointer;
-		flex: none;
-	}
-
-	.sub-check[aria-pressed='true'] {
-		background: var(--brand);
-		border-color: var(--brand);
-	}
-
-	.sub-title {
+	.sub span {
 		flex: 1;
-		font-size: var(--text-sm);
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
-	.sub-title.done {
+	.sub .done {
+		color: var(--muted);
 		text-decoration: line-through;
-		color: var(--muted);
 	}
 
-	.sub-del {
-		background: none;
+	.add {
+		width: 100%;
 		border: none;
-		color: var(--faint);
-		cursor: pointer;
-		min-width: 32px;
-		min-height: 32px;
+		background: none;
 	}
 
-	.gate {
-		color: var(--muted);
-		font-size: var(--text-xs);
-		background: var(--surface-alt);
-		border-radius: var(--radius-md);
-		padding: var(--space-2) var(--space-3);
+	.add:focus {
+		outline: none;
+		box-shadow: none;
 	}
 
-	.analytics {
-		background: var(--surface-alt);
-		border-radius: var(--radius-md);
-		padding: var(--space-3);
+	footer {
+		padding: var(--space-3) var(--space-4);
 	}
 
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
+	.inspector footer {
+		border-top: 1px solid var(--border);
 	}
 
-	/* Mac footer: the prominent Start Focus Session spans the full width */
-	.focus-cta {
-		flex: 1 0 100%;
-		justify-content: center;
-	}
-
-	.danger {
-		color: var(--mode-pomodoro);
-	}
-
-	.danger-confirm {
-		background: var(--mode-pomodoro-soft);
-		color: var(--mode-pomodoro);
-		border: 1px solid transparent;
-		font-weight: 650;
+	footer .btn {
+		width: 100%;
+		font-size: var(--text-sm);
 	}
 </style>
