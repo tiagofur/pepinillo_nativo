@@ -1,160 +1,107 @@
 using System;
-using System.IO;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.DependencyInjection;
 using Pepinillo.Core.Services;
 using Pepinillo.WinUI.Services;
-using Windows.Storage;
+using Windows.ApplicationModel.Activation;
 
 namespace Pepinillo.WinUI;
 
 public partial class App : Application
 {
-    private Window? _mainWindow;
-    private DesktopShellCoordinator? _shell;
+    public App()
+    {
+        InitializeComponent();
+        UnhandledException += (_, e) =>
+        {
+            // The timer matters more than the action that failed.
+            AppData.Log(e.Exception);
+            e.Handled = true;
+        };
+    }
 
     /// <summary>Application-wide composition root.</summary>
     public static IServiceProvider Services { get; private set; } = null!;
 
     public static Window? MainWindowInstance { get; private set; }
 
-    public App()
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        InitializeComponent();
+        // One process owns the database and the shortcuts: a second start shows the first one.
+        var instance = AppInstance.FindOrRegisterForKey("main");
+        var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+        if (!instance.IsCurrent)
+        {
+            await instance.RedirectActivationToAsync(activation);
+            Exit();
+            return;
+        }
+
         Services = ConfigureServices();
-        UnhandledException += (_, e) =>
+        await Services.GetRequiredService<PepinilloDbContext>().Database.MigrateAsync();
+#if PEPINILLO_TOUR
+        await Tour.UiTour.SeedAsync(Services.GetRequiredService<PepinilloDbContext>());
+#endif
+        Services.GetRequiredService<IFocusEngineService>().AttachSynchronizationContext(
+            new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
+
+        var settings = await Services.GetRequiredService<ISettingsService>().GetSettingsAsync();
+        Loc.Service.SetLanguage(settings.PreferredLanguage);
+        await RestoreAccountAsync();
+
+        var main = new MainWindow();
+        MainWindowInstance = main;
+        ThemeHelper.Apply(settings, main);
+        await Services.GetRequiredService<DesktopShellCoordinator>().AttachAsync(main);
+        main.Activate();
+
+        var jumpList = Services.GetRequiredService<JumpListService>();
+        jumpList.HandleArguments(LaunchArguments(activation) ?? args.Arguments);
+        instance.Activated += (_, e) => main.DispatcherQueue.TryEnqueue(() =>
         {
-            System.Diagnostics.Debug.WriteLine($"Unhandled: {e.Exception}");
-            e.Handled = true;
-        };
+            var arguments = LaunchArguments(e);
+            if (string.IsNullOrEmpty(arguments))
+                Services.GetRequiredService<DesktopShellCoordinator>().ShowMain();
+            else
+                jumpList.HandleArguments(arguments);
+        });
+
+        await Services.GetRequiredService<IWindowsStartupService>().ApplyAsync(settings.LaunchAtWindowsStartup);
+        await JumpListService.RegisterAsync();
+#if PEPINILLO_TOUR
+        await Tour.UiTour.RunAsync(main);
+#endif
     }
 
-    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    /// <summary>Session token and plan. Without network the app starts as it was.</summary>
+    private static async Task RestoreAccountAsync()
     {
-        await EnsureDatabaseAsync();
-
         try
         {
-            var backend = Services.GetRequiredService<IBackendApiClient>();
-            await backend.InitializeAsync();
-        }
-        catch
-        {
-            // Offline / token restore failures must not block launch.
-        }
-
-        try
-        {
-            // Resolve Store / backend entitlements so free-tier gates match purchase state.
-            var entitlements = Services.GetRequiredService<IEntitlementService>();
-            await entitlements.RefreshAsync();
-        }
-        catch
-        {
-            // Stay on Free default if commerce is unavailable.
-        }
-
-        var settingsService = Services.GetRequiredService<ISettingsService>();
-        var settings = await settingsService.GetSettingsAsync();
-
-        try
-        {
-            var localizer = Services.GetRequiredService<ILocalizationService>();
-            localizer.SetLanguage(settings.PreferredLanguage);
-        }
-        catch
-        {
-            // ignore
-        }
-
-        // Re-apply startup registration if the user enabled it (idempotent).
-        try
-        {
-            var startup = Services.GetRequiredService<IWindowsStartupService>();
-            await startup.ApplyAsync(settings.LaunchAtWindowsStartup);
-        }
-        catch
-        {
-            // OS limitation must not block launch.
-        }
-
-        _mainWindow = new MainWindow();
-        MainWindowInstance = _mainWindow;
-        ThemeHelper.ApplyTheme(
-            settings.SelectedTheme,
-            _mainWindow,
-            useMica: settings.UseMicaBackdrop);
-
-        _shell = Services.GetRequiredService<DesktopShellCoordinator>();
-        _shell.Attach(_mainWindow);
-
-        // Ensure toast service is constructed so NotificationInvoked is wired.
-        _ = Services.GetRequiredService<INotificationService>();
-
-        // Taskbar Jump List (Start Pomodoro / Tasks / Pause / Mini). Failures are non-fatal.
-        try
-        {
-            await JumpListService.TryRegisterAsync();
+            await Services.GetRequiredService<IBackendApiClient>().InitializeAsync();
+            await Services.GetRequiredService<IEntitlementService>().RefreshAsync();
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Jump List setup: {ex.Message}");
-        }
-
-        _mainWindow.Activate();
-
-        // Cold-start Jump List / protocol arguments (and any AppInstance activation args).
-        try
-        {
-            var launchArgs = ResolveLaunchArguments(args);
-            if (!string.IsNullOrWhiteSpace(launchArgs))
-                _shell.JumpList.HandleArguments(launchArgs);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"Jump List activation: {ex.Message}");
+            AppData.Log(ex);
         }
     }
 
-    /// <summary>
-    /// Prefer classic launch args; fall back to AppLifecycle activation when available.
-    /// </summary>
-    private static string? ResolveLaunchArguments(LaunchActivatedEventArgs args)
-    {
-        if (!string.IsNullOrWhiteSpace(args.Arguments))
-            return args.Arguments;
+    private static string? LaunchArguments(AppActivationArguments? activation) =>
+        activation?.Data is ILaunchActivatedEventArgs launch ? launch.Arguments : null;
 
-        try
-        {
-            var activated = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
-            if (activated?.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch
-                && !string.IsNullOrWhiteSpace(launch.Arguments))
-            {
-                return launch.Arguments;
-            }
-        }
-        catch
-        {
-            // AppLifecycle not available or wrong activation kind.
-        }
-
-        return null;
-    }
-
-    private static IServiceProvider ConfigureServices()
+    private static ServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
-        var dbPath = ResolveDatabasePath();
-        var directory = Path.GetDirectoryName(dbPath);
-        if (!string.IsNullOrEmpty(directory))
-            Directory.CreateDirectory(directory);
+        services.AddPepinilloCore(AppData.PathOf("pepinillo.db"));
 
-        services.AddPepinilloCore(dbPath);
-
-        // WinUI platform overrides (last registration wins for same interface).
+        // The last registration of an interface wins over the Core default.
         services.AddSingleton<INotificationService, ToastNotificationService>();
         services.AddSingleton<IFocusAssistService, WindowsFocusAssistService>();
         services.AddSingleton<IWindowsStartupService, WindowsStartupService>();
@@ -164,32 +111,10 @@ public partial class App : Application
         services.AddSingleton<IMiniTimerController, MiniTimerController>();
         services.AddSingleton<ITrayIconService, TrayIconService>();
         services.AddSingleton<IGlobalHotkeyService, GlobalHotkeyService>();
+        services.AddSingleton<AppUsageService>();
+        services.AddSingleton<ReminderService>();
         services.AddSingleton<JumpListService>();
         services.AddSingleton<DesktopShellCoordinator>();
-
         return services.BuildServiceProvider();
-    }
-
-    private static string ResolveDatabasePath()
-    {
-        try
-        {
-            return Path.Combine(ApplicationData.Current.LocalFolder.Path, "pepinillo.db");
-        }
-        catch
-        {
-            var fallback = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Pepinillo",
-                "pepinillo.db");
-            return fallback;
-        }
-    }
-
-    private static async System.Threading.Tasks.Task EnsureDatabaseAsync()
-    {
-        var db = Services.GetRequiredService<PepinilloDbContext>();
-        // Apply pending EF Core migrations (creates DB + upgrades schema on Store updates).
-        await db.Database.MigrateAsync();
     }
 }

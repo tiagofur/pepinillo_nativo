@@ -1,25 +1,20 @@
 using System;
-using Microsoft.UI.Xaml;
 
 namespace Pepinillo.WinUI.Services;
 
-/// <summary>
-/// System tray icon and context menu (H.NotifyIcon.WinUI).
-/// </summary>
+/// <summary>Notification-area icon with its menu.</summary>
 public interface ITrayIconService : IDisposable
 {
-    /// <summary>
-    /// Creates the tray icon bound to the main window lifecycle.
-    /// </summary>
-    void Initialize(Window mainWindow);
+    event EventHandler? OpenRequested;
 
-    /// <summary>
-    /// When true, the next main-window close should terminate the process (Exit menu).
-    /// </summary>
-    bool IsExitRequested { get; }
+    event EventHandler? PanelRequested;
 
-    /// <summary>
-    /// Request process exit (used by tray Exit and shell coordinator).
-    /// </summary>
-    void RequestExit();
+    event EventHandler? CaptureRequested;
+
+    event EventHandler? ExitRequested;
+
+    void Initialize();
+
+    /// <summary>Rewrites the menu after a language change.</summary>
+    void RefreshTexts();
 }

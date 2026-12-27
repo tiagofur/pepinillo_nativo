@@ -2,54 +2,219 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Layout tokens -->
-    <CornerRadius x:Key="PepinilloCardCornerRadius">12</CornerRadius>
-    <CornerRadius x:Key="PepinilloChipCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="PepinilloTimerCardCornerRadius">16</CornerRadius>
-    <Thickness x:Key="PepinilloPageMargin">32</Thickness>
-    <Thickness x:Key="PepinilloCardPadding">20</Thickness>
-    <Thickness x:Key="PepinilloCardPaddingCompact">16</Thickness>
-    <x:Double x:Key="PepinilloSectionSpacing">24</x:Double>
-    <x:Double x:Key="PepinilloChipSpacing">8</x:Double>
-    <x:Double x:Key="PepinilloTimerFontSize">64</x:Double>
-    <x:Double x:Key="PepinilloMiniTimerFontSize">28</x:Double>
+    <!-- Brand green instead of the user's Windows accent: same accent as the macOS app.
+         Fluent reads Dark1 in light theme and Light2 in dark theme. -->
+    <Color x:Key="SystemAccentColor">#2E7D46</Color>
+    <Color x:Key="SystemAccentColorLight1">#359051</Color>
+    <Color x:Key="SystemAccentColorLight2">#3D9C5E</Color>
+    <Color x:Key="SystemAccentColorLight3">#7CC795</Color>
+    <Color x:Key="SystemAccentColorDark1">#2E7D46</Color>
+    <Color x:Key="SystemAccentColorDark2">#266C3B</Color>
+    <Color x:Key="SystemAccentColorDark3">#1F5B31</Color>
 
-    <!-- Mode colors: Pomodoro=red, Time Block=purple, Stopwatch=green, Flowtime=teal -->
-    <Color x:Key="FocusModePomodoroColor">#E53935</Color>
-    <Color x:Key="FocusModeTimeBlockColor">#8E24AA</Color>
-    <Color x:Key="FocusModeStopwatchColor">#43A047</Color>
-    <Color x:Key="FocusModeFlowtimeColor">#00897B</Color>
+    <!-- Mode colors. Palette.cs changes the Color of these shared brushes when the
+         theme or the running phase changes, so everything repaints at once. -->
+    <SolidColorBrush x:Key="PomodoroBrush" Color="#E84D3D"/>
+    <SolidColorBrush x:Key="FlowtimeBrush" Color="#3387EB"/>
+    <SolidColorBrush x:Key="TimeBlockBrush" Color="#8F45DE"/>
+    <SolidColorBrush x:Key="StopwatchBrush" Color="#2EB870"/>
+    <SolidColorBrush x:Key="StreakBrush" Color="#FF991A"/>
+    <SolidColorBrush x:Key="PhaseBrush" Color="#E84D3D"/>
+    <SolidColorBrush x:Key="PhaseSoftBrush" Color="#24E84D3D"/>
+    <SolidColorBrush x:Key="OnPhaseBrush" Color="#FFFFFF"/>
 
-    <SolidColorBrush x:Key="FocusModePomodoroBrush" Color="{StaticResource FocusModePomodoroColor}"/>
-    <SolidColorBrush x:Key="FocusModeTimeBlockBrush" Color="{StaticResource FocusModeTimeBlockColor}"/>
-    <SolidColorBrush x:Key="FocusModeStopwatchBrush" Color="{StaticResource FocusModeStopwatchColor}"/>
-    <SolidColorBrush x:Key="FocusModeFlowtimeBrush" Color="{StaticResource FocusModeFlowtimeColor}"/>
+    <SolidColorBrush x:Key="DeepEnergyBrush" Color="#AF52DE"/>
+    <SolidColorBrush x:Key="ShallowEnergyBrush" Color="#3387EB"/>
+    <SolidColorBrush x:Key="AdminEnergyBrush" Color="#FF9500"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF3B30"/>
+    <SolidColorBrush x:Key="ClearBrush" Color="Transparent"/>
 
-    <!-- Subtle mode chip backgrounds -->
-    <SolidColorBrush x:Key="FocusModePomodoroSubtleBrush" Color="#33E53935"/>
-    <SolidColorBrush x:Key="FocusModeTimeBlockSubtleBrush" Color="#338E24AA"/>
-    <SolidColorBrush x:Key="FocusModeStopwatchSubtleBrush" Color="#3343A047"/>
-    <SolidColorBrush x:Key="FocusModeFlowtimeSubtleBrush" Color="#3300897B"/>
+    <CornerRadius x:Key="CardRadius">12</CornerRadius>
+    <x:Double x:Key="PageMaxWidth">1120</x:Double>
+    <Thickness x:Key="PagePadding">36,20,36,32</Thickness>
 
-    <!-- Semantic accents (ThemeHelper overwrites named-theme keys at runtime) -->
-    <Color x:Key="PepinilloThemeAccentColor">#0078D4</Color>
-    <SolidColorBrush x:Key="PepinilloThemeAccentBrush" Color="{StaticResource PepinilloThemeAccentColor}"/>
-    <SolidColorBrush x:Key="PepinilloAccentBrush" Color="{StaticResource PepinilloThemeAccentColor}"/>
-    <SolidColorBrush x:Key="PepinilloPaywallHintBrush" Color="#C9A227"/>
-    <SolidColorBrush x:Key="PepinilloPremiumBadgeBrush" Color="#C9A227"/>
-    <SolidColorBrush x:Key="PepinilloStreakBrush" Color="#FF6D00"/>
-    <SolidColorBrush x:Key="PepinilloOledSurfaceBrush" Color="#000000"/>
+    <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
+    </Style>
 
-    <!-- Mode Intelligence banner (W5) -->
-    <Color x:Key="ModeIntelligenceAccentColor">#C9A227</Color>
-    <SolidColorBrush x:Key="ModeIntelligenceAccentBrush" Color="{StaticResource ModeIntelligenceAccentColor}"/>
-    <SolidColorBrush x:Key="ModeIntelligenceBannerBrush" Color="#1AC9A227"/>
-    <SolidColorBrush x:Key="ModeIntelligenceLockedBrush" Color="#26C9A227"/>
+    <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+    </Style>
 
-    <Color x:Key="ThemeForestAccentColor">#2E7D32</Color>
-    <Color x:Key="ThemeOceanAccentColor">#0277BD</Color>
-    <Color x:Key="ThemeSunsetAccentColor">#EF6C00</Color>
-    <Color x:Key="ThemeDarkAccentColor">#60CDFF</Color>
-    <Color x:Key="ThemeLightAccentColor">#0078D4</Color>
+    <Style x:Key="Secondary" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </Style>
 
+    <Style x:Key="SmallSecondary" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </Style>
+
+    <!-- Timer and totals. Tabular figures keep the digits still while they count. -->
+    <Style x:Key="Figure" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        <Setter Property="TextLineBounds" Value="Tight"/>
+    </Style>
+
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{StaticResource CardRadius}"/>
+        <Setter Property="Padding" Value="20"/>
+    </Style>
+
+    <!-- Button without a surface until the pointer is over it. -->
+    <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+
+    <!-- Round chip: link task, soundscape. -->
+    <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="14,0,16,0"/>
+    </Style>
+
+    <Style x:Key="RoundButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="CornerRadius" Value="24"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+
+    <!-- The one loud button: filled with the color of the phase. -->
+    <Style x:Key="PhaseButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource PhaseBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource OnPhaseBrush}"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="CornerRadius" Value="24"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="MinWidth" Value="200"/>
+        <Setter Property="Padding" Value="24,0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="FocusVisualMargin" Value="-3"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Shade.Opacity" Value="0.10"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Shade.Opacity" Value="0.20"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Rectangle x:Name="Shade" Fill="Black" Opacity="0"/>
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          FontWeight="{TemplateBinding FontWeight}"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Segmented control: radio buttons inside a SegmentTrack border. -->
+    <Style x:Key="SegmentTrack" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ControlAltFillColorSecondaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="3"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="16,0"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Opacity" Value="1"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Text.Opacity" Value="0.7"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Text.Opacity" Value="0.4"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Thumb.Opacity" Value="1"/>
+                                        <Setter Target="Text.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                        <Setter Target="Text.FontWeight" Value="SemiBold"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked"/>
+                                <VisualState x:Name="Indeterminate"/>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" CornerRadius="5" Opacity="0"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                        <Border x:Name="Thumb" CornerRadius="5" Opacity="0" BorderThickness="1"
+                                Background="{ThemeResource ControlSolidFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+                        <ContentPresenter x:Name="Text"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

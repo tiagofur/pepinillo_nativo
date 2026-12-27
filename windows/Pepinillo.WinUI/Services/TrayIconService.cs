@@ -1,272 +1,120 @@
 using System;
+using System.ComponentModel;
 using System.IO;
+using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon;
-using Microsoft.UI;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Pepinillo.Core.ViewModels;
-using Windows.UI;
 
 namespace Pepinillo.WinUI.Services;
 
-/// <summary>
-/// System tray icon with Start/Pause, Skip, Show window, Mini timer, Exit.
-/// </summary>
+/// <summary>Tray icon: a click opens the panel, a right click the menu.</summary>
 public sealed class TrayIconService : ITrayIconService
 {
-    private readonly FocusViewModel _focusViewModel;
-    private readonly IMiniTimerController _miniTimerController;
-    private TaskbarIcon? _trayIcon;
-    private Window? _mainWindow;
-    private DispatcherQueue? _dispatcher;
-    private bool _disposed;
+    // Windows cuts longer tooltips.
+    private const int TooltipLimit = 120;
 
-    public bool IsExitRequested { get; private set; }
+    private readonly FocusViewModel _focus;
+    private readonly IMiniTimerController _miniTimer;
+    private TaskbarIcon? _icon;
+    private MenuFlyoutItem? _primary;
+    private MenuFlyoutItem? _stop;
+    private MenuFlyoutItem? _skip;
 
-    public TrayIconService(FocusViewModel focusViewModel, IMiniTimerController miniTimerController)
+    public TrayIconService(FocusViewModel focus, IMiniTimerController miniTimer)
     {
-        _focusViewModel = focusViewModel;
-        _miniTimerController = miniTimerController;
+        _focus = focus;
+        _miniTimer = miniTimer;
     }
 
-    public void Initialize(Window mainWindow)
+    public event EventHandler? OpenRequested;
+
+    public event EventHandler? PanelRequested;
+
+    public event EventHandler? CaptureRequested;
+
+    public event EventHandler? ExitRequested;
+
+    public void Initialize()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        _mainWindow = mainWindow;
-        _dispatcher = mainWindow.DispatcherQueue;
-
-        if (_trayIcon != null)
-            return;
-
-        var flyout = new MenuFlyout();
-
-        var playPause = new MenuFlyoutItem { Text = "Start / Pause" };
-        playPause.Click += (_, _) => RunOnUi(() => _focusViewModel.TogglePlayPause());
-        flyout.Items.Add(playPause);
-
-        var skip = new MenuFlyoutItem { Text = "Skip break" };
-        skip.Click += (_, _) => RunOnUi(() => _focusViewModel.SkipOrAdvance());
-        flyout.Items.Add(skip);
-
-        flyout.Items.Add(new MenuFlyoutSeparator());
-
-        var showWindow = new MenuFlyoutItem { Text = "Show window" };
-        showWindow.Click += (_, _) => RunOnUi(ShowMainWindow);
-        flyout.Items.Add(showWindow);
-
-        var miniTimer = new MenuFlyoutItem { Text = "Mini timer" };
-        miniTimer.Click += (_, _) => RunOnUi(() => _miniTimerController.Toggle());
-        flyout.Items.Add(miniTimer);
-
-        flyout.Items.Add(new MenuFlyoutSeparator());
-
-        var exit = new MenuFlyoutItem { Text = "Exit" };
-        exit.Click += (_, _) => RunOnUi(RequestExit);
-        flyout.Items.Add(exit);
-
-        _trayIcon = new TaskbarIcon
+        _icon = new TaskbarIcon
         {
-            ToolTipText = "Pepinillo — Deep Work OS",
-            ContextFlyout = flyout,
+            ContextFlyout = BuildMenu(),
             ContextMenuMode = ContextMenuMode.SecondWindow,
             MenuActivation = H.NotifyIcon.Core.PopupActivationMode.RightClick,
             NoLeftClickDelay = true,
-            IconSource = CreateGeneratedIcon()
+            Icon = new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "Assets", "TrayIcon.ico")),
+            LeftClickCommand = new RelayCommand(() => PanelRequested?.Invoke(this, EventArgs.Empty))
         };
-
-        TryApplyFileIcon(_trayIcon);
-
-        _trayIcon.LeftClickCommand = new RelayActionCommand(ShowMainWindow);
-        _trayIcon.ForceCreate(enablesEfficiencyMode: true);
-
-        _focusViewModel.PropertyChanged += OnFocusPropertyChanged;
-        UpdateTooltip();
+        _icon.ForceCreate(enablesEfficiencyMode: false);
+        _focus.PropertyChanged += OnFocusChanged;
+        Refresh();
     }
 
-    public void RequestExit()
+    public void RefreshTexts()
     {
-        IsExitRequested = true;
-
-        try
-        {
-            _trayIcon?.Dispose();
-            _trayIcon = null;
-        }
-        catch
-        {
-            // Ignore tray dispose races.
-        }
-
-        if (_mainWindow != null)
-        {
-            try
-            {
-                _mainWindow.Close();
-            }
-            catch
-            {
-                Application.Current?.Exit();
-            }
-        }
-        else
-        {
-            Application.Current?.Exit();
-        }
-    }
-
-    private void ShowMainWindow()
-    {
-        if (_mainWindow == null)
-            return;
-
-        try
-        {
-            // H.NotifyIcon window extensions restore from tray efficiently.
-            WindowExtensions.Show(_mainWindow, disableEfficiencyMode: true);
-        }
-        catch
-        {
-            try
-            {
-                _mainWindow.AppWindow?.Show();
-                _mainWindow.Activate();
-            }
-            catch
-            {
-                _mainWindow.Activate();
-            }
-        }
-    }
-
-    private void OnFocusPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(FocusViewModel.FormattedTime)
-            or nameof(FocusViewModel.StatusLabel)
-            or nameof(FocusViewModel.ActiveTaskTitle)
-            or nameof(FocusViewModel.CurrentState)
-            or null)
-        {
-            RunOnUi(UpdateTooltip);
-        }
-    }
-
-    private void UpdateTooltip()
-    {
-        if (_trayIcon == null)
-            return;
-
-        try
-        {
-            _trayIcon.ToolTipText = BuildTooltipText(
-                _focusViewModel.StatusLabel,
-                _focusViewModel.FormattedTime,
-                _focusViewModel.ActiveTaskTitle);
-        }
-        catch
-        {
-            // Tooltip updates must never throw from property-change handlers.
-        }
-    }
-
-    /// <summary>
-    /// Builds a tray tooltip: status · mm:ss · task (truncated for OS limits).
-    /// </summary>
-    internal static string BuildTooltipText(string? status, string? formattedTime, string? taskTitle)
-    {
-        var statusPart = string.IsNullOrWhiteSpace(status) ? "Pepinillo" : status.Trim();
-        var timePart = string.IsNullOrWhiteSpace(formattedTime) ? "--:--" : formattedTime.Trim();
-        var taskPart = string.IsNullOrWhiteSpace(taskTitle) ? null : taskTitle.Trim();
-
-        var text = taskPart == null
-            ? $"{statusPart} · {timePart}"
-            : $"{statusPart} · {timePart} · {taskPart}";
-
-        // Windows tray tooltip practical limit is ~127 characters.
-        const int maxLen = 120;
-        if (text.Length <= maxLen)
-            return text;
-
-        return text[..(maxLen - 1)] + "…";
-    }
-
-    private static GeneratedIconSource CreateGeneratedIcon()
-    {
-        return new GeneratedIconSource
-        {
-            Text = "P",
-            FontSize = 18,
-            Background = new SolidColorBrush(Color.FromArgb(255, 45, 159, 111)),
-            Foreground = new SolidColorBrush(Colors.White)
-        };
-    }
-
-    private static void TryApplyFileIcon(TaskbarIcon trayIcon)
-    {
-        try
-        {
-            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "TrayIcon.ico");
-            if (!File.Exists(path))
-                return;
-
-            trayIcon.Icon = new System.Drawing.Icon(path);
-        }
-        catch
-        {
-            // GeneratedIconSource remains as fallback.
-        }
-    }
-
-    private void RunOnUi(Action action)
-    {
-        var queue = _dispatcher ?? DispatcherQueue.GetForCurrentThread();
-        if (queue == null || queue.HasThreadAccess)
-        {
-            action();
-            return;
-        }
-
-        queue.TryEnqueue(() => action());
+        if (_icon != null)
+            _icon.ContextFlyout = BuildMenu();
+        Refresh();
     }
 
     public void Dispose()
     {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-        _focusViewModel.PropertyChanged -= OnFocusPropertyChanged;
-
-        try
-        {
-            _trayIcon?.Dispose();
-        }
-        catch
-        {
-            // Ignore.
-        }
-
-        _trayIcon = null;
-        _mainWindow = null;
+        _focus.PropertyChanged -= OnFocusChanged;
+        _icon?.Dispose();
+        _icon = null;
     }
 
-    /// <summary>Minimal ICommand for tray left-click without extra packages.</summary>
-    private sealed class RelayActionCommand : System.Windows.Input.ICommand
+    private MenuFlyout BuildMenu()
     {
-        private readonly Action _action;
-
-        public RelayActionCommand(Action action) => _action = action;
-
-        public event EventHandler? CanExecuteChanged
+        // The menu lives in its own window, where only commands arrive, not clicks.
+        _primary = Item(string.Empty, _focus.TogglePlayPause);
+        _stop = Item(Loc.T("Focus.Stop"), () => _focus.StopSessionCommand.Execute(null));
+        _skip = Item(Loc.T("Focus.SkipBreak"), _focus.SkipOrAdvance);
+        return new MenuFlyout
         {
-            add { }
-            remove { }
-        }
+            Items =
+            {
+                _primary,
+                _stop,
+                _skip,
+                new MenuFlyoutSeparator(),
+                Item(Loc.T("Settings.HotkeyQuickCapture"), () => CaptureRequested?.Invoke(this, EventArgs.Empty)),
+                Item(Loc.T("Focus.MiniTimer"), _miniTimer.Toggle),
+                Item(Loc.T("Tray.Open"), () => OpenRequested?.Invoke(this, EventArgs.Empty)),
+                new MenuFlyoutSeparator(),
+                Item(Loc.T("Tray.Exit"), () => ExitRequested?.Invoke(this, EventArgs.Empty))
+            }
+        };
+    }
 
-        public bool CanExecute(object? parameter) => true;
+    private static MenuFlyoutItem Item(string text, Action action) => new() { Text = text, Command = new RelayCommand(action) };
 
-        public void Execute(object? parameter) => _action();
+    private void OnFocusChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(FocusViewModel.FormattedTime)
+            or nameof(FocusViewModel.StatusLabel)
+            or nameof(FocusViewModel.ActiveTaskTitle)
+            or nameof(FocusViewModel.PrimaryActionLabel)
+            or nameof(FocusViewModel.CanStop)
+            or nameof(FocusViewModel.CanSkip))
+            Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (_icon == null || _primary == null || _stop == null || _skip == null)
+            return;
+
+        _primary.Text = _focus.PrimaryActionLabel;
+        _stop.IsEnabled = _focus.CanStop;
+        _skip.IsEnabled = _focus.CanSkip;
+
+        var text = _focus.IsSessionActive
+            ? $"{PhaseLabel.For(_focus)} · {_focus.FormattedTime}"
+            : "Pepinillo";
+        if (_focus.IsSessionActive && _focus.LinkedTaskId != null)
+            text += $" · {_focus.ActiveTaskTitle}";
+        _icon.ToolTipText = text.Length <= TooltipLimit ? text : text[..(TooltipLimit - 1)] + "…";
     }
 }

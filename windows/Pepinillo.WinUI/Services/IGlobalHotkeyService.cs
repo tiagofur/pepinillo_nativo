@@ -1,20 +1,25 @@
 using System;
 using Microsoft.UI.Xaml;
+using Pepinillo.Core.ViewModels;
 
 namespace Pepinillo.WinUI.Services;
 
-/// <summary>
-/// Registers process-wide hotkeys via Win32 RegisterHotKey for background control.
-/// </summary>
+/// <summary>System-wide shortcuts, active while the app runs in the background.</summary>
 public interface IGlobalHotkeyService : IDisposable
 {
-    /// <summary>
-    /// Attach message subclassing and register hotkeys against the main window HWND.
-    /// </summary>
+    event EventHandler<HotkeySlot>? Pressed;
+
+    /// <summary>The computer is about to sleep.</summary>
+    event EventHandler? Suspending;
+
     void Initialize(Window mainWindow);
 
-    /// <summary>
-    /// Re-read settings strings and re-register (defaults used when parse fails).
-    /// </summary>
+    /// <summary>Registers the shortcuts saved in Settings again.</summary>
     void RefreshFromSettings();
+
+    /// <summary>Releases every shortcut, so Settings can record a new one.</summary>
+    void Suspend();
+
+    /// <summary>False when another program owns the combination.</summary>
+    bool IsActive(HotkeySlot slot);
 }

@@ -1,0 +1,263 @@
+<Page
+    x:Class="Pepinillo.WinUI.Views.PlanPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Pepinillo.Core.ViewModels"
+    xmlns:models="using:Pepinillo.Core.Models"
+    xmlns:ui="using:Pepinillo.WinUI"
+    SizeChanged="Page_SizeChanged">
+
+    <Page.Resources>
+        <Style x:Key="ColumnButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource SmallSecondary}">
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="ListColumn"/>
+            <ColumnDefinition x:Name="InspectorColumn" Width="0"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="ListPane" Padding="36,16,28,20" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" Style="{StaticResource Secondary}"/>
+                </StackPanel>
+                <TextBox x:Name="SearchBox" Grid.Column="1" Width="240" VerticalAlignment="Center"
+                         PlaceholderText="{x:Bind ui:Loc.T('Plan.Search')}"
+                         AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.Search')}"
+                         Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            </Grid>
+
+            <Button x:Name="SuggestionChip" Grid.Row="1" Style="{StaticResource ChipButton}"
+                    Command="{x:Bind ViewModel.ToggleSuggestedEnergyCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon x:Name="SuggestionIcon" FontSize="14"/>
+                    <TextBlock x:Name="SuggestionText"/>
+                </StackPanel>
+            </Button>
+
+            <Grid x:Name="Columns" Grid.Row="2" Padding="8,0,12,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="96"/>
+                    <ColumnDefinition Width="104"/>
+                    <ColumnDefinition Width="64"/>
+                    <ColumnDefinition Width="104"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TitleSort" Grid.Column="1" Tag="Title" Click="Sort_Click" Margin="-10,0,0,0" Style="{StaticResource ColumnButton}"/>
+                <Button x:Name="PrioritySort" Grid.Column="2" Tag="Priority" Click="Sort_Click" Margin="-6,0,0,0" Style="{StaticResource ColumnButton}"/>
+                <DropDownButton x:Name="EnergyColumn" Grid.Column="3" Margin="-6,0,0,0" Padding="6,2" FontSize="12"
+                                Background="Transparent" BorderThickness="0"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button x:Name="EffortSort" Grid.Column="4" Tag="Effort" Click="Sort_Click" Margin="-6,0,0,0" Style="{StaticResource ColumnButton}"
+                        ToolTipService.ToolTip="{x:Bind ui:Loc.T('Plan.ColumnPomodoros')}"/>
+                <Button x:Name="DueSort" Grid.Column="5" Tag="DueDate" Click="Sort_Click" Margin="-6,0,0,0" Style="{StaticResource ColumnButton}"/>
+            </Grid>
+
+            <ListView x:Name="List" Grid.Row="3" Margin="-4,-8,-4,0"
+                      ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                      SelectionMode="Extended" AllowDrop="True"
+                      SelectionChanged="List_SelectionChanged"
+                      DragItemsCompleted="List_DragItemsCompleted"
+                      ContextRequested="List_ContextRequested"
+                      PreviewKeyDown="List_PreviewKeyDown"
+                      AutomationProperties.Name="{x:Bind ui:Loc.T('Nav.Plan')}">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Padding" Value="8,0,12,0"/>
+                        <Setter Property="MinHeight" Value="48"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlanRow">
+                        <Grid AutomationProperties.Name="{x:Bind Title}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="96"/>
+                                <ColumnDefinition Width="104"/>
+                                <ColumnDefinition Width="64"/>
+                                <ColumnDefinition Width="104"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource IconButton}" Click="Check_Click" Margin="-6,0,0,0"
+                                    AutomationProperties.Name="{x:Bind ui:PlanText.CheckName(Title, IsCompleted)}">
+                                <FontIcon Glyph="{x:Bind ui:Glyphs.Check(IsCompleted)}" FontSize="18"
+                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            </Button>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Padding="0,7,12,7">
+                                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxLines="2"
+                                           TextDecorations="{x:Bind ui:PlanText.Strike(IsCompleted)}"
+                                           Opacity="{x:Bind ui:PlanText.Dim(IsCompleted)}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="12" Visibility="{x:Bind ui:PlanText.HasDetails(HasNote, HasSubtasks, Repeats)}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Visibility="{x:Bind HasSubtasks}">
+                                        <FontIcon Glyph="&#xE9D5;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        <TextBlock Text="{x:Bind SubtaskText}" Style="{StaticResource SmallSecondary}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Visibility="{x:Bind Repeats}">
+                                        <FontIcon Glyph="&#xE8EE;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        <TextBlock Text="{x:Bind RecurrenceText}" Style="{StaticResource SmallSecondary}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{x:Bind NotePreview}" Style="{StaticResource SmallSecondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="260"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Visibility="{x:Bind HasPriority}">
+                                <FontIcon Glyph="{x:Bind ui:Glyphs.Priority(Priority)}" FontSize="12" Foreground="{x:Bind ui:Palette.Priority(Priority)}"/>
+                                <TextBlock Text="{x:Bind PriorityText}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Visibility="{x:Bind HasEnergy}">
+                                <Ellipse Width="8" Height="8" Fill="{x:Bind ui:Palette.Energy(Energy)}"/>
+                                <TextBlock Text="{x:Bind EnergyText}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="4" Text="{x:Bind EffortText}" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock Grid.Column="5" Text="{x:Bind DueText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Loaded="Due_Loaded"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <StackPanel Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="360"
+                        Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+                <FontIcon Glyph="&#xE9D5;" FontSize="36" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                <TextBlock Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center"/>
+                <TextBlock Text="{x:Bind ViewModel.EmptyBody, Mode=OneWay}" Style="{StaticResource Secondary}" TextAlignment="Center"/>
+            </StackPanel>
+
+            <Border x:Name="UndoBar" Grid.Row="4" Padding="16,6,8,6" CornerRadius="8" HorizontalAlignment="Center"
+                    Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{x:Bind ViewModel.UndoText, Mode=OneWay}" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                    <HyperlinkButton Content="{x:Bind ui:Loc.T('Common.Undo')}" Command="{x:Bind ViewModel.UndoCommand}"/>
+                    <Button Style="{StaticResource IconButton}" Width="28" Height="28" Command="{x:Bind ViewModel.DismissUndoCommand}"
+                            AutomationProperties.Name="{x:Bind ui:Loc.T('Common.Dismiss')}">
+                        <FontIcon Glyph="&#xE711;" FontSize="10"/>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Grid x:Name="Composer" Grid.Row="5" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="ComposerBox" KeyDown="Composer_KeyDown" VerticalContentAlignment="Center" MinHeight="40" Padding="12,9,12,0"
+                         PlaceholderText="{x:Bind ui:Loc.T('Plan.ComposerPlaceholder')}"
+                         AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.ComposerPlaceholder')}"
+                         Text="{x:Bind ViewModel.ComposerText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="12" Margin="0,0,14,0" IsHitTestVisible="False">
+                    <TextBlock Text="{x:Bind ViewModel.LimitText, Mode=OneWay}" Style="{StaticResource SmallSecondary}"/>
+                    <TextBlock Text="{x:Bind ViewModel.ComposerDateHint, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" MinHeight="40"
+                        Content="{x:Bind ui:Loc.T('Plan.Add')}" Command="{x:Bind ViewModel.AddCommand}"/>
+            </Grid>
+        </Grid>
+
+        <Border x:Name="Inspector" Grid.Column="1" Margin="0,16,20,20" Visibility="Collapsed" Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <ScrollViewer>
+                    <StackPanel Padding="20,16,20,20" Spacing="16">
+                        <Grid>
+                            <TextBlock Text="{x:Bind ui:Loc.T('Plan.Details')}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                            <Button HorizontalAlignment="Right" Margin="0,0,-8,0" Style="{StaticResource IconButton}" Click="CloseInspector_Click"
+                                    AutomationProperties.Name="{x:Bind ui:Loc.T('Common.Close')}">
+                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                            </Button>
+                        </Grid>
+                        <TextBox x:Name="TitleBox" TextWrapping="Wrap" LostFocus="Title_LostFocus" KeyDown="Title_KeyDown"
+                                 AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.ColumnTitle')}"/>
+                        <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" LostFocus="Notes_LostFocus"
+                                 PlaceholderText="{x:Bind ui:Loc.T('Plan.Notes')}"
+                                 AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.Notes')}"/>
+                        <StackPanel>
+                            <TextBlock Text="{x:Bind ui:Loc.T('Plan.ColumnDue')}" Style="{StaticResource FieldLabel}"/>
+                            <CalendarDatePicker x:Name="DuePicker" HorizontalAlignment="Stretch" DateChanged="Due_DateChanged"
+                                                PlaceholderText="{x:Bind ui:Loc.T('Plan.NoDate')}"
+                                                AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.ColumnDue')}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="-10,2,0,0">
+                                <HyperlinkButton Content="{x:Bind ui:Loc.T('Day.Today')}" Tag="0" Click="QuickDue_Click"/>
+                                <HyperlinkButton Content="{x:Bind ui:Loc.T('Day.Tomorrow')}" Tag="1" Click="QuickDue_Click"/>
+                                <HyperlinkButton Content="{x:Bind ui:Loc.T('Plan.NoDate')}" Click="QuickDue_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid ColumnSpacing="12" RowSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <ComboBox x:Name="PriorityBox" Header="{x:Bind ui:Loc.T('Plan.ColumnPriority')}" HorizontalAlignment="Stretch" SelectionChanged="Priority_Changed"/>
+                            <ComboBox x:Name="EnergyBox" Grid.Column="1" Header="{x:Bind ui:Loc.T('Plan.ColumnEnergy')}" HorizontalAlignment="Stretch" SelectionChanged="Energy_Changed"/>
+                            <NumberBox x:Name="EffortBox" Grid.Row="1" Header="{x:Bind ui:Loc.T('Plan.ColumnPomodoros')}" Minimum="1" Maximum="20" SpinButtonPlacementMode="Compact" ValueChanged="Effort_Changed"/>
+                            <ComboBox x:Name="RepeatBox" Grid.Row="1" Grid.Column="1" Header="{x:Bind ui:Loc.T('Plan.Repeat')}" HorizontalAlignment="Stretch" SelectionChanged="Repeat_Changed"/>
+                        </Grid>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Bind ui:Loc.T('Plan.Subtasks')}" Style="{StaticResource FieldLabel}"/>
+                            <ItemsControl x:Name="Subtasks">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:TaskItem">
+                                        <Grid>
+                                            <CheckBox IsChecked="{x:Bind IsCompleted, Mode=OneTime}" Click="Subtask_Click" Margin="0,0,36,0">
+                                                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap"/>
+                                            </CheckBox>
+                                            <Button HorizontalAlignment="Right" Width="28" Height="28" Style="{StaticResource IconButton}" Click="DeleteSubtask_Click"
+                                                    AutomationProperties.Name="{x:Bind ui:PlanText.DeleteName(Title)}">
+                                                <FontIcon Glyph="&#xE711;" FontSize="10"/>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBox x:Name="SubtaskBox" KeyDown="Subtask_KeyDown"
+                                     PlaceholderText="{x:Bind ui:Loc.T('Plan.AddSubtask')}"
+                                     AutomationProperties.Name="{x:Bind ui:Loc.T('Plan.AddSubtask')}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="1" Padding="20,12,20,16" ColumnSpacing="8" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="FocusButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="FocusTask_Click" Content="{x:Bind ui:Loc.T('Plan.FocusOnTask')}"/>
+                    <Button Grid.Column="1" Click="DeleteTask_Click" Width="36" Height="32" Padding="0"
+                            AutomationProperties.Name="{x:Bind ui:Loc.T('Common.Delete')}" ToolTipService.ToolTip="{x:Bind ui:Loc.T('Common.Delete')}">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14"/>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

@@ -1,7 +1,7 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
+using Microsoft.Extensions.DependencyInjection;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Utilities;
 using Pepinillo.Core.ViewModels;
@@ -10,248 +10,92 @@ using Windows.UI.StartScreen;
 namespace Pepinillo.WinUI.Services;
 
 /// <summary>
-/// Registers taskbar Jump List items and applies launch/activation arguments (W14).
-/// Jump List APIs may throw when unpackaged — failures are non-fatal.
-/// Pending arguments are applied after the main shell finishes first navigation
-/// (see <see cref="NotifyShellReady"/>) so cold-start does not race onboarding/Focus.
+/// Tasks in the taskbar menu. Arguments that start the app wait until its first
+/// page is ready.
 /// </summary>
 public sealed class JumpListService
 {
-    private readonly FocusViewModel _focusViewModel;
-    private readonly IMiniTimerController _miniTimerController;
-    private Window? _mainWindow;
-    private DispatcherQueue? _dispatcher;
-    private string? _pendingArguments;
-    private bool _shellReady;
+    private readonly FocusViewModel _focus;
+    private readonly IMiniTimerController _miniTimer;
+    private readonly IServiceProvider _services;
+    private JumpListAction _pending;
+    private bool _ready;
 
-    public JumpListService(FocusViewModel focusViewModel, IMiniTimerController miniTimerController)
+    public JumpListService(FocusViewModel focus, IMiniTimerController miniTimer, IServiceProvider services)
     {
-        _focusViewModel = focusViewModel;
-        _miniTimerController = miniTimerController;
+        _focus = focus;
+        _miniTimer = miniTimer;
+        _services = services;
     }
 
-    public void Attach(Window mainWindow)
-    {
-        _mainWindow = mainWindow;
-        _dispatcher = mainWindow.DispatcherQueue;
-    }
-
-    /// <summary>
-    /// Loads and replaces the current Jump List. No-op on failure (unpackaged / OS limits).
-    /// </summary>
-    public static async Task TryRegisterAsync()
+    /// <summary>Only packaged apps have a jump list.</summary>
+    public static async Task RegisterAsync()
     {
         try
         {
-            var jumpList = await JumpList.LoadCurrentAsync();
-            jumpList.SystemGroupKind = JumpListSystemGroupKind.None;
-            jumpList.Items.Clear();
+            if (!JumpList.IsSupported())
+                return;
 
-            jumpList.Items.Add(CreateItem(
-                displayName: "Start Pomodoro",
-                description: "Open Focus and start a Pomodoro session",
-                arguments: JumpListArgumentParser.ActionPomodoro,
-                logo: "ms-appx:///Assets/Square44x44Logo.png"));
-
-            jumpList.Items.Add(CreateItem(
-                displayName: "Open Tasks",
-                description: "Jump to the Tasks list",
-                arguments: JumpListArgumentParser.ActionTasks,
-                logo: "ms-appx:///Assets/Square44x44Logo.png"));
-
-            jumpList.Items.Add(CreateItem(
-                displayName: "Pause / Resume",
-                description: "Toggle play or pause on the active timer",
-                arguments: JumpListArgumentParser.ActionPause,
-                logo: "ms-appx:///Assets/Square44x44Logo.png"));
-
-            jumpList.Items.Add(CreateItem(
-                displayName: "Mini timer",
-                description: "Show or hide the compact mini timer",
-                arguments: JumpListArgumentParser.ActionMini,
-                logo: "ms-appx:///Assets/Square44x44Logo.png"));
-
-            await jumpList.SaveAsync();
+            var list = await JumpList.LoadCurrentAsync();
+            list.SystemGroupKind = JumpListSystemGroupKind.None;
+            list.Items.Clear();
+            list.Items.Add(Item("Jump.StartPomodoro", JumpListArgumentParser.ActionPomodoro));
+            list.Items.Add(Item("Jump.OpenPlan", JumpListArgumentParser.ActionTasks));
+            list.Items.Add(Item("Help.StartPause", JumpListArgumentParser.ActionPause));
+            list.Items.Add(Item("Focus.MiniTimer", JumpListArgumentParser.ActionMini));
+            await list.SaveAsync();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine($"Jump List registration skipped: {ex.Message}");
+            AppData.Log(ex);
         }
     }
 
-    /// <summary>
-    /// Queues launch arguments until the shell is ready, then applies them.
-    /// </summary>
     public void HandleArguments(string? arguments)
     {
-        if (string.IsNullOrWhiteSpace(arguments))
-            return;
-
-        if (JumpListArgumentParser.Parse(arguments) == JumpListAction.None)
-            return;
-
-        if (!_shellReady)
-        {
-            _pendingArguments = arguments;
-            return;
-        }
-
-        RunOnUi(() => ApplyAction(JumpListArgumentParser.Parse(arguments)));
+        var action = JumpListArgumentParser.Parse(arguments);
+        if (_ready)
+            Run(action);
+        else
+            _pending = action;
     }
 
-    /// <summary>
-    /// Called after MainWindow completes first navigation (onboarding gate).
-    /// Flushes any pending Jump List cold-start action.
-    /// </summary>
+    /// <summary>The main window shows its first page.</summary>
     public void NotifyShellReady()
     {
-        _shellReady = true;
-        var pending = _pendingArguments;
-        _pendingArguments = null;
-        if (string.IsNullOrWhiteSpace(pending))
-            return;
-
-        RunOnUi(() => ApplyAction(JumpListArgumentParser.Parse(pending)));
+        _ready = true;
+        Run(_pending);
+        _pending = JumpListAction.None;
     }
 
-    public void HandleAction(JumpListAction action)
+    private void Run(JumpListAction action)
     {
-        if (action == JumpListAction.None)
-            return;
-
-        RunOnUi(() => ApplyAction(action));
-    }
-
-    private void ApplyAction(JumpListAction action)
-    {
-        try
+        var shell = _services.GetRequiredService<DesktopShellCoordinator>();
+        switch (action)
         {
-            switch (action)
-            {
-                case JumpListAction.Pomodoro:
-                    ShowMainWindow();
-                    NavigateMain("Focus");
-                    try
-                    {
-                        _focusViewModel.SelectModeCommand.Execute(FocusMode.Pomodoro);
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"Jump List Pomodoro configure: {ex.Message}");
-                    }
-
-                    // Start only when idle/completed so we do not stomp a running session.
-                    if (_focusViewModel.CurrentState is SessionState.Idle or SessionState.Completed)
-                    {
-                        try
-                        {
-                            _focusViewModel.TogglePlayPause();
-                        }
-                        catch (Exception ex)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"Jump List Pomodoro start: {ex.Message}");
-                        }
-                    }
-
-                    break;
-
-                case JumpListAction.Tasks:
-                    ShowMainWindow();
-                    NavigateMain("Tasks");
-                    break;
-
-                case JumpListAction.Pause:
-                    try
-                    {
-                        _focusViewModel.TogglePlayPause();
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"Jump List pause: {ex.Message}");
-                    }
-
-                    break;
-
-                case JumpListAction.Mini:
-                    try
-                    {
-                        _miniTimerController.Toggle();
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"Jump List mini: {ex.Message}");
-                    }
-
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"Jump List action failed: {ex.Message}");
+            case JumpListAction.Pomodoro:
+                shell.ShowMain("Focus");
+                if (_focus.IsSessionActive)
+                    return;
+                _focus.SelectModeCommand.Execute(FocusMode.Pomodoro);
+                _focus.TogglePlayPause();
+                break;
+            case JumpListAction.Tasks:
+                shell.ShowMain("PlanToday");
+                break;
+            case JumpListAction.Pause:
+                _focus.TogglePlayPause();
+                break;
+            case JumpListAction.Mini:
+                _miniTimer.Toggle();
+                break;
         }
     }
 
-    private void ShowMainWindow()
+    private static JumpListItem Item(string key, string arguments)
     {
-        if (_mainWindow == null)
-            return;
-
-        try
-        {
-            H.NotifyIcon.WindowExtensions.Show(_mainWindow, disableEfficiencyMode: true);
-        }
-        catch
-        {
-            try
-            {
-                _mainWindow.AppWindow?.Show();
-                _mainWindow.Activate();
-            }
-            catch
-            {
-                try
-                {
-                    _mainWindow.Activate();
-                }
-                catch
-                {
-                    // ignore
-                }
-            }
-        }
-    }
-
-    private void NavigateMain(string tag)
-    {
-        if (_mainWindow is MainWindow main)
-            main.NavigateToTag(tag);
-    }
-
-    private void RunOnUi(Action action)
-    {
-        var queue = _dispatcher ?? DispatcherQueue.GetForCurrentThread();
-        if (queue == null || queue.HasThreadAccess)
-        {
-            action();
-            return;
-        }
-
-        queue.TryEnqueue(() => action());
-    }
-
-    private static JumpListItem CreateItem(string displayName, string description, string arguments, string logo)
-    {
-        var item = JumpListItem.CreateWithArguments(arguments, displayName);
-        item.Description = description;
-        try
-        {
-            item.Logo = new Uri(logo);
-        }
-        catch
-        {
-            // Logo is optional.
-        }
-
+        var item = JumpListItem.CreateWithArguments(arguments, Loc.T(key));
+        item.Logo = new Uri("ms-appx:///Assets/Square44x44Logo.png");
         return item;
     }
 }

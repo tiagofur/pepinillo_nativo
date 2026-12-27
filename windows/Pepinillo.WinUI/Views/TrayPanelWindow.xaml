@@ -1,0 +1,68 @@
+<Window
+    x:Class="Pepinillo.WinUI.Views.TrayPanelWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Pepinillo.WinUI.Controls"
+    xmlns:ui="using:Pepinillo.WinUI"
+    Title="Pepinillo">
+
+    <Grid x:Name="Root" Padding="20" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid Width="88" Height="88">
+                <controls:FocusRing x:Name="Ring" Thickness="7"/>
+                <FontIcon x:Name="ModeIcon" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                <TextBlock x:Name="TimeText" Style="{StaticResource Figure}" FontSize="36"/>
+                <TextBlock x:Name="PhaseText" Style="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                <TextBlock x:Name="TaskText" Style="{StaticResource SmallSecondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="PlayButton" Style="{StaticResource PhaseButton}" Height="40" CornerRadius="20" MinWidth="0" FontSize="14" HorizontalAlignment="Stretch" Click="Play_Click"/>
+            <Button x:Name="StopButton" Grid.Column="1" Style="{StaticResource RoundButton}" Width="40" Height="40" CornerRadius="20" Click="Stop_Click"
+                    ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.Stop')}" AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.Stop')}">
+                <FontIcon Glyph="&#xE71A;" FontSize="14"/>
+            </Button>
+            <Button x:Name="SkipButton" Grid.Column="2" Style="{StaticResource RoundButton}" Width="40" Height="40" CornerRadius="20" Click="Skip_Click"
+                    ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.SkipBreak')}" AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.SkipBreak')}">
+                <FontIcon Glyph="&#xE893;" FontSize="14"/>
+            </Button>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="4">
+            <TextBlock Text="{x:Bind ui:Loc.T('Nav.PlanToday')}" Style="{StaticResource SectionTitle}"/>
+            <StackPanel x:Name="Tasks"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Spacing="8">
+            <TextBox x:Name="Capture" KeyDown="Capture_KeyDown"
+                     PlaceholderText="{x:Bind ui:Loc.T('Capture.Placeholder')}" AutomationProperties.Name="{x:Bind ui:Loc.T('Capture.Placeholder')}"/>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Button HorizontalAlignment="Stretch" Click="Open_Click" Content="{x:Bind ui:Loc.T('Tray.Open')}"/>
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" Click="Mini_Click" Content="{x:Bind ui:Loc.T('Focus.MiniTimer')}"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>

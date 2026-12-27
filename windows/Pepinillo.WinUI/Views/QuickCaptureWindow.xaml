@@ -1,0 +1,24 @@
+<Window
+    x:Class="Pepinillo.WinUI.Views.QuickCaptureWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Pepinillo.WinUI.Controls"
+    xmlns:ui="using:Pepinillo.WinUI"
+    Title="Pepinillo">
+
+    <Grid x:Name="Root" Padding="20,16" RowSpacing="8" ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <controls:PickleLogo Width="14" Height="28" VerticalAlignment="Center"/>
+        <TextBox x:Name="Input" Grid.Column="1" FontSize="18" VerticalAlignment="Center" TextChanged="Input_TextChanged" KeyDown="Input_KeyDown"
+                 PlaceholderText="{x:Bind ui:Loc.T('Capture.Placeholder')}"
+                 AutomationProperties.Name="{x:Bind ui:Loc.T('Capture.Placeholder')}"/>
+        <TextBlock x:Name="Hint" Grid.Row="1" Grid.Column="1" Style="{StaticResource SmallSecondary}" AutomationProperties.LiveSetting="Polite"/>
+    </Grid>
+</Window>

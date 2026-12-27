@@ -1,127 +1,71 @@
+using System;
 using System.ComponentModel;
-using Microsoft.UI.Windowing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Pepinillo.Core.Models;
-using Pepinillo.Core.Utilities;
 using Pepinillo.Core.ViewModels;
+using Pepinillo.WinUI.Services;
+using Windows.Foundation;
 
 namespace Pepinillo.WinUI.Views;
 
-/// <summary>
-/// Compact Overlay (or small floating) mini timer synchronized with <see cref="FocusViewModel"/>.
-/// Placement restore/save is owned by <c>MiniTimerController</c> (W14 multi-monitor).
-/// </summary>
+/// <summary>The timer in a small window that stays over the other programs.</summary>
 public sealed partial class MiniTimerWindow : Window
 {
-    private readonly FocusViewModel _viewModel;
+    public const double Width = 348;
+    public const double Height = 84;
 
-    public MiniTimerWindow(FocusViewModel viewModel, bool alwaysOnTop = true)
+    private readonly FocusViewModel _focus;
+
+    public MiniTimerWindow(FocusViewModel focus, bool alwaysOnTop)
     {
-        _viewModel = viewModel;
+        _focus = focus;
         InitializeComponent();
-        Title = "Pepinillo Mini";
-
-        ConfigurePresenter(alwaysOnTop);
-        SyncAll();
-
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        Closed += OnClosed;
+        FloatingWindow.Setup(this, alwaysOnTop);
+        Root.Loaded += (_, _) =>
+        {
+            Refresh();
+            SetDragArea();
+        };
+        Root.SizeChanged += (_, _) => SetDragArea();
+        _focus.PropertyChanged += OnChanged;
+        Closed += (_, _) => _focus.PropertyChanged -= OnChanged;
     }
 
-    private void ConfigurePresenter(bool alwaysOnTop)
+    private void OnChanged(object? sender, PropertyChangedEventArgs e) => Refresh();
+
+    private void Refresh()
     {
-        var appWindow = AppWindow;
-        if (appWindow == null)
+        TimeText.Text = _focus.FormattedTime;
+        TimeText.FontSize = _focus.FormattedTime.Length > 5 ? 23 : 28;
+        var phase = PhaseLabel.For(_focus);
+        DetailText.Text = _focus.LinkedTaskId == null ? phase : _focus.ActiveTaskTitle;
+        Ring.Progress = SessionProgress.Remaining(_focus);
+        ModeIcon.Glyph = _focus.IsOnBreak ? "\uEC32" : Glyphs.Mode(_focus.SelectedMode);
+        PlayIcon.Glyph = _focus.CanPause ? Glyphs.Pause : Glyphs.Play;
+        AutomationProperties.SetName(PlayButton, _focus.PrimaryActionLabel);
+        ToolTipService.SetToolTip(PlayButton, _focus.PrimaryActionLabel);
+        StopButton.IsEnabled = _focus.CanStop;
+    }
+
+    // Everything left of the buttons moves the window.
+    private void SetDragArea()
+    {
+        if (PlayButton.ActualWidth == 0)
             return;
 
-        if (alwaysOnTop && AppWindowTitleBar.IsCustomizationSupported())
-        {
-            // Compact Overlay is the productized always-on-top mini surface.
-            if (appWindow.Presenter is not CompactOverlayPresenter)
-                appWindow.SetPresenter(AppWindowPresenterKind.CompactOverlay);
-        }
-        else
-        {
-            appWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            if (appWindow.Presenter is OverlappedPresenter overlapped)
-            {
-                overlapped.IsAlwaysOnTop = alwaysOnTop;
-                overlapped.IsResizable = false;
-                overlapped.IsMaximizable = false;
-                overlapped.IsMinimizable = false;
-            }
-        }
-
-        // Default size; controller may override with persisted bounds.
-        try
-        {
-            appWindow.Resize(new Windows.Graphics.SizeInt32(
-                MiniTimerPlacement.DefaultWidth,
-                MiniTimerPlacement.DefaultHeight));
-        }
-        catch
-        {
-            // Never crash on presenter/size setup.
-        }
+        var left = PlayButton.TransformToVisual(Root).TransformPoint(new Point(0, 0)).X;
+        FloatingWindow.SetDragArea(this, new Rect(0, 0, Math.Max(0, left - 4), Root.ActualHeight));
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        // PropertyChanged may arrive from timer thread — marshal to UI.
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            switch (e.PropertyName)
-            {
-                case nameof(FocusViewModel.FormattedTime):
-                    TimerText.Text = _viewModel.FormattedTime;
-                    break;
-                case nameof(FocusViewModel.StatusLabel):
-                case nameof(FocusViewModel.CurrentState):
-                case nameof(FocusViewModel.CanPause):
-                    StatusText.Text = _viewModel.StatusLabel;
-                    UpdatePlayPauseGlyph();
-                    break;
-                case nameof(FocusViewModel.ActiveTaskTitle):
-                    TaskText.Text = _viewModel.ActiveTaskTitle;
-                    break;
-                case null:
-                    SyncAll();
-                    break;
-            }
-        });
-    }
+    private void Play_Click(object sender, RoutedEventArgs e) => _focus.TogglePlayPause();
 
-    private void SyncAll()
-    {
-        TimerText.Text = _viewModel.FormattedTime;
-        StatusText.Text = _viewModel.StatusLabel;
-        TaskText.Text = _viewModel.ActiveTaskTitle;
-        UpdatePlayPauseGlyph();
-    }
+    private void Stop_Click(object sender, RoutedEventArgs e) => _focus.StopSessionCommand.Execute(null);
 
-    private void UpdatePlayPauseGlyph()
-    {
-        // Pause glyph when running/break; Play otherwise.
-        var isRunning = _viewModel.CurrentState is SessionState.Running or SessionState.Break;
-        PlayPauseIcon.Glyph = isRunning ? "\uE769" : "\uE768";
-    }
+    private void Open_Click(object sender, RoutedEventArgs e) =>
+        App.Services.GetRequiredService<DesktopShellCoordinator>().ShowMain();
 
-    private void OnPlayPauseClick(object sender, RoutedEventArgs e)
-    {
-        _viewModel.TogglePlayPause();
-        UpdatePlayPauseGlyph();
-    }
-
-    private void OnStopClick(object sender, RoutedEventArgs e)
-    {
-        _viewModel.StopSessionCommand.Execute(null);
-        UpdatePlayPauseGlyph();
-    }
-
-    private void OnClosed(object sender, WindowEventArgs args)
-    {
-        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        Closed -= OnClosed;
-    }
+    private void Close_Click(object sender, RoutedEventArgs e) =>
+        App.Services.GetRequiredService<IMiniTimerController>().Hide();
 }
