@@ -68,10 +68,6 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{t('dashboard.title')} · Pepinillo</title>
-</svelte:head>
-
 <section class="dash rise-in">
 	<!-- Mac window toolbar: refresh on the right (Today toolbar parity) -->
 	<PaneToolbar title={t('dashboard.title')}>
@@ -253,25 +249,6 @@
 	.fr-cta {
 		color: var(--brand);
 		font-weight: 700;
-	}
-
-	.link-btn {
-		border: none;
-		background: none;
-		color: var(--brand);
-		font-weight: 600;
-		font-size: var(--text-sm);
-		cursor: pointer;
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-sm);
-	}
-
-	.link-btn:hover {
-		background: var(--brand-softer);
-	}
-
-	.ha-sep {
-		color: var(--faint);
 	}
 
 	/* ---- Flat KPI row ---- */

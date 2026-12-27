@@ -50,10 +50,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{t('account.settings')} · Pepinillo</title>
-</svelte:head>
-
 <section class="account rise-in">
 	<PaneToolbar title={t('account.title')} />
 	<p class="subtitle">{t('account.subtitle')}</p>

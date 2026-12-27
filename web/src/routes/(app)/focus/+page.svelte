@@ -47,7 +47,7 @@
 		if (confirmEnd) {
 			confirmEnd = false;
 			if (confirmTimer) clearTimeout(confirmTimer);
-			focus.complete();
+			focus.end();
 			return;
 		}
 		confirmEnd = true;
@@ -55,16 +55,14 @@
 	}
 
 	onMount(() => {
-		void focus.init();
+		void focus.init().then(() => focus.refreshIdle());
 		// Native Mac parity: Space starts/pauses the timer (⌘K capture lives globally).
 		function onKeydown(e: KeyboardEvent): void {
 			const target = e.target as HTMLElement | null;
 			if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 			if (e.code === 'Space') {
 				e.preventDefault();
-				if (focus.running) focus.pause();
-				else if (focus.paused) focus.resume();
-				else focus.start();
+				focus.toggle();
 			}
 		}
 		function onStartRequest(): void {
@@ -101,10 +99,6 @@
 		focus.selectMode(id);
 	}
 </script>
-
-<svelte:head>
-	<title>Focus · Pepinillo</title>
-</svelte:head>
 
 <section class="focus rise-in">
 	<!-- PepinilloLiquidBackground: the 4 mode colors as drifting blobs —
@@ -161,15 +155,15 @@
 
 			<div class="controls" style="--mode-hex: {focus.phaseColor}">
 				{#if focus.idle && !focus.waiting}
-					{#if focus.mode === 'timeblock'}
-						<button class="stepper pressable" aria-label="-5 min" onclick={() => focus.adjustBlock(-5)}>−</button>
+					{#if focus.canAdjustDuration}
+						<button class="stepper pressable" aria-label="-5 min" onclick={() => focus.adjustDuration(-5)}>−</button>
 					{/if}
 					<button class="primary-cta pressable" onclick={() => focus.start()}>
 						<Icon name="play" size={18} />
 						{t('focus.start')}
 					</button>
-					{#if focus.mode === 'timeblock'}
-						<button class="stepper pressable" aria-label="+5 min" onclick={() => focus.adjustBlock(5)}>+</button>
+					{#if focus.canAdjustDuration}
+						<button class="stepper pressable" aria-label="+5 min" onclick={() => focus.adjustDuration(5)}>+</button>
 					{/if}
 				{:else if focus.waiting}
 					<button class="primary-cta pressable" onclick={() => focus.start()}>
@@ -198,10 +192,10 @@
 				 isRunning stays true through pause (FocusFeature:424-432 only
 				 sets isPaused), so the row survives the pause; the hold is
 				 excluded (session idle there). -->
-			{#if focus.running || focus.paused}
+			{#if focus.running || focus.paused || focus.waiting}
 				<div class="secondary">
-					{#if skipVisible}
-						<button class="btn btn-outline pressable" onclick={() => (flowWork ? focus.takeFlowBreak() : focus.skip())}>
+					{#if skipVisible && !focus.waiting}
+						<button class="btn btn-outline pressable" onclick={() => focus.skip()}>
 							<Icon name={flowWork ? 'cup' : 'skip'} size={16} />
 							{t('focus.skip')}
 						</button>

@@ -14,7 +14,7 @@
 		if (pending === 'work') {
 			if (focus.mode === 'pomodoro')
 				return t('focus.phase.workNumbered', {
-					n: focus.cycle.pomodoroNumber,
+					n: focus.cycle.completedInCycle + 1,
 					total: focus.beforeLongBreak
 				});
 			if (focus.mode === 'flowtime') return t('focus.phase.flow');

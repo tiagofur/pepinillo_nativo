@@ -136,7 +136,7 @@ export function isBreakPhase(phase: FocusPhase): boolean {
  * TimeBlock ±adjust helpers (native buttons flank Start).
  */
 export function adjustBlockMinutes(currentMinutes: number, deltaMinutes: number): number {
-	return Math.min(180, Math.max(5, currentMinutes + deltaMinutes));
+	return Math.min(480, Math.max(5, currentMinutes + deltaMinutes));
 }
 
 /**

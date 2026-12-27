@@ -13,7 +13,14 @@
 	import ContextMenu, { type ContextMenuItem } from '$lib/features/shell/ContextMenu.svelte';
 	import Segmented from '$lib/design/Segmented.svelte';
 	import Icon from '$lib/design/Icon.svelte';
-	import { PLAN_FILTERS, formatDueShort, groupByEnergy, quickAddDefaults, type PlanFilter } from '$lib/domain/tasks/plan';
+	import {
+		derivedLegacyFlag,
+		formatDueShort,
+		groupByEnergy,
+		quickAddDefaults,
+		type PlanFilter
+	} from '$lib/domain/tasks/plan';
+	import { localDateKey } from '$lib/domain/tasks/recurrence';
 	import { parsedQuickAddOverrides } from '$lib/domain/tasks/natural-date';
 	import type { TaskEnergy } from '$lib/domain/entities/types';
 	import { suggestEnergy } from '$lib/domain/tasks/energy';
@@ -321,10 +328,6 @@
 		dragId = null;
 	}
 </script>
-
-<svelte:head>
-	<title>{t('plan.title')} · Pepinillo</title>
-</svelte:head>
 
 <section class="plan rise-in">
 	<!-- Mac window toolbar: search + inspector toggle + new task -->

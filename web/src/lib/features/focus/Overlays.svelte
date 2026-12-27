@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { focus } from '$lib/stores/focus.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
-	import { STREAK_THRESHOLDS } from '$lib/domain/celebrations/milestones';
 
 	const MILESTONE_EMOJI: Record<string, string> = {
 		firstSession: '🎯',
@@ -68,7 +67,7 @@
 		<div class="ghost card" role="dialog" aria-modal="true" aria-label={t('focus.ghost.title')}>
 			<h3>🕯️ {t('focus.ghost.title')}</h3>
 			<p class="ghost-body">
-				{t('focus.ghost.body', { time: focus.displayTime, mode: t(`focus.mode.${focus.ghost.mode}`) })}
+				{t('focus.ghost.body', { time: focus.ghostTime, mode: t(`focus.mode.${focus.ghost.mode}`) })}
 			</p>
 			<div class="ghost-actions">
 				<button class="btn btn-primary pressable" onclick={() => focus.resumeGhost()}>

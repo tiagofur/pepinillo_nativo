@@ -109,7 +109,17 @@ export function dueInfo(
 ): { kind: DueKind; dateKey: string | null } {
 	const todayKey = localDateKey(today);
 	if (!task.dueDate) {
-		return { kind: task.scheduledForToday === true ? 'today' : 'none', dateKey: null };
+		const bucket = planningBucket(
+			task.plannedDate,
+			null,
+			task.scheduledForToday === true,
+			'active',
+			today
+		);
+		if (bucket.kind === 'today') return { kind: 'today', dateKey: null };
+		// Planned for later without a deadline: show the planned day.
+		if (task.plannedDate) return dueInfo({ ...task, dueDate: task.plannedDate }, today);
+		return { kind: 'none', dateKey: null };
 	}
 	const tomorrow = new Date(today);
 	tomorrow.setDate(tomorrow.getDate() + 1);

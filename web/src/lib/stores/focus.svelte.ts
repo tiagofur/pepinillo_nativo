@@ -24,13 +24,18 @@ import {
 	advanceAfterBreak,
 	advanceAfterCompletedWork,
 	adjustBlockMinutes as adjustBlock,
-	flowtimeBreakMinutes,
 	isBreakPhase,
 	midpointReached,
 	pomodoroConfigFrom,
 	rollPomodoroNumber,
 	type PomodoroCycleState
 } from '$lib/domain/focus/phases';
+import {
+	adjustPomodoroMinutes,
+	ghostElapsedMs,
+	manualStopStatus,
+	phaseTargetMs
+} from '$lib/domain/focus/session-end';
 import {
 	buildDailyStats,
 	computeBestStreak,
@@ -46,23 +51,20 @@ import {
 	type Milestone,
 	type MilestoneLatches
 } from '$lib/domain/celebrations/milestones';
-import {
-	haptic,
-	playCompletionSound,
-	primeAudio,
-	startSoundscape,
-	type SoundscapeHandle
-} from '$lib/domain/audio/sounds';
+import { haptic, primeAudio } from '$lib/domain/audio/sounds';
 import { formatMs } from '$lib/format/time';
 import {
 	getMetaValue,
 	listAllTasks,
 	listSessions,
+	removeSession,
 	saveSession,
 	setMetaValue,
 	upsertTask
 } from '$lib/data/local/idb';
+import { canUseMode } from '$lib/domain/gates/freeLimits';
 import { app } from '$lib/stores/app.svelte';
+import { FocusAmbient } from '$lib/stores/focus-ambient';
 import type { FocusMode, FocusPhase, FocusSession, Task } from '$lib/domain/entities/types';
 
 const CYCLE_META_ID = 'focus.cycle';
@@ -75,6 +77,8 @@ interface PersistedCycle extends PomodoroCycleState {
 
 const JOURNAL_MIN_MS = 60_000;
 const GHOST_MAX_AGE_MS = 12 * 3600_000;
+/** How often a running session saves its mark, for a tab that closes mid-run. */
+const HEARTBEAT_MS = 15_000;
 
 /** Mirror of the plan store's hook — fires the auth store's debounced push. */
 function notifyMutation(): void {
@@ -103,11 +107,13 @@ class FocusController {
 	activeTask = $state<Task | null>(null);
 
 	blockMinutes = $state(60);
+	/** Pomodoro length picked with ±5 for the next session; null = Settings. */
+	pomodoroMinutes = $state<number | null>(null);
 
 	private ticker: ReturnType<typeof setInterval> | null = null;
 	private pausedAt: string | null = null;
-	private soundscape: SoundscapeHandle | null = null;
-	private wakeLock: { release(): Promise<void> } | null = null;
+	private lastHeartbeat = 0;
+	private ambient = new FocusAmbient();
 	private latches: MilestoneLatches = FRESH_LATCHES;
 	nextAfterHold = $state<FocusPhase>('work');
 
@@ -128,6 +134,7 @@ class FocusController {
 		this.reevaluateStats(sessions);
 		this.detectGhost(sessions);
 		this.blockMinutes = app.prefs.timeBlockMinutes;
+		if (canUseMode(app.prefs.defaultMode, app.tier) && this.idle) this.mode = app.prefs.defaultMode;
 		// A session started from another surface (Plan "Start Focus") must
 		// survive this late init — only reset when nothing is live.
 		if (!this.session || this.session.status === 'idle') this.resetIdle();
@@ -196,11 +203,28 @@ class FocusController {
 		if (this.session && !this.idle) return;
 		this.mode = mode;
 		this.blockMinutes = app.prefs.timeBlockMinutes;
+		this.pomodoroMinutes = null;
 		this.resetIdle();
 	}
 
-	adjustBlock(delta: number): void {
-		this.blockMinutes = adjustBlock(this.blockMinutes, delta);
+	/** ±5 on the stage (Mac parity): changes the next session, not Settings. */
+	canAdjustDuration = $derived(
+		this.idle && !this.waiting && (this.mode === 'pomodoro' || this.mode === 'timeblock')
+	);
+
+	adjustDuration(delta: number): void {
+		if (!this.canAdjustDuration) return;
+		if (this.mode === 'timeblock') this.blockMinutes = adjustBlock(this.blockMinutes, delta);
+		else {
+			const current = this.pomodoroMinutes ?? app.prefs.pomodoroWorkMinutes;
+			this.pomodoroMinutes = adjustPomodoroMinutes(current, delta);
+		}
+		this.resetIdle();
+	}
+
+	/** Settings may have changed while the stage was idle: show the new length. */
+	refreshIdle(): void {
+		if (this.idle && !this.waiting) this.resetIdle();
 	}
 
 	/** Native parity (iOS extendWorkPhase): +5 minutes to the upcoming work phase. */
@@ -208,7 +232,7 @@ class FocusController {
 		if (!this.waiting || this.nextAfterHold !== 'work') return;
 		// Native parity: extends the PENDING phase cumulatively (iOS
 		// extendWorkPhase), capped at 3 hours like TimeBlock.
-		const base = this.session?.targetMs ?? this.idleTarget() ?? 0;
+		const base = this.session?.targetMs ?? this.targetFor('work') ?? 0;
 		this.session = {
 			...this.session!,
 			targetMs: Math.min(180 * 60_000, base + minutes * 60_000)
@@ -219,35 +243,41 @@ class FocusController {
 	start(): void {
 		primeAudio();
 		if (this.waiting) {
+			// The hold already shows the length of the next phase, +5 min included.
+			const target = this.session?.targetMs ?? null;
 			this.waiting = false;
-			this.beginPhase(this.nextAfterHold);
+			this.beginPhase(this.nextAfterHold, { targetMs: target });
 			return;
 		}
 		if (!this.idle) return;
 		this.beginPhase('work');
 	}
 
-	private beginPhase(phase: FocusPhase, flowWorkMs = 0): void {
-		const prefs = app.prefs;
-		let targetMs: number | null = null;
-		if (this.mode === 'pomodoro') {
-			const cfg = pomodoroConfigFrom(prefs);
-			targetMs =
-				phase === 'work' ? cfg.workMs : phase === 'shortBreak' ? cfg.breakMs : cfg.longBreakMs;
-		} else if (this.mode === 'flowtime') {
-			targetMs = isBreakPhase(phase)
-				? flowtimeBreakMinutes(Math.round(flowWorkMs / 60_000)) * 60_000
-				: null;
-		} else if (this.mode === 'timeblock' && phase === 'work') {
-			targetMs = this.blockMinutes * 60_000;
-		}
-		this.session = { ...createIdleSession(this.mode, {}), targetMs, phase };
+	private targetFor(phase: FocusPhase, flowWorkMs = 0): number | null {
+		return phaseTargetMs(this.mode, phase, {
+			prefs: app.prefs,
+			blockMinutes: this.blockMinutes,
+			pomodoroMinutes: this.pomodoroMinutes,
+			flowWorkMs
+		});
+	}
+
+	private beginPhase(
+		phase: FocusPhase,
+		opts: { flowWorkMs?: number; targetMs?: number | null } = {}
+	): void {
+		const targetMs = opts.targetMs ?? this.targetFor(phase, opts.flowWorkMs);
+		this.session = {
+			...createIdleSession(this.mode, {}),
+			targetMs,
+			phase,
+			taskId: this.activeTask?.id ?? null
+		};
 		this.session = startSession(this.session, new Date());
 		this.breakSuggested = false;
 		this.midpointNotified = false;
 		this.persistSession(); // ghost anchor: persisted at phase start
-		this.attachSoundscape();
-		void this.acquireWakeLock();
+		this.ambient.enter();
 		this.refreshDisplay();
 	}
 
@@ -256,8 +286,7 @@ class FocusController {
 		this.session = pauseSession(this.session, new Date());
 		this.pausedAt = new Date().toISOString();
 		this.persistSession();
-		this.detachSoundscape();
-		void this.releaseWakeLock();
+		this.ambient.leave();
 		this.refreshDisplay();
 	}
 
@@ -274,42 +303,74 @@ class FocusController {
 		}
 		this.session = resumeSession(this.session, new Date());
 		this.persistSession();
-		this.attachSoundscape();
-		void this.acquireWakeLock();
+		this.ambient.enter();
 		this.refreshDisplay();
 	}
 
-	/** Skip: work → partial-credit record + advance; break → hold for work. */
+	/** Skip: work → partial-credit record + advance; break → next work phase. */
 	skip(): void {
 		if (!this.session || this.idle) return;
-		const elapsed = liveElapsedMs(this.session, new Date());
-		const phase = this.phase;
-		this.session = skipSession(this.session, new Date());
-		if (phase === 'work') {
-			this.recordWork(elapsed, false);
-			this.afterWorkEnds(false);
-		} else {
+		if (isBreakPhase(this.phase)) {
 			this.afterBreakEnds();
+			return;
 		}
+		if (this.mode === 'flowtime') {
+			this.takeFlowBreak();
+			return;
+		}
+		if (this.mode !== 'pomodoro') {
+			this.end();
+			return;
+		}
+		this.recordWork(liveElapsedMs(this.session, new Date()), 'skipped');
+		this.afterWorkEnds(false);
 	}
 
-	/** Complete now (manual finish). */
-	complete(): void {
-		if (!this.session || this.idle) return;
-		const elapsed = liveElapsedMs(this.session, new Date());
-		const phase = this.phase;
-		this.session = completeSession(this.session, new Date());
-		if (phase === 'work') {
-			this.recordWork(elapsed, true);
-			this.afterWorkEnds(true);
-		} else {
-			this.afterBreakEnds();
+	/** ⌃⌥→ on the Mac: skip a running phase, or start the one that is waiting. */
+	nextPhase(): void {
+		if (this.waiting) this.start();
+		else this.skip();
+	}
+
+	/** The one Start / Pause / Resume switch behind every button and shortcut. */
+	toggle(): void {
+		if (this.running) this.pause();
+		else if (this.paused) this.resume();
+		else this.start();
+	}
+
+	/**
+	 * End Session (native stopTapped): records what was done and returns to
+	 * idle — it never rolls into a break. Ending a break or a hold adds nothing:
+	 * the focus before it is already saved.
+	 */
+	end(): void {
+		if (this.waiting) {
+			this.resetIdle();
+			return;
 		}
+		const s = this.session;
+		if (!s || this.idle) return;
+		if (isBreakPhase(this.phase)) {
+			this.dropBreakRecord();
+			this.cycle = advanceAfterBreak(this.cycle, this.phase);
+			this.persistCycle();
+		} else {
+			const elapsed = liveElapsedMs(s, new Date());
+			const status = manualStopStatus(this.mode, elapsed);
+			this.recordWork(elapsed, status);
+			if (status === 'completed') this.celebrateWork(elapsed);
+			this.reevaluateStatsSoon();
+		}
+		this.ambient.leave();
+		this.resetIdle();
 	}
 
 	private onTick(fromVisible = false): void {
 		const s = this.session;
-		if (!s || s.status === 'idle') return;
+		// Only a running clock moves. A finished session must never re-enter the
+		// completion path: it would save itself again on every tick.
+		if (!s || s.status !== 'running') return;
 		const now = new Date();
 		this.session = fromVisible ? recomputeOnVisible(s, now) : tickSession(s, now);
 
@@ -327,39 +388,42 @@ class FocusController {
 			midpointReached(elapsed, this.session.targetMs)
 		) {
 			this.midpointNotified = true;
-			this.notify('midpoint');
+			this.ambient.notify('midpoint');
 		}
 
 		if (this.session.status === 'completed') {
 			this.onPhaseAutoCompleted();
 			return;
 		}
+		this.heartbeat(now);
 		this.refreshDisplay();
 	}
 
-	private onPhaseAutoCompleted(): void {
-		const elapsed = this.session?.targetMs ?? 0;
-		if (this.phase === 'work') {
-			this.recordWork(elapsed, true);
-			this.afterWorkEnds(true);
-		} else {
-			this.afterBreakEnds();
-		}
+	/** Silent mark (no sync push): only a tab that dies mid-session reads it. */
+	private heartbeat(now: Date): void {
+		if (now.getTime() - this.lastHeartbeat < HEARTBEAT_MS || !this.session) return;
+		this.lastHeartbeat = now.getTime();
+		void saveSession($state.snapshot(this.session));
 	}
 
-	private afterWorkEnds(completed: boolean): void {
-		this.detachSoundscape();
-		void this.releaseWakeLock();
-		this.playPhaseEndSound();
-		this.notify('phase');
-		this.persistCycle();
-		this.reevaluateStatsSoon();
-
-		if (this.mode === 'flowtime') {
-			// Break is user-initiated (suggestion CTA); nothing to schedule.
+	private onPhaseAutoCompleted(): void {
+		if (isBreakPhase(this.phase)) {
+			this.afterBreakEnds();
 			return;
 		}
-		if (this.mode === 'timeblock') {
+		this.recordWork(this.session?.targetMs ?? 0, 'completed');
+		this.afterWorkEnds(true);
+	}
+
+	/** A countdown work phase ended (on its own, or skipped in Pomodoro). */
+	private afterWorkEnds(completed: boolean): void {
+		const elapsed = this.session?.elapsedMs ?? 0;
+		this.ambient.leave();
+		this.ambient.phaseEnded();
+		if (completed) this.celebrateWork(elapsed);
+		this.reevaluateStatsSoon();
+
+		if (this.mode !== 'pomodoro') {
 			this.resetIdle();
 			return;
 		}
@@ -367,37 +431,38 @@ class FocusController {
 		// Pomodoro: advance the cycle, then hold or auto-start the break.
 		const adv = advanceAfterCompletedWork(this.cycle, app.prefs);
 		this.cycle = adv.cycle;
-		this.nextAfterHold = adv.nextPhase;
-		if (completed) this.evaluateCelebrations();
-		if (completed && app.prefs.showJournalAfterSession && (this.session?.elapsedMs ?? 0) >= JOURNAL_MIN_MS) {
-			this.journalPrompt = { sessionId: this.session!.id };
-		}
-		if (app.prefs.autoStartBreaks) {
-			this.beginPhase(adv.nextPhase);
-		} else {
-			this.holdFor(adv.nextPhase);
+		this.persistCycle();
+		if (app.prefs.autoStartBreaks) this.beginPhase(adv.nextPhase);
+		else this.holdFor(adv.nextPhase);
+	}
+
+	/** Milestones and the journal sheet, for the work session just recorded. */
+	private celebrateWork(elapsedMs: number): void {
+		this.evaluateCelebrations(elapsedMs);
+		if (this.session && app.prefs.showJournalAfterSession && elapsedMs >= JOURNAL_MIN_MS) {
+			this.journalPrompt = { sessionId: this.session.id };
 		}
 	}
 
 	private afterBreakEnds(): void {
-		this.detachSoundscape();
-		void this.releaseWakeLock();
-		this.playPhaseEndSound();
-		this.notify('phase');
+		this.dropBreakRecord();
+		this.ambient.leave();
+		this.ambient.phaseEnded();
 		this.cycle = advanceAfterBreak(this.cycle, this.phase);
 		this.persistCycle();
-		this.reevaluateStatsSoon();
 
-		if (this.mode === 'flowtime') {
-			// Native parity: the break always returns to flow.
-			this.beginPhase('work');
-			return;
-		}
-		if (app.prefs.autoStartWork) {
+		if (this.mode === 'flowtime' || app.prefs.autoStartWork) {
+			// Native parity: a Flowtime break always returns to flow.
 			this.beginPhase('work');
 		} else {
 			this.holdFor('work');
 		}
+	}
+
+	/** Breaks are saved only so a closed tab can offer to resume them. Left
+	 * behind, the row stays "running" and comes back as a ghost on every load. */
+	private dropBreakRecord(): void {
+		if (this.session) void removeSession(this.session.id);
 	}
 
 	private holdFor(next: FocusPhase): void {
@@ -407,7 +472,12 @@ class FocusController {
 		// but the count-up ring freezes at this position during the hold
 		// (native isRunning stays true through the hold).
 		const frozenMs = this.session ? liveElapsedMs(this.session, new Date()) : 0;
-		this.session = { ...createIdleSession(this.mode, {}), phase: next, elapsedMs: frozenMs };
+		this.session = {
+			...createIdleSession(this.mode, {}),
+			targetMs: this.targetFor(next),
+			phase: next,
+			elapsedMs: frozenMs
+		};
 		this.refreshDisplay();
 	}
 
@@ -416,38 +486,36 @@ class FocusController {
 		const s = this.session;
 		if (!s || s.status === 'idle' || this.phase !== 'work') return;
 		const elapsed = liveElapsedMs(s, new Date());
-		this.session = completeSession(s, new Date());
-		this.recordWork(elapsed, true);
-		this.afterWorkEnds(true);
-		this.waiting = false;
-		this.beginPhase('shortBreak', elapsed);
+		const status = manualStopStatus('flowtime', elapsed);
+		this.recordWork(elapsed, status);
+		if (status === 'completed') this.evaluateCelebrations(elapsed);
+		this.reevaluateStatsSoon();
+		this.beginPhase('shortBreak', { flowWorkMs: elapsed });
 	}
 
 	private resetIdle(): void {
 		this.session = {
 			...createIdleSession(this.mode, {}),
-			targetMs: this.idleTarget(),
+			targetMs: this.targetFor('work'),
 			phase: 'work'
 		};
 		this.waiting = false;
 		this.refreshDisplay();
 	}
 
-	private idleTarget(): number | null {
-		if (this.mode === 'pomodoro') return pomodoroConfigFrom(app.prefs).workMs;
-		if (this.mode === 'timeblock') return this.blockMinutes * 60_000;
-		return null;
-	}
-
 	// ---------- Records / stats / celebrations ----------
 
-	private recordWork(elapsedMs: number, terminal: boolean): void {
-		const s = this.session;
-		if (!s || !terminal) return;
-		this.session = { ...s, elapsedMs, taskId: this.activeTask?.id ?? null };
-		notifyMutation();
+	private recordWork(elapsedMs: number, status: 'completed' | 'skipped'): void {
+		if (!this.session) return;
+		const now = new Date();
+		const ended =
+			status === 'completed' ? completeSession(this.session, now) : skipSession(this.session, now);
+		this.session = { ...ended, elapsedMs, taskId: this.activeTask?.id ?? null };
 		void saveSession($state.snapshot(this.session));
-		if (this.session.taskId) void this.bumpLinkedTask(this.session.taskId);
+		notifyMutation();
+		if (status === 'completed' && this.mode === 'pomodoro' && this.session.taskId) {
+			void this.bumpLinkedTask(this.session.taskId);
+		}
 	}
 
 	/** Native parity: a completed work session bumps 🍅 on the linked task. */
@@ -461,6 +529,8 @@ class FocusController {
 				completedPomodoros: (t.completedPomodoros ?? 0) + 1,
 				updatedAt: new Date().toISOString()
 			});
+			// Plan keeps tasks in memory and would write the old count back.
+			window.dispatchEvent(new Event('pepinillo:tasks-changed'));
 		} catch {
 			/* non-fatal */
 		}
@@ -481,18 +551,18 @@ class FocusController {
 		}
 	}
 
-	private evaluateCelebrations(): void {
+	private evaluateCelebrations(latestSessionMs: number): void {
 		void listSessions().then((sessions) => {
+			const previousBest = this.bestStreak;
 			this.reevaluateStats(sessions);
 			const total = sessions.filter(
 				(s) => s.status === 'completed' && !isBreakPhase(s.phase ?? 'work')
 			).length;
-			const latest = this.session?.elapsedMs ?? 0;
 			const result = evaluateMilestone(
 				{
 					totalCompletedSessions: total,
 					currentStreakDays: this.streak,
-					latestSessionMs: latest
+					latestSessionMs
 				},
 				this.latches
 			);
@@ -503,7 +573,7 @@ class FocusController {
 				if (app.prefs.hapticsEnabled) haptic('celebrate');
 			} else {
 				this.streakRecord =
-					app.prefs.celebrateRecordsEnabled && isStreakRecord(this.streak, this.bestStreak);
+					app.prefs.celebrateRecordsEnabled && isStreakRecord(this.streak, previousBest);
 			}
 		});
 	}
@@ -511,53 +581,65 @@ class FocusController {
 	// ---------- Ghost session (tab closed mid-run) ----------
 
 	private detectGhost(sessions: FocusSession[]): void {
-		const live = sessions.find((s) => s.status === 'running' || s.status === 'paused');
-		if (!live || !live.startedAt) return;
-		if (Date.now() - new Date(live.startedAt).getTime() > GHOST_MAX_AGE_MS) {
-			notifyMutation();
-			void saveSession({ ...live, status: 'skipped', completedAt: new Date().toISOString() });
-			return;
+		const live = sessions.filter((s) => s.status === 'running' || s.status === 'paused');
+		for (const s of live) {
+			const isBreak = isBreakPhase(s.phase ?? 'work');
+			const age = Date.now() - new Date(s.startedAt ?? 0).getTime();
+			const breakOver = isBreak && ghostElapsedMs(s, new Date()) >= (s.targetMs ?? 0);
+			// Newest first: only the latest one can be the session left open.
+			if (!this.ghost && s.id !== this.session?.id && age <= GHOST_MAX_AGE_MS && !breakOver) {
+				this.ghost = s;
+			} else if (s.id !== this.session?.id) {
+				if (isBreak) void removeSession(s.id);
+				else void saveSession(skipSession({ ...s, segmentStartedAt: null }, new Date()));
+			}
 		}
-		this.ghost = live;
 	}
+
+	/** What the resume dialog shows: time left, or time done when counting up. */
+	ghostTime = $derived.by(() => {
+		const g = this.ghost;
+		if (!g) return '';
+		const elapsed = ghostElapsedMs(g, new Date());
+		return formatMs(g.targetMs != null ? g.targetMs - elapsed : elapsed);
+	});
 
 	resumeGhost(): void {
 		const g = this.ghost;
-		if (!g || !g.startedAt) return;
+		if (!g) return;
 		this.ghost = null;
 		this.mode = g.mode;
-		if (g.targetMs != null) {
-			const elapsedMs = Math.min(
-				g.targetMs,
-				Math.max(0, Date.now() - new Date(g.startedAt).getTime() - (g.totalPauseMs ?? 0))
-			);
-			if (elapsedMs >= g.targetMs) {
-				// Finished while away: credit it honestly.
-				this.session = { ...g, status: 'completed', elapsedMs: g.targetMs, segmentStartedAt: null };
-				this.recordWork(g.targetMs, true);
-				this.afterWorkEnds(true);
-				return;
-			}
-			this.session = { ...g, status: 'running', elapsedMs, segmentStartedAt: new Date().toISOString() };
-		} else {
-			this.session = { ...g, status: 'running', segmentStartedAt: new Date().toISOString() };
+		this.waiting = false;
+		const now = new Date();
+		const elapsedMs = ghostElapsedMs(g, now);
+		this.session = { ...g, status: 'running', elapsedMs, segmentStartedAt: now.toISOString() };
+		void this.restoreLinkedTask(g.taskId);
+		if (g.targetMs != null && elapsedMs >= g.targetMs) {
+			// Finished while away: credit it honestly.
+			this.onPhaseAutoCompleted();
+			return;
 		}
-		this.attachSoundscape();
+		this.persistSession();
+		this.ambient.enter();
 		this.refreshDisplay();
+	}
+
+	private async restoreLinkedTask(taskId: string | null): Promise<void> {
+		if (!taskId) return;
+		this.activeTask = (await listAllTasks()).find((x) => x.id === taskId) ?? null;
 	}
 
 	discardGhost(): void {
 		const g = this.ghost;
 		if (!g) return;
 		this.ghost = null;
-		const elapsed = liveElapsedMs(g, new Date());
+		if (isBreakPhase(g.phase ?? 'work')) {
+			void removeSession(g.id);
+			return;
+		}
+		const now = new Date();
+		void saveSession({ ...skipSession(g, now), elapsedMs: ghostElapsedMs(g, now) });
 		notifyMutation();
-		void saveSession({
-			...g,
-			status: 'skipped',
-			elapsedMs: Math.min(elapsed, g.targetMs ?? elapsed),
-			completedAt: new Date().toISOString()
-		});
 		this.reevaluateStatsSoon();
 	}
 
@@ -607,62 +689,8 @@ class FocusController {
 		return result === 'granted';
 	}
 
-	private notify(kind: 'phase' | 'midpoint'): void {
-		if (!browser || !app.prefs.notificationsEnabled || !('Notification' in window)) return;
-		if (Notification.permission !== 'granted') return;
-		const body =
-			kind === 'midpoint' ? '⏱️ Mitad del bloque — check-in' : '✅ Fase completada — Pepinillo';
-		try {
-			new Notification('Pepinillo', { body, tag: 'pepinillo-focus' });
-		} catch {
-			/* notification failures are non-fatal */
-		}
-	}
-
-	// ---------- Soundscapes ----------
-
-	private attachSoundscape(): void {
-		const name = app.prefs.soundscape;
-		if (name === 'none' || !this.running) return;
-		this.detachSoundscape();
-		this.soundscape = startSoundscape(name, app.prefs.soundscapeVolume);
-	}
-
-	private detachSoundscape(): void {
-		this.soundscape?.stop();
-		this.soundscape = null;
-	}
-
 	soundscapeChanged(): void {
-		if (this.running) this.attachSoundscape();
-	}
-
-	private playPhaseEndSound(): void {
-		if (!app.prefs.soundEnabled) return;
-		playCompletionSound(app.prefs.completionSound, 1);
-		if (app.prefs.hapticsEnabled) haptic('success');
-	}
-
-	// ---------- WakeLock ----------
-
-	private async acquireWakeLock(): Promise<void> {
-		if (!app.prefs.keepScreenOn || !this.running) return;
-		try {
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const wl = (navigator as any).wakeLock;
-			if (wl) this.wakeLock = await wl.request('screen');
-		} catch {
-			/* wake lock is best-effort */
-		}
-	}
-
-	private async releaseWakeLock(): Promise<void> {
-		try {
-			await this.wakeLock?.release();
-		} catch {
-			/* already released */
-		}
-		this.wakeLock = null;
+		this.ambient.soundscapeChanged();
 	}
 
 	// ---------- Ticker / display ----------
@@ -671,7 +699,9 @@ class FocusController {
 		this.stopTicker();
 		this.ticker = setInterval(() => this.onTick(), 250);
 		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible') this.onTick(true);
+			if (document.visibilityState !== 'visible') return;
+			this.ambient.onVisible();
+			this.onTick(true);
 		});
 	}
 
@@ -702,12 +732,6 @@ class FocusController {
 			this.displayTime = formatMs(remainingMs(s, new Date()) ?? 0);
 		} else {
 			this.displayTime = formatMs(liveElapsedMs(s, new Date()));
-		}
-		if (browser) {
-			const active = s && (s.status === 'running' || s.status === 'paused');
-			document.title = active
-				? `${this.displayTime} · ${isBreakPhase(this.phase) ? 'Break' : 'Focus'} — Pepinillo`
-				: 'Pepinillo';
 		}
 	}
 }

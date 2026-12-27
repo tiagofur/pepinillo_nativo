@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { app } from '$lib/stores/app.svelte';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { focus } from '$lib/stores/focus.svelte';
+	import { isBreakPhase } from '$lib/domain/focus/phases';
 	import { plan } from '$lib/stores/plan.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
@@ -16,6 +18,7 @@
 	type PlanCommand = 'pepinillo:plan-search' | 'pepinillo:plan-new-task' | 'pepinillo:plan-inspector';
 
 	onMount(() => {
+		window.addEventListener('keydown', onCommandKey);
 		void (async () => {
 			await app.init();
 			// Restore the server session (tier → premium gates) on every route.
@@ -27,6 +30,7 @@
 			}
 			scheduleDailyReminder();
 		})();
+		return () => window.removeEventListener('keydown', onCommandKey);
 	});
 
 	// Native parity: ⌘1/⌘2/⌘3 jump to Focus/Plan/Dashboard (Mac AppCommands),
@@ -81,8 +85,6 @@
 		}
 	}
 
-	window.addEventListener('keydown', onCommandKey);
-
 	// Daily reminder (native parity): one Notification per day at the configured time.
 	function scheduleDailyReminder(): void {
 		if (!app.prefs.notificationsEnabled || !app.prefs.dailyReminderEnabled) return;
@@ -90,7 +92,7 @@
 		const ms = msUntilNextFire(app.prefs.dailyReminderHour, app.prefs.dailyReminderMinute);
 		setTimeout(() => {
 			try {
-				new Notification('Pepinillo', { body: '⏰ Hora de enfocarte — tu huerto espera' });
+				new Notification('Pepinillo', { body: t('notify.dailyReminder') });
 			} catch {
 				/* non-fatal */
 			}
@@ -121,8 +123,28 @@
 	let displayMail = $derived(auth.user?.email ?? '');
 	let avatarInitial = $derived(displayName.trim().charAt(0).toUpperCase() || 'P');
 
+	// One title for the whole app: the clock wins while a session is live, on any page.
+	const TITLES: Record<string, MessageKey> = {
+		'/focus': 'nav.focus',
+		'/plan': 'nav.plan',
+		'/dashboard': 'nav.dashboard',
+		'/account': 'nav.account'
+	};
+	let title = $derived.by(() => {
+		if (focus.running || focus.paused) {
+			const mark = focus.paused ? '❚❚ ' : '';
+			return `${mark}${focus.displayTime} · ${t(isBreakPhase(focus.phase) ? 'title.break' : 'title.focus')}`;
+		}
+		const key = Object.entries(TITLES).find(([path]) => current.startsWith(path))?.[1];
+		return key ? `${t(key)} · Pepinillo` : 'Pepinillo';
+	});
+
 	let { children } = $props();
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+</svelte:head>
 
 <div class="shell">
 	<!-- Desktop sidebar / tablet rail (MacAppView model) -->
