@@ -399,13 +399,14 @@ func TestInitialUpload_NewUser(t *testing.T) {
 
 	now := time.Now().UTC()
 	title := "My task"
+	taskID := 1
 	req := &InitialUploadRequest{
 		DeviceID: "device-1",
 		Tasks: []domain.Task{
 			{SyncID: "t1", Title: &title, UpdatedAt: now},
 		},
 		Sessions: []domain.FocusSession{
-			{ID: "s1", StartedAt: now, Mode: "focus", Phase: "work", DurationSeconds: 1500},
+			{ID: "s1", TaskID: &taskID, StartedAt: now, Mode: "focus", Phase: "work", DurationSeconds: 1500},
 		},
 		Settings: []domain.UserPreference{
 			{Key: "theme", Value: "dark", UpdatedAt: now},
@@ -422,6 +423,28 @@ func TestInitialUpload_NewUser(t *testing.T) {
 
 	// WS notification should have been sent
 	require.Len(t, ws.sentMessages, 1)
+}
+
+// Android replaces its session with the one that returns, so one without its
+// task must not return unless another device changed it later.
+func TestInitialUpload_DoesNotReturnUnlinkedEchoes(t *testing.T) {
+	now := time.Now().UTC()
+	taskID := 1
+	stored := []domain.FocusSession{
+		{ID: "UNLINKED", UpdatedAt: now},
+		{ID: "linked", TaskID: &taskID, UpdatedAt: now},
+		{ID: "newer-here", UpdatedAt: now.Add(time.Second)},
+		{ID: "from-another-device", UpdatedAt: now},
+	}
+	sent := []domain.FocusSession{
+		{ID: "unlinked", UpdatedAt: now}, {ID: "linked", UpdatedAt: now}, {ID: "newer-here", UpdatedAt: now},
+	}
+
+	var got []string
+	for _, session := range withoutUnlinkedEchoes(stored, sent) {
+		got = append(got, session.ID)
+	}
+	require.Equal(t, []string{"linked", "newer-here", "from-another-device"}, got)
 }
 
 func TestInitialUpload_ExistingUser(t *testing.T) {

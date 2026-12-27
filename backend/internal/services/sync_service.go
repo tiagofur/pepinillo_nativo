@@ -236,6 +236,7 @@ func (s *SyncService) InitialUpload(ctx context.Context, userID, deviceID string
 	if err != nil {
 		return nil, fmt.Errorf("fetch sessions: %w", err)
 	}
+	mergedSessions = withoutUnlinkedEchoes(mergedSessions, req.Sessions)
 
 	// 7. Broadcast WS notification (exclude originating device)
 	s.sendInitialUploadNotification(userID, deviceID)
@@ -247,6 +248,25 @@ func (s *SyncService) InitialUpload(ctx context.Context, userID, deviceID string
 		ServerTimestamp: now,
 		HasExistingData: hasExistingData,
 	}, nil
+}
+
+// withoutUnlinkedEchoes leaves out the sessions that the client has just sent and
+// that have no task here. Android sends no task for a session whose task is not on
+// the server yet, and replaces its own copy, which has it, with the one that
+// returns: the link would be lost. A copy that is newer here does return.
+func withoutUnlinkedEchoes(stored, sent []domain.FocusSession) []domain.FocusSession {
+	sentAt := make(map[string]time.Time, len(sent))
+	for _, session := range sent {
+		sentAt[strings.ToLower(session.ID)] = session.UpdatedAt
+	}
+	out := make([]domain.FocusSession, 0, len(stored))
+	for _, session := range stored {
+		at, wasSent := sentAt[strings.ToLower(session.ID)]
+		if !wasSent || session.TaskID != nil || session.UpdatedAt.After(at) {
+			out = append(out, session)
+		}
+	}
+	return out
 }
 
 func (s *SyncService) sendInitialUploadNotification(userID, excludeDeviceID string) {

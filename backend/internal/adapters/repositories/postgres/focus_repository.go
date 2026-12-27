@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -247,113 +249,215 @@ func (r *FocusRepository) GetTaskStats(ctx context.Context, userID string, taskI
 // D3: last-write-wins + monotonic ended_at. The old unconditional DO UPDATE
 // let a stale device resurrect a closed session (its copy still had
 // ended_at=NULL) and silently drop newer server edits (journal, ratings).
-// Now: rows apply only when strictly newer, and ended_at can only transition
-// NULL→set, never back (the domain has no reopen; a NULL incoming ended_at
-// over a closed row is always a stale copy, not a reopen).
+// Now: a row is replaced only by a strictly newer one, and ended_at can only
+// transition NULL→set, never back (the domain has no reopen; a NULL incoming
+// ended_at over a closed row is always a stale copy, not a reopen).
+//
+// What clients leave out never erases what is stored: no client says that a
+// session was unlinked from its task, and Windows sends its edits without the
+// task or the pauses. So the link stays and the counters only grow.
+//
+// A tie only fills in a task, a note or a rating. iOS sends startedAt as
+// updatedAt, so what the user writes after the first sync arrives with the same
+// timestamp. Web and iOS also send back copies that they pulled, incomplete and
+// with the same timestamp. Limit: an old note that is not empty replaces a newer
+// one on a tie.
+//
+// The user_id condition keeps the row of another user untouched even if it
+// appears between the ID check in UpsertSessionBatch and this insert.
 func sessionUpsertConflict() clause.OnConflict {
+	assignments := map[string]any{
+		"ended_at":            newerWins("ended_at", "COALESCE(EXCLUDED.ended_at, focus_sessions.ended_at)", "FALSE"),
+		"journal_note":        newerWins("journal_note", "EXCLUDED.journal_note", "EXCLUDED.journal_note <> ''"),
+		"task_id":             newerWins("task_id", "COALESCE(EXCLUDED.task_id, focus_sessions.task_id)", "focus_sessions.task_id IS NULL"),
+		"satisfaction_rating": newerWins("satisfaction_rating", "EXCLUDED.satisfaction_rating", "EXCLUDED.satisfaction_rating > 0"),
+	}
+	for _, column := range []string{
+		"duration_seconds", "elapsed_seconds", "mode", "phase", "was_completed", "updated_at",
+	} {
+		assignments[column] = newerWins(column, "EXCLUDED."+column, "FALSE")
+	}
+	for _, column := range []string{"pause_count", "total_pause_seconds", "interruptions", "pomodoro_number"} {
+		assignments[column] = newerWins(column, "GREATEST(EXCLUDED."+column+", focus_sessions."+column+")", "FALSE")
+	}
 	return clause.OnConflict{
-		Columns: []clause.Column{{Name: "id"}},
-		DoUpdates: clause.Assignments(map[string]any{
-			"ended_at":            gorm.Expr("CASE WHEN EXCLUDED.ended_at IS NULL THEN focus_sessions.ended_at ELSE EXCLUDED.ended_at END"),
-			"duration_seconds":    gorm.Expr("EXCLUDED.duration_seconds"),
-			"elapsed_seconds":     gorm.Expr("EXCLUDED.elapsed_seconds"),
-			"task_id":             gorm.Expr("EXCLUDED.task_id"),
-			"mode":                gorm.Expr("EXCLUDED.mode"),
-			"phase":               gorm.Expr("EXCLUDED.phase"),
-			"was_completed":       gorm.Expr("EXCLUDED.was_completed"),
-			"pause_count":         gorm.Expr("EXCLUDED.pause_count"),
-			"total_pause_seconds": gorm.Expr("EXCLUDED.total_pause_seconds"),
-			"interruptions":       gorm.Expr("EXCLUDED.interruptions"),
-			"pomodoro_number":     gorm.Expr("EXCLUDED.pomodoro_number"),
-			"satisfaction_rating": gorm.Expr("EXCLUDED.satisfaction_rating"),
-			"journal_note":        gorm.Expr("EXCLUDED.journal_note"),
-				"updated_at":          gorm.Expr("EXCLUDED.updated_at"),
-		}),
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.Assignments(assignments),
 		Where: clause.Where{Exprs: []clause.Expression{
-			gorm.Expr("EXCLUDED.updated_at > focus_sessions.updated_at"),
+			gorm.Expr("EXCLUDED.updated_at >= focus_sessions.updated_at"),
+			gorm.Expr("focus_sessions.user_id = EXCLUDED.user_id"),
 		}},
 	}
 }
 
+// newerWins takes the incoming value when its row is newer, or when both have
+// the same timestamp and onTie holds. The arguments are constants of this file.
+func newerWins(column, incoming, onTie string) clause.Expr {
+	return gorm.Expr("CASE WHEN EXCLUDED.updated_at > focus_sessions.updated_at OR (" + onTie + ") THEN " +
+		incoming + " ELSE focus_sessions." + column + " END")
+}
+
+// UpsertSessionBatch stores a batch that belongs to one user: callers
+// (sync_service.SyncSessions / InitialUpload) stamp every session with the
+// authenticated user's ID. Sending the same batch again changes nothing.
 func (r *FocusRepository) UpsertSessionBatch(ctx context.Context, sessions []domain.FocusSession) error {
 	if len(sessions) == 0 {
 		return nil
 	}
+	userID := sessions[0].UserID
+	ids := make([]string, 0, len(sessions))
+	lowerIDs := make([]string, 0, len(sessions))
+	starts := make([]time.Time, 0, len(sessions))
+	for _, session := range sessions {
+		ids = append(ids, session.ID)
+		lowerIDs = append(lowerIDs, strings.ToLower(session.ID))
+		starts = append(starts, session.StartedAt)
+	}
+
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// IDOR guard: callers (sync_service.SyncSessions / InitialUpload)
-		// stamp every session with the authenticated user's ID, so the batch
-		// is scoped to a single user. Collect that user ID and the set of
-		// non-zero client-supplied IDs, then look up which of those IDs
-		// actually belong to this user. Any ID that exists for a DIFFERENT
-		// user must NOT take the ON CONFLICT DO UPDATE branch — otherwise an
-		// attacker could overwrite a victim's row by submitting their id.
-		var userID string
-		idSet := make(map[string]struct{})
-		for i := range sessions {
-			if userID == "" {
-				userID = sessions[i].UserID
-			}
-			if sessions[i].ID != "" {
-				idSet[sessions[i].ID] = struct{}{}
-			}
+		var owned []domain.FocusSession
+		if err := tx.
+			Select("id", "started_at", "mode", "phase", "elapsed_seconds").
+			Where("user_id = ? AND (LOWER(id) IN ? OR started_at IN ?)", userID, lowerIDs, starts).
+			Order("updated_at DESC, id").
+			Find(&owned).Error; err != nil {
+			return fmt.Errorf("upsert session batch own rows: %w", err)
 		}
 
-		allowedIDs := make(map[string]struct{})
-		if len(idSet) > 0 && userID != "" {
-			ids := make([]string, 0, len(idSet))
-			for id := range idSet {
-				ids = append(ids, id)
-			}
-			var owned []string
-			if err := tx.
-				Model(&domain.FocusSession{}).
-				Where("id IN ? AND user_id = ?", ids, userID).
-				Pluck("id", &owned).Error; err != nil {
-				return fmt.Errorf("upsert session batch idor pre-check: %w", err)
-			}
-			for _, id := range owned {
-				allowedIDs[id] = struct{}{}
-			}
+		var foreignIDs []string
+		if err := tx.
+			Model(&domain.FocusSession{}).
+			Where("id IN ? AND user_id <> ?", ids, userID).
+			Pluck("id", &foreignIDs).Error; err != nil {
+			return fmt.Errorf("upsert session batch idor pre-check: %w", err)
 		}
 
-		filtered := dropForeignSessionIDs(sessions, allowedIDs)
-		return tx.Clauses(sessionUpsertConflict()).Create(&filtered).Error
+		resolved := resolveSessionIDs(sessions, owned, foreignIDs)
+		if err := linkTasksBySyncID(tx, userID, resolved); err != nil {
+			return err
+		}
+		return tx.Clauses(sessionUpsertConflict()).Create(&resolved).Error
 	})
 }
 
-// dropForeignSessionIDs returns a copy of sessions in which any session whose
-// ID is non-empty AND not present in allowedIDs has its ID replaced with a
-// freshly generated UUID so GORM INSERTs it as a genuinely new row (valid,
-// unique primary key) instead of following the ON CONFLICT DO UPDATE branch
-// (which would overwrite another user's existing row by primary key).
-// Sessions with an empty ID (new rows) or whose ID is in allowedIDs (verified
-// to belong to the caller) are passed through unchanged.
+// resolveSessionIDs returns the batch with the ID under which each session is
+// stored, and at most one session per ID (ON CONFLICT cannot touch a row twice).
 //
-// Using uuid.NewString() (rather than clearing to "") is load-bearing:
-// focus_sessions.id is VARCHAR(255) PRIMARY KEY with no DEFAULT and
-// domain.FocusSession has no default tag or BeforeCreate hook, so an empty ID
-// would collapse N rewritten rows onto a single id="" row (within-batch
-// collision via ON CONFLICT) and could even let a later batch overwrite an
-// earlier batch's id="" row while leaving the original user_id in place
-// (cross-user data leak).
-//
-// This is a pure helper extracted for direct unit testing — the IDOR guard
-// lives in the query that populates allowedIDs inside UpsertSessionBatch.
-func dropForeignSessionIDs(sessions []domain.FocusSession, allowedIDs map[string]struct{}) []domain.FocusSession {
-	out := make([]domain.FocusSession, len(sessions))
-	copy(out, sessions)
-	for i := range out {
-		if out[i].ID == "" {
-			continue
+//  1. A session the user already has keeps its stored ID. The comparison ignores
+//     case: iOS writes UUIDs in upper case and Windows in lower case.
+//  2. The server used to give every new session an ID of its own, so clients may
+//     know a stored session under another one. It is recognized by its start,
+//     mode, phase and elapsed time.
+//  3. An ID that belongs to ANOTHER user is replaced, so nobody can overwrite a
+//     row by sending its ID. The replacement depends only on the user and the ID:
+//     sending the session again finds the same row.
+//  4. Any other ID is new and stays as the client sent it. This lets a caller
+//     tell from (3) that an ID exists, but only one that they already know.
+func resolveSessionIDs(sessions, owned []domain.FocusSession, foreignIDs []string) []domain.FocusSession {
+	storedByID := make(map[string]string, len(owned))
+	storedByContent := make(map[sessionContent]string, len(owned))
+	for _, row := range owned {
+		storedByID[strings.ToLower(row.ID)] = row.ID
+		if _, ok := storedByContent[contentOf(row)]; !ok {
+			storedByContent[contentOf(row)] = row.ID
 		}
-		if _, ok := allowedIDs[out[i].ID]; ok {
-			continue
-		}
-		slog.Warn("UpsertSessionBatch: dropping foreign session ID from batch (would overwrite another user's row); forcing INSERT as new row",
-			"sessionId", out[i].ID, "userId", out[i].UserID)
-		out[i].ID = uuid.NewString()
 	}
+	foreign := make(map[string]struct{}, len(foreignIDs))
+	for _, id := range foreignIDs {
+		foreign[id] = struct{}{}
+	}
+
+	out := make([]domain.FocusSession, 0, len(sessions))
+	position := make(map[string]int, len(sessions))
+	for _, session := range sessions {
+		if session.ID == "" {
+			// The column has no default: empty IDs would all share one row.
+			session.ID = uuid.NewString()
+		} else if id, ok := storedByID[strings.ToLower(session.ID)]; ok {
+			session.ID = id
+		} else if id, ok := storedByContent[contentOf(session)]; ok {
+			session.ID = id
+		} else if _, ok := foreign[session.ID]; ok {
+			slog.Warn("UpsertSessionBatch: session ID belongs to another user; storing it under a derived ID",
+				"sessionId", session.ID, "userId", session.UserID)
+			session.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte(session.UserID+"/"+session.ID)).String()
+		}
+
+		at, repeated := position[session.ID]
+		if !repeated {
+			position[session.ID] = len(out)
+			out = append(out, session)
+			continue
+		}
+		out[at] = combineCopies(out[at], session)
+	}
+	// Two devices that send the same sessions lock the rows in the same order.
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
+}
+
+// combineCopies joins two copies of a session with the rules of
+// sessionUpsertConflict.
+func combineCopies(kept, other domain.FocusSession) domain.FocusSession {
+	if other.UpdatedAt.After(kept.UpdatedAt) {
+		kept, other = other, kept
+	}
+	if kept.TaskID == nil && kept.TaskSyncID == nil {
+		kept.TaskID, kept.TaskSyncID = other.TaskID, other.TaskSyncID
+	}
+	if kept.UpdatedAt.Equal(other.UpdatedAt) {
+		if kept.JournalNote == "" {
+			kept.JournalNote = other.JournalNote
+		}
+		if kept.SatisfactionRating == 0 {
+			kept.SatisfactionRating = other.SatisfactionRating
+		}
+	}
+	return kept
+}
+
+// linkTasksBySyncID sets the task of the sessions that name it by syncId, as web
+// does. Only tasks of the same user count.
+func linkTasksBySyncID(tx *gorm.DB, userID string, sessions []domain.FocusSession) error {
+	var syncIDs []string
+	for _, session := range sessions {
+		if session.TaskID == nil && session.TaskSyncID != nil && *session.TaskSyncID != "" {
+			syncIDs = append(syncIDs, *session.TaskSyncID)
+		}
+	}
+	if len(syncIDs) == 0 {
+		return nil
+	}
+	var tasks []domain.Task
+	if err := tx.Select("id", "sync_id").Where("user_id = ? AND sync_id IN ?", userID, syncIDs).Find(&tasks).Error; err != nil {
+		return fmt.Errorf("resolve session tasks: %w", err)
+	}
+	idBySyncID := make(map[string]int, len(tasks))
+	for _, task := range tasks {
+		idBySyncID[task.SyncID] = task.ID
+	}
+	for i := range sessions {
+		if sessions[i].TaskID != nil || sessions[i].TaskSyncID == nil {
+			continue
+		}
+		if id, ok := idBySyncID[*sessions[i].TaskSyncID]; ok {
+			sessions[i].TaskID = &id
+		}
+	}
+	return nil
+}
+
+// sessionContent identifies a session without its ID.
+type sessionContent struct {
+	startedAt int64
+	mode      string
+	phase     string
+	elapsed   int
+}
+
+func contentOf(s domain.FocusSession) sessionContent {
+	// Postgres keeps microseconds.
+	return sessionContent{s.StartedAt.UnixMicro(), s.Mode, s.Phase, s.ElapsedSeconds}
 }
 
 func (r *FocusRepository) ListSessionsUpdatedSince(ctx context.Context, userID string, since time.Time) ([]domain.FocusSession, error) {

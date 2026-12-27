@@ -113,6 +113,10 @@ describe('inverse mappers', () => {
 			segmentStartedAt: null,
 			targetMs: 1500000,
 			taskId: 't1',
+			satisfactionRating: 4,
+			pauseCount: 2,
+			totalPauseMs: 90000,
+			interruptions: 1,
 			journal: 'flow',
 			completedAt: '2026-08-05T10:25:00.000Z',
 			createdAt: '2026-08-05T10:00:00.000Z',
@@ -126,6 +130,7 @@ describe('inverse mappers', () => {
 		expect(back.targetMs).toBe(1500000);
 		expect(back.taskId).toBe('t1');
 		expect(back.journal).toBe('flow');
+		expect(back).toMatchObject({ satisfactionRating: 4, pauseCount: 2, totalPauseMs: 90000, interruptions: 1 });
 	});
 
 	it('remoteToSession nulls targetMs for stopwatch mode', () => {

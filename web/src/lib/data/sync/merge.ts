@@ -45,6 +45,7 @@ export function mergeTasks(local: Task[], remote: Task[]): Task[] {
 
 /**
  * Merge two session lists by `id`, keeping the newest version of each session.
+ * The server copy may lack what this browser knows (task, rating, phase, pauses): that stays.
  */
 export function mergeSessions(local: FocusSession[], remote: FocusSession[]): FocusSession[] {
 	const byId = new Map<string, FocusSession>();
@@ -54,7 +55,7 @@ export function mergeSessions(local: FocusSession[], remote: FocusSession[]): Fo
 		if (!existing) {
 			byId.set(s.id, s);
 		} else if (latest(existing.updatedAt, s.updatedAt) === s.updatedAt) {
-			byId.set(s.id, s);
+			byId.set(s.id, { ...existing, ...s, taskId: s.taskId ?? existing.taskId });
 		}
 	}
 	// Newest first (matches listSessions ordering).
