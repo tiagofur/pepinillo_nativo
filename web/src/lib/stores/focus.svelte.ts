@@ -125,7 +125,10 @@ class FocusController {
 	/** The shell and the Focus page both call it: they share one run. */
 	init(): Promise<void> {
 		if (!browser) return Promise.resolve();
-		this.ready ??= this.load();
+		this.ready ??= this.load().catch((error) => {
+			this.ready = null; // the next page can try again
+			throw error;
+		});
 		return this.ready;
 	}
 
@@ -657,6 +660,8 @@ class FocusController {
 	}
 
 	private async restoreLinkedTask(taskId: string | null): Promise<void> {
+		// The session decides, also when it has no task.
+		this.activeTask = null;
 		if (!taskId) return;
 		this.activeTask = (await listAllTasks()).find((x) => x.id === taskId) ?? null;
 	}

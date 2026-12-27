@@ -16,13 +16,18 @@ export class TabLock {
 			return;
 		}
 		const done = new Promise<void>((resolve) => (this.release = resolve));
-		void navigator.locks.request(NAME, { ifAvailable: true }, () => done).catch(() => undefined);
+		// Queued on purpose: if another tab holds it, this one takes over later.
+		void navigator.locks.request(NAME, () => done).catch(() => undefined);
 	}
 
 	/** Another tab is running a session right now. */
 	async heldElsewhere(): Promise<boolean> {
 		if (this.release || !globalThis.navigator?.locks) return false;
-		const { held } = await navigator.locks.query();
-		return held?.some((lock) => lock.name === NAME) ?? false;
+		try {
+			const { held } = await navigator.locks.query();
+			return held?.some((lock) => lock.name === NAME) ?? false;
+		} catch {
+			return false; // storage blocked: behave as a single tab
+		}
 	}
 }

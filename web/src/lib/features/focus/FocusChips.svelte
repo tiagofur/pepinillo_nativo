@@ -96,7 +96,6 @@
 		gap: 10px;
 		max-width: 560px;
 		position: relative;
-		z-index: 2;
 	}
 
 	.slot {
@@ -124,6 +123,13 @@
 	@media (min-width: 1024px) {
 		.chip.round {
 			min-width: 28px;
+		}
+	}
+	/* Above the controls for the popovers; on phones they are sheets, and a
+	 * z-index here would trap them under the tab bar. */
+	@media (min-width: 768px) {
+		.extras {
+			z-index: 2;
 		}
 	}
 </style>
