@@ -38,14 +38,7 @@
 	{/each}
 </div>
 
-{#if focus.activeTask}
-	<p class="task-line">
-		<span class="task-label">{t('companion.activeTask')}</span>
-		<span class="task-title">{focus.activeTask.title}</span>
-	</p>
-{/if}
-
-{#if suggestionUsable}
+{#if suggestionUsable && focus.idle && !focus.waiting}
 	<button
 		class="suggest-line pressable"
 		onclick={() => focus.selectMode(suggestion.mode)}
@@ -87,28 +80,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.task-line {
-		margin: 0;
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-2);
-		font-size: var(--text-sm);
-	}
-
-	.task-label {
-		color: var(--muted);
-		font-weight: 600;
-	}
-
-	.task-title {
-		font-weight: 650;
-		color: var(--ink);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		max-width: 40ch;
-	}
-
 	.suggest-line {
 		display: flex;
 		align-items: baseline;
@@ -119,6 +90,8 @@
 		border-radius: var(--radius-sm);
 		cursor: pointer;
 		font-size: var(--text-sm);
+		flex-wrap: wrap;
+		justify-content: center;
 	}
 
 	.suggest-line:hover {

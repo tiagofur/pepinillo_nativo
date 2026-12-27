@@ -21,7 +21,7 @@
 <div class="segmented" class:compact role="tablist" style="--count: {options.length}">
 	<span
 		class="thumb"
-		style="width: {100 / options.length}%; transform: translateX({activeIndex * 100}%)"
+		style="transform: translateX({activeIndex * 100}%)"
 		aria-hidden="true"
 	></span>
 	{#each options as o (o.id)}
@@ -45,7 +45,7 @@
 		position: relative;
 		display: inline-grid;
 		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
+		grid-auto-columns: minmax(0, 1fr);
 		padding: 2px;
 		border-radius: 9px;
 		background: var(--surface-sunken);
@@ -70,7 +70,7 @@
 		position: relative;
 		z-index: 1;
 		min-height: 32px;
-		padding: 0 var(--space-4);
+		padding: 0 clamp(4px, 1.6vw, var(--space-4));
 		border: none;
 		background: none;
 		border-radius: 7px;

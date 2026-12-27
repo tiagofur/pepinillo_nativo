@@ -230,7 +230,7 @@
 }
 
 .nav-row:hover {
-	background: var(--surface-alt);
+	background: var(--sidebar-hover);
 	color: var(--ink);
 	text-decoration: none;
 }
@@ -274,12 +274,12 @@
 }
 
 .account-row:hover {
-	background: var(--surface-alt);
+	background: var(--sidebar-hover);
 	text-decoration: none;
 }
 
 .account-row.is-active {
-	background: var(--surface-alt);
+	background: var(--sidebar-hover);
 }
 
 .avatar {
@@ -336,7 +336,7 @@
 }
 
 .gear-btn:hover {
-	background: var(--surface-alt);
+	background: var(--sidebar-hover);
 	color: var(--ink);
 }
 
@@ -368,6 +368,71 @@
 
 .tabbar-item.is-active {
 	color: var(--brand);
+}
+
+/* ---------- Panes (one per route: toolbar on top, body below) ---------- */
+.pane-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-6);
+	width: 100%;
+	max-width: var(--pane-max, var(--content-panel-max));
+	margin-inline: auto;
+	padding: var(--space-4) var(--space-8) calc(var(--space-10) + var(--safe-b));
+}
+
+@media (max-width: 1023px) {
+	.pane-body {
+		padding-inline: var(--space-5);
+	}
+}
+
+@media (max-width: 767px) {
+	.pane-body {
+		padding: var(--space-2) var(--space-4) calc(var(--tabbar-h) + var(--safe-b) + var(--space-8));
+	}
+}
+
+/* ---------- Grouped form (Mac Settings `.formStyle(.grouped)`) ---------- */
+.form-group {
+	display: flex;
+	flex-direction: column;
+	background: var(--surface-alt);
+	border: 1px solid var(--hairline);
+	border-radius: 10px;
+	padding: 0 var(--space-4);
+}
+
+.form-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	min-height: max(42px, var(--touch-target));
+	padding: var(--space-1) 0;
+	font-size: var(--text-sm);
+	color: var(--ink);
+}
+
+.form-row + .form-row {
+	border-top: 1px solid var(--border);
+}
+
+.form-title {
+	margin: 0 0 var(--space-2) var(--space-1);
+	font-size: var(--text-sm);
+	font-weight: 650;
+	letter-spacing: 0;
+}
+
+.form-note {
+	margin: var(--space-2) var(--space-1) 0;
+	font-size: var(--text-xs);
+	color: var(--muted);
+}
+
+.form-value {
+	color: var(--muted);
 }
 
 /* ---------- Fields ---------- */
@@ -414,34 +479,4 @@
 	border: 0;
 	border-top: 1px solid var(--hairline);
 	margin: var(--space-4) 0;
-}
-
-/* ---------- Toast ---------- */
-.toast-region {
-	position: fixed;
-	left: 50%;
-	bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--space-4));
-	transform: translateX(-50%);
-	z-index: 60;
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-	pointer-events: none;
-}
-
-@media (min-width: 1024px) {
-	.toast-region {
-		bottom: var(--space-6);
-	}
-}
-
-.toast {
-	padding: var(--space-3) var(--space-5);
-	border-radius: var(--radius-pill);
-	background: var(--ink);
-	color: var(--bg);
-	font-weight: 550;
-	font-size: var(--text-sm);
-	box-shadow: var(--shadow-2);
-	animation: rise-in var(--dur-base) var(--ease-out-quint) both;
 }

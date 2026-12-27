@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import { t } from '$lib/i18n/i18n.svelte';
 	/**
 	 * Adaptive sheet: bottom sheet on touch/mobile, centered card on desktop.
 	 * Backdrop tap dismisses; Escape closes (global); focus-safe and touch-first.
@@ -12,11 +14,13 @@
 	}: { open: boolean; onclose: () => void; title: string; children: Snippet } = $props();
 
 	function onKeydown(e: KeyboardEvent): void {
-		if (open && e.key === 'Escape') onclose();
+		if (!open || e.key !== 'Escape') return;
+		e.preventDefault(); // zen must not close behind the sheet
+		onclose();
 	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydowncapture={onKeydown} />
 
 {#if open}
 	<!-- a11y waiver: keyboard users close via global Escape and the Close button;
@@ -34,7 +38,9 @@
 		>
 			<header class="head">
 				<h2>{title}</h2>
-				<button class="close btn-icon pressable" aria-label="Close" onclick={onclose}>✕</button>
+				<button class="close btn-icon pressable" aria-label={t('common.close')} onclick={onclose}
+					><Icon name="close" size={16} /></button
+				>
 			</header>
 			{@render children()}
 		</div>

@@ -1,193 +1,118 @@
 <script lang="ts">
-	/** Mac stage chips row (MacFocusView:159-165): Link Task + Soundscape
-	 * glass capsules sit BETWEEN the ring and the primary CTA. The chips own
-	 * their sheets (task picker + soundscape); the journal sheet lives in
-	 * Sheets.svelte. */
-	import Sheet from '$lib/design/Sheet.svelte';
-	import { focus } from '$lib/stores/focus.svelte';
+	/** Mac stage chips row: linked task, complete task and soundscape capsules
+	 * between the ring and the primary button. */
 	import { app } from '$lib/stores/app.svelte';
+	import { focus } from '$lib/stores/focus.svelte';
+	import { plan } from '$lib/stores/plan.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
-	import { listActiveTasks } from '$lib/data/local/idb';
-	import {
-		isSoundscapeFree,
-		startSoundscape,
-		type SoundscapeHandle
-	} from '$lib/domain/audio/sounds';
-	import type { SoundscapeName, Task } from '$lib/domain/entities/types';
-	import { onMount } from 'svelte';
 	import Icon from '$lib/design/Icon.svelte';
+	import Popover from '$lib/design/Popover.svelte';
+	import EnergyIcon from '$lib/features/plan/EnergyIcon.svelte';
+	import SoundscapePicker from './SoundscapePicker.svelte';
+	import TaskPicker from './TaskPicker.svelte';
 
-	let showTaskPicker = $state(false);
-	let showSoundscape = $state(false);
-	let tasks = $state<Task[]>([]);
+	let open = $state<'task' | 'sound' | null>(null);
+	let sound = $derived(app.prefs.soundscape);
 
-	const SOUNDSCAPES: { id: SoundscapeName; key: MessageKey }[] = [
-		{ id: 'none', key: 'soundscape.none' },
-		{ id: 'rain', key: 'soundscape.rain' },
-		{ id: 'forest', key: 'soundscape.forest' },
-		{ id: 'cafe', key: 'soundscape.cafe' },
-		{ id: 'whiteNoise', key: 'soundscape.whiteNoise' },
-		{ id: 'ocean', key: 'soundscape.ocean' },
-		{ id: 'fireplace', key: 'soundscape.fireplace' },
-		{ id: 'binaural', key: 'soundscape.binaural' },
-		{ id: 'lofi', key: 'soundscape.lofi' }
-	];
-
-	async function openTaskPicker(): Promise<void> {
-		tasks = await listActiveTasks();
-		showTaskPicker = true;
+	function toggle(which: 'task' | 'sound'): void {
+		open = open === which ? null : which;
 	}
 
-	function pickTask(task: Task | null): void {
-		focus.setActiveTask(task);
-		showTaskPicker = false;
+	async function completeTask(): Promise<void> {
+		const task = focus.activeTask;
+		if (!task) return;
+		await plan.init();
+		await plan.toggleComplete(task.id);
+		focus.setActiveTask(null);
 	}
-
-	function pickSoundscape(id: SoundscapeName): void {
-		if (!isSoundscapeFree(id, app.tier)) return;
-		app.setSoundscape(id);
-		focus.soundscapeChanged();
-		showSoundscape = false;
-	}
-
-	// Local preview when picking a soundscape outside a session.
-	let preview: SoundscapeHandle | null = null;
-
-	function previewSoundscape(id: SoundscapeName): void {
-		if (id === 'none') {
-			preview?.stop();
-			preview = null;
-			return;
-		}
-		if (!isSoundscapeFree(id, app.tier)) return;
-		preview?.stop();
-		preview = startSoundscape(id, app.prefs.soundscapeVolume);
-	}
-
-	onMount(() => {
-		return () => {
-			preview?.stop();
-		};
-	});
 </script>
 
-<!-- Mac chips row: glass capsules between ring and CTA -->
 <div class="extras" style="--mode-hex: {focus.phaseColor}">
-	<button
-		class="chip glass-chip pressable"
-		onclick={() => openTaskPicker()}
-		title={t('focus.chip.taskHelp')}
-	>
-		{#if focus.activeTask}
-			<Icon name="check-circle" size={15} style="color: var(--mode-hex, var(--brand))" />
-			<span class="chip-label">{focus.activeTask.title}</span>
-			<Icon name="chevron" size={13} style="color: var(--faint)" />
-		{:else}
-			<Icon name="plus" size={15} style="color: var(--muted)" />
-			{t('focus.noTask')}
-			<Icon name="chevron" size={13} style="color: var(--faint)" />
-		{/if}
-	</button>
-	<button
-		class="chip glass-chip pressable"
-		onclick={() => (showSoundscape = true)}
-		title={t('focus.chip.soundHelp')}
-	>
-		<Icon
-			name="waveform"
-			size={15}
-			style="color: {app.prefs.soundscape !== 'none' ? 'var(--mode-hex, var(--brand))' : 'var(--muted)'}"
-		/>
-		<span class="chip-label">
-			{app.prefs.soundscape === 'none'
-				? t('focus.chip.soundscape')
-				: t(`soundscape.${app.prefs.soundscape}`)}
-		</span>
-	</button>
-</div>
-
-<!-- Task picker sheet -->
-<Sheet open={showTaskPicker} onclose={() => (showTaskPicker = false)} title={t('taskPicker.title')}>
-	{#if tasks.length === 0}
-		<p class="muted">{t('taskPicker.empty')}</p>
-	{:else}
-		<ul class="task-list">
-			{#each tasks as task (task.id)}
-				<li>
-					<button
-						class="task-row pressable"
-						class:is-active={focus.activeTask?.id === task.id}
-						onclick={() => pickTask(focus.activeTask?.id === task.id ? null : task)}
-					>
-						<span>{task.title}</span>
-						<span class="tomatoes nums">🍅 {task.estimatedPomodoros}</span>
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	<button class="btn btn-ghost pressable unlink" onclick={() => pickTask(null)}>
-		{t('taskPicker.unlink')}
-	</button>
-</Sheet>
-
-<!-- Soundscape sheet -->
-<Sheet
-	open={showSoundscape}
-	onclose={() => {
-		preview?.stop();
-		preview = null;
-		showSoundscape = false;
-	}}
-	title={t('soundscape.title')}
->
-	<div class="sound-grid">
-		{#each SOUNDSCAPES as s (s.id)}
-			{@const free = isSoundscapeFree(s.id, app.tier)}
-			<button
-				class="chip pressable sound-chip"
-				aria-pressed={app.prefs.soundscape === s.id}
-				class:is-active={app.prefs.soundscape === s.id}
-				class:is-locked={!free}
-				disabled={!free}
-				onclick={() => pickSoundscape(s.id)}
-				onmouseenter={() => previewSoundscape(s.id)}
-				title={free ? t(s.key) : t('common.proLocked')}
-			>
-				{#if free}
-					{t(s.key)}
-				{:else}
-					<Icon name="lock" size={13} /> {t(s.key)}
-				{/if}
-			</button>
-		{/each}
+	<div class="slot">
+		<button
+			class="chip glass-chip pressable"
+			aria-expanded={open === 'task'}
+			onclick={() => toggle('task')}
+			title={t('focus.chip.taskHelp')}
+		>
+			{#if focus.activeTask}
+				<EnergyIcon energy={focus.activeTask.energy} />
+				<span class="chip-label">{focus.activeTask.title}</span>
+				<Icon name="chevron" size={12} style="flex: none; color: var(--muted)" />
+			{:else}
+				<Icon name="plus" size={14} style="flex: none; color: var(--muted)" />
+				{t('focus.noTask')}
+			{/if}
+		</button>
+		<Popover open={open === 'task'} onclose={() => (open = null)} title={t('taskPicker.title')}>
+			<TaskPicker onclose={() => (open = null)} />
+		</Popover>
 	</div>
-	<label class="volume">
-		<span>{t('soundscape.volume')}</span>
-		<input
-			type="range"
-			min="0"
-			max="1"
-			step="0.05"
-			value={app.prefs.soundscapeVolume}
-			oninput={(e) => app.setSoundscapeVolume(Number(e.currentTarget.value))}
-		/>
-	</label>
-	<p class="muted hint">{t('soundscape.hint')}</p>
-</Sheet>
+
+	{#if focus.activeTask && !focus.idle}
+		<button
+			class="chip round glass-chip pressable"
+			onclick={() => void completeTask()}
+			title={t('focus.completeTask', { title: focus.activeTask.title })}
+			aria-label={t('focus.completeTask', { title: focus.activeTask.title })}
+		>
+			<Icon name="check" size={14} style="color: var(--brand)" />
+		</button>
+	{/if}
+
+	<div class="slot">
+		<button
+			class="chip glass-chip pressable"
+			aria-expanded={open === 'sound'}
+			onclick={() => toggle('sound')}
+			title={t('focus.chip.soundHelp')}
+		>
+			<Icon
+				name="waveform"
+				size={14}
+				style="flex: none; color: {sound === 'none' ? 'var(--muted)' : 'var(--mode-hex)'}"
+			/>
+			<span class="chip-label">
+				{sound === 'none' ? t('focus.chip.soundscape') : t(`soundscape.${sound}` as MessageKey)}
+			</span>
+		</button>
+		<Popover
+			open={open === 'sound'}
+			onclose={() => (open = null)}
+			title={t('soundscape.title')}
+			width={230}
+		>
+			<SoundscapePicker />
+		</Popover>
+	</div>
+</div>
 
 <style>
 	.extras {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: var(--space-2);
+		gap: 10px;
 		max-width: 560px;
+		position: relative;
+		z-index: 2;
 	}
 
-	.extras .chip {
+	.slot {
+		position: relative;
+	}
+
+	.chip {
 		max-width: 260px;
+		border-color: transparent;
+		color: var(--ink);
+	}
+
+	.chip.round {
+		padding: 0;
+		min-width: 40px;
+		justify-content: center;
 	}
 
 	.chip-label {
@@ -196,70 +121,9 @@
 		white-space: nowrap;
 	}
 
-	.muted {
-		color: var(--muted);
-	}
-
-	.task-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.task-row {
-		width: 100%;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--touch-target);
-		padding: 0 var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--surface);
-		cursor: pointer;
-		text-align: start;
-	}
-
-	.task-row.is-active {
-		background: var(--brand-soft);
-		border-color: var(--brand);
-	}
-
-	.tomatoes {
-		color: var(--muted);
-		font-size: var(--text-sm);
-		flex: none;
-	}
-
-	.unlink {
-		margin-top: var(--space-3);
-	}
-
-	.sound-grid {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-
-	.volume {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		margin-top: var(--space-4);
-		color: var(--muted);
-		font-size: var(--text-sm);
-	}
-
-	.volume input {
-		flex: 1;
-		accent-color: var(--brand);
-	}
-
-	.hint {
-		font-size: var(--text-xs);
+	@media (min-width: 1024px) {
+		.chip.round {
+			min-width: 28px;
+		}
 	}
 </style>

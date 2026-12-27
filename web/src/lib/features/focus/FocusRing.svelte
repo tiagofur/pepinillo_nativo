@@ -63,6 +63,8 @@
 </script>
 
 <div class="stage" style="--mode-hex: {focus.phaseColor}; --p: {arcP}">
+	<!-- Focusable only while its role is "button". -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="ring"
 		role={interactive ? 'button' : 'img'}

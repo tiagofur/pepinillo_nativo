@@ -126,6 +126,11 @@
 	}
 
 	.record-banner {
+		position: fixed;
+		top: calc(var(--space-3) + var(--safe-t));
+		left: 50%;
+		translate: -50% 0;
+		z-index: 65;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -133,7 +138,7 @@
 		padding: 0 var(--space-5);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
-		background: var(--streak-soft);
+		background: color-mix(in srgb, var(--streak) 14%, var(--bg));
 		color: var(--streak);
 		font-weight: 650;
 		cursor: pointer;

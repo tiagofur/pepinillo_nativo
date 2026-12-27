@@ -26,9 +26,8 @@
 <style>
 	.toast-region {
 		position: fixed;
-		left: 50%;
-		bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--space-4));
-		transform: translateX(-50%);
+		inset-inline: var(--space-4);
+		bottom: calc(var(--tabbar-h) + var(--safe-b) + 60px); /* clear of Plan's new-task row */
 		z-index: 60;
 		display: flex;
 		flex-direction: column;
@@ -39,7 +38,7 @@
 
 	@media (min-width: 768px) {
 		.toast-region {
-			bottom: var(--space-6);
+			bottom: 60px;
 		}
 	}
 
@@ -59,7 +58,7 @@
 		box-shadow: var(--shadow-3);
 		pointer-events: auto;
 		animation: toast-in var(--dur-base) var(--ease-out-quint) both;
-		max-width: min(480px, calc(100vw - var(--space-8)));
+		max-width: min(480px, 100%);
 	}
 
 	.message {
