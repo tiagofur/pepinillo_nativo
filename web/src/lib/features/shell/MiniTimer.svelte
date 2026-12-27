@@ -63,7 +63,7 @@
 	{#if focus.activeTask}
 		<p class="task">{focus.activeTask.title}</p>
 	{/if}
-	<div class="bar" aria-hidden="true"><span></span></div>
+	{#if !floating}<div class="bar" aria-hidden="true"><span></span></div>{/if}
 </div>
 
 <style>
@@ -183,5 +183,22 @@
 
 	.floating .task {
 		font-size: var(--text-sm);
+	}
+	/* Floating window: the Focus ring, drawn around the main button */
+	.floating .main {
+		position: relative;
+		margin: 6px;
+	}
+
+	.floating .main::before {
+		content: '';
+		position: absolute;
+		inset: -7px;
+		border-radius: 50%;
+		background: conic-gradient(
+			var(--mode-hex) calc(var(--fill) * 1turn),
+			color-mix(in srgb, var(--mode-hex) 22%, transparent) 0
+		);
+		mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
 	}
 </style>
