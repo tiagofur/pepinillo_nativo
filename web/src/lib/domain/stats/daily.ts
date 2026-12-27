@@ -60,7 +60,7 @@ export function foldSessionIntoStat(stat: DailyStat, s: FocusSession): DailyStat
 }
 
 /** Aggregate terminal sessions (completed / skipped) into daily stats. */
-export function buildDailyStats(sessions: FocusSession[], today: Date = new Date()): DailyStat[] {
+export function buildDailyStats(sessions: FocusSession[]): DailyStat[] {
 	const byDate = new Map<string, DailyStat>();
 	for (const s of sessions) {
 		if (s.status !== 'completed' && s.status !== 'skipped') continue;

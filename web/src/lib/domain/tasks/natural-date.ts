@@ -264,7 +264,7 @@ function resolvePhrase(candidate: DatePhrase, now: Date): string {
 export function parsedQuickAddOverrides(
 	text: string,
 	now: Date
-): { title: string; overrides: { plannedDate: string; scheduledForToday: boolean } } {
+): { title: string; overrides: { plannedDate?: string; scheduledForToday?: boolean } } {
 	const parsed = parseNaturalDateSuffix(text, now);
 	const overrides = parsed.plannedDate
 		? {

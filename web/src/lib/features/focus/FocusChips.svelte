@@ -10,7 +10,6 @@
 	import type { MessageKey } from '$lib/i18n/messages';
 	import { listActiveTasks } from '$lib/data/local/idb';
 	import {
-		FREE_SOUNDSCAPES,
 		isSoundscapeFree,
 		startSoundscape,
 		type SoundscapeHandle

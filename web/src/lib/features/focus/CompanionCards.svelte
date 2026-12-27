@@ -8,13 +8,6 @@
 	const suggestion = suggestMode();
 	let suggestionUsable = $derived(canUseMode(suggestion.mode, app.tier));
 
-	function fmtSeconds(sec: number): string {
-		const m = Math.floor(sec / 60);
-		if (m < 60) return `${m}m`;
-		const h = Math.floor(m / 60);
-		return `${h}h ${m % 60}m`;
-	}
-
 	// Mac Focus stage parity (MacFocusView.todayStats): ONE value-first slim
 	// line — "N sessions · N min · N days streak" — under the controls, no
 	// cards. The pomodoro counter was removed from the stage (#789).

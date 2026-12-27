@@ -6,7 +6,6 @@ export const prerender = true;
 	import { auth } from '$lib/stores/auth.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
-	import Icon from '$lib/design/Icon.svelte';
 	import logoUrl from '$lib/assets/logo.svg';
 
 	// Pricing mirrors prd-v2 §monetización (LATAM-first copy).
@@ -76,16 +75,6 @@ export const prerender = true;
 			replaceState(page.url.pathname, {});
 		}
 	});
-
-	/**
-	 * Apple policy mitigation: on Apple devices the App Store is the primary
-	 * purchase path; Stripe stays available as a secondary option.
-	 */
-	let isAppleTraffic = $derived(
-		typeof navigator !== 'undefined' &&
-			/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) &&
-			!/Chrome|Firefox|Edg/.test(navigator.userAgent)
-	);
 
 	// Real store listings (#950) — keep in sync with
 	// landing/src/lib/components/landing/links.ts.

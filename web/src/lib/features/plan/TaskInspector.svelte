@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { plan } from '$lib/stores/plan.svelte';
 	import { focus } from '$lib/stores/focus.svelte';
-	import { app } from '$lib/stores/app.svelte';
 	import { t } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
 	import Sheet from '$lib/design/Sheet.svelte';
@@ -194,7 +193,7 @@
 		<div class="plan-actions">
 			<button
 				class="btn btn-ghost pressable"
-				title={t('plan.planToday')}
+				title={t('plan.filter.today')}
 				onclick={() =>
 					task &&
 					plan.updateTask(task.id, {
@@ -456,21 +455,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-	}
-
-	.switch {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--touch-target);
-		color: var(--ink-secondary);
-		cursor: pointer;
-	}
-
-	.switch input {
-		width: 20px;
-		height: 20px;
-		accent-color: var(--brand);
 	}
 
 	.subs {

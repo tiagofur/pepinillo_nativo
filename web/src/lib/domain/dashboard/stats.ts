@@ -45,7 +45,7 @@ export function computeDashboardStats(
 	const terminal = sessions.filter(
 		(s) => (s.status === 'completed' || s.status === 'skipped') && s.startedAt && isWorkPhase(s.phase)
 	);
-	const stats = buildDailyStats(terminal, now);
+	const stats = buildDailyStats(terminal);
 	// Chart window follows the selected analytics period (7/30/365 days).
 	const weekly = lastNDays(stats, Math.min(period, 365), now);
 

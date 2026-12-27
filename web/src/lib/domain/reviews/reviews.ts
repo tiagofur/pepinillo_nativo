@@ -51,10 +51,6 @@ export function buildPeriodReview(
 	// [prevStart, periodStart-1ms] (i.e., the complete day before the window).
 	const prevEnd = new Date(periodStart.getTime() - 1);
 
-	const inWindow = work.filter((s) => {
-		const t = new Date(s.startedAt!).getTime();
-		return t >= periodStart.getTime();
-	});
 	const inPeriod = work.filter((s) => {
 		const t = new Date(s.startedAt!).getTime();
 		return t >= periodStart.getTime() && t <= today.getTime() + DAY_MS - 1;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Task } from '$lib/domain/entities/types';
 	import { subtaskProgress, dueInfo, formatDueShort, planningBucket } from '$lib/domain/tasks/plan';
+	import { localDateKey } from '$lib/domain/tasks/recurrence';
 	import { t, currentLocale } from '$lib/i18n/i18n.svelte';
 	import type { MessageKey } from '$lib/i18n/messages';
 

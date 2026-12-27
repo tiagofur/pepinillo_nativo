@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	/**
 	 * Mac-style context menu (NSMenu parity): right-click on desktop,
 	 * long-press on mobile opens it at the pointer. Material panel r12 with

@@ -58,7 +58,7 @@
 	<div class="card chart-card">
 		<h3>{t('chart.window', { days: periodDays })}</h3>
 		<div class="week-days" class:compact={!showDayBars}>
-			{#each stats.weekly as d, i (d.date)}
+			{#each stats.weekly as d (d.date)}
 				<div class="week-col">
 					<span class="nums week-val">{showDayBars && d.totalFocusSeconds > 0 ? fmtMin(d.totalFocusSeconds) : ''}</span>
 					<div class="week-track">
