@@ -1,349 +1,301 @@
 <script lang="ts">
+	/** Mac Today: date header, KPIs, last 7 days, recent sessions + next focus. */
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { dashboard } from '$lib/stores/dashboard.svelte';
-	import { t } from '$lib/i18n/i18n.svelte';
-	import type { MessageKey } from '$lib/i18n/messages';
-	import Charts from '$lib/features/dashboard/Charts.svelte';
-	import Segmented from '$lib/design/Segmented.svelte';
-	import Panels from '$lib/features/dashboard/Panels.svelte';
-	import AiCard from '$lib/features/dashboard/AiCard.svelte';
-	import ReviewSheet from '$lib/features/dashboard/ReviewSheet.svelte';
-	import PaneToolbar from '$lib/features/shell/PaneToolbar.svelte';
-	import Icon from '$lib/design/Icon.svelte';
-	import { currentLocale } from '$lib/i18n/i18n.svelte';
 	import { focus } from '$lib/stores/focus.svelte';
-	import type { AnalyticsPeriod } from '$lib/domain/dashboard/stats';
+	import { currentLocale, t } from '$lib/i18n/i18n.svelte';
 	import type { Task } from '$lib/domain/entities/types';
+	import { dayBars } from '$lib/domain/stats/chart';
+	import { dayFromKey, formatDay, formatDuration } from '$lib/format/duration';
+	import Icon from '$lib/design/Icon.svelte';
+	import AiCard from '$lib/features/dashboard/AiCard.svelte';
+	import FocusChart from '$lib/features/dashboard/FocusChart.svelte';
+	import NextFocus from '$lib/features/dashboard/NextFocus.svelte';
+	import ReviewSheet from '$lib/features/dashboard/ReviewSheet.svelte';
+	import SessionList from '$lib/features/dashboard/SessionList.svelte';
+	import PaneToolbar from '$lib/features/shell/PaneToolbar.svelte';
 
-	/** Mac onStartFocus: link the task (or free session) and start now. */
-	async function startNext(task: Task | null): Promise<void> {
-		if (task) focus.setActiveTask(task);
-		if (focus.idle && !focus.waiting) focus.start();
-		const { goto } = await import('$app/navigation');
-		await goto('/focus');
-	}
-
-	async function openPlan(): Promise<void> {
-		const { goto } = await import('$app/navigation');
-		await goto('/plan');
-	}
+	const RECENT = 5;
 
 	onMount(() => {
 		void dashboard.init();
 	});
 
-	const PERIODS: { days: AnalyticsPeriod; key: MessageKey }[] = [
-		{ days: 7, key: 'period.7' },
-		{ days: 30, key: 'period.30' },
-		{ days: 365, key: 'period.365' }
-	];
-
-	const QUALIFIER_KEYS: Record<string, MessageKey> = {
-		exceptional: 'score.exceptional',
-		strong: 'score.strong',
-		steady: 'score.steady',
-		warming: 'score.warming',
-		rest: 'score.rest'
-	};
-
-	function fmtMin(seconds: number): string {
-		const m = Math.round(seconds / 60);
-		if (m < 60) return `${m}m`;
-		return `${Math.floor(m / 60)}h ${m % 60}m`;
+	/** Mac onStartFocus: link the task (or a free session) and start now. */
+	function startNext(task: Task | null): void {
+		if (task) focus.setActiveTask(task);
+		if (focus.idle && !focus.waiting) focus.start();
+		void goto('/focus');
 	}
 
-	function hourLabel(h: number | null): string {
-		if (h === null) return '—';
-		return `${String(h).padStart(2, '0')}:00`;
-	}
+	let stats = $derived(dashboard.week);
+	let bars = $derived(dayBars(stats?.weekly ?? []));
+	let best = $derived.by(() => {
+		const top = bars.reduce((a, b) => (b.seconds > a.seconds ? b : a), bars[0]);
+		if (!top || top.seconds === 0) return null;
+		return formatDay(dayFromKey(top.date), currentLocale(), { weekday: 'long' });
+	});
+	let streak = $derived(stats?.streak ?? 0);
+	let streakLabel = $derived(
+		streak === 1 ? t('dash.streak.one') : t('dash.streak.many', { n: streak })
+	);
 
-	// Mac Today header: localized long date.
-	let dateLabel = $derived(
-		new Intl.DateTimeFormat(currentLocale(), {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'long',
-			year: 'numeric'
-		}).format(new Date())
+	let kpis = $derived(
+		stats
+			? [
+					{
+						key: 'dash.kpi.focusTime' as const,
+						icon: 'timer',
+						color: 'var(--mode-pomodoro)',
+						value: formatDuration(stats.todayFocusSeconds)
+					},
+					{
+						key: 'dash.kpi.sessions' as const,
+						icon: 'check-circle',
+						color: 'var(--mode-flowtime)',
+						value: String(stats.todaySessions)
+					},
+					{
+						key: 'dash.kpi.streak' as const,
+						icon: 'flame',
+						color: 'var(--streak)',
+						value: String(streak)
+					},
+					{
+						key: 'dash.kpi.tasksCompleted' as const,
+						icon: 'checklist',
+						color: 'var(--mode-timeblock)',
+						value: String(dashboard.tasksCompletedToday)
+					}
+				]
+			: []
 	);
 </script>
 
-<section class="dash rise-in">
-	<!-- Mac window toolbar: refresh on the right (Today toolbar parity) -->
+<section class="rise-in">
 	<PaneToolbar title={t('dashboard.title')}>
 		{#snippet right()}
-			<button
-				class="pt-btn pressable"
-				title={t('dashboard.refresh')}
-				aria-label={t('dashboard.refresh')}
-				onclick={() => void dashboard.reload()}
-			>
-				<Icon name="refresh" size={16} />
-			</button>
+			<span class="pt-group">
+				<button
+					class="pt-btn pressable"
+					title={t('dashboard.refresh')}
+					aria-label={t('dashboard.refresh')}
+					onclick={() => void dashboard.reload()}
+				>
+					<Icon name="refresh" size={16} />
+				</button>
+				<a
+					class="pt-btn pressable"
+					href="/calendar"
+					title={t('calendar.title')}
+					aria-label={t('calendar.title')}
+				>
+					<Icon name="calendar" size={16} />
+				</a>
+				<a
+					class="pt-btn pressable"
+					href="/statistics"
+					title={t('statistics.title')}
+					aria-label={t('statistics.title')}
+				>
+					<Icon name="statistics" size={16} />
+				</a>
+			</span>
 		{/snippet}
 	</PaneToolbar>
 
-	{#if dashboard.stats}
-		<!-- Mac Today header: long date + subtitle, streak/focus on the right -->
-		<header class="date-head">
-			<div class="date-block">
-				<h2 class="date-title">{dateLabel}</h2>
-				<p class="date-sub">{t('dashboard.subtitle')}</p>
-			</div>
-			<div class="date-side nums">
-				<span class="side-chip">
-					🔥 {dashboard.stats.streak === 0
-						? '—'
-						: dashboard.stats.streak === 1
-							? t('dash.streak.one')
-							: t('dash.streak.many', { n: dashboard.stats.streak })}
-				</span>
-				<span class="side-sep" aria-hidden="true"></span>
-				<span class="side-chip">{t('dash.focus.side', { time: fmtMin(dashboard.stats.todayFocusSeconds) })}</span>
-			</div>
-		</header>
+	{#if stats}
+		<div class="pane-body">
+			<header class="date-head">
+				<div>
+					<h2>
+						{formatDay(new Date(), currentLocale(), {
+							weekday: 'long',
+							day: 'numeric',
+							month: 'long',
+							year: 'numeric'
+						})}
+					</h2>
+					<p class="sub">{t('dashboard.subtitle')}</p>
+				</div>
+				<p class="side nums">
+					<Icon name="flame" size={14} style="color: var(--streak)" />
+					{streakLabel}
+					<span class="sep" aria-hidden="true"></span>
+					{t('dash.focus.side', { time: formatDuration(stats.todayFocusSeconds) })}
+				</p>
+			</header>
 
-		{#if dashboard.stats && dashboard.stats.todayFocusSeconds === 0 && dashboard.stats.todaySessions === 0}
-			<a class="first-run pressable" href="/focus">
-				<span class="fr-title">🌱 {t('dashboard.empty')}</span>
-				<span class="fr-cta">{t('dashboard.heroCta')} →</span>
-			</a>
-		{/if}
+			<dl class="kpis">
+				{#each kpis as kpi (kpi.key)}
+					<div>
+						<dt>
+							<Icon name={kpi.icon} size={14} style="flex: none; color: {kpi.color}" />
+							{t(kpi.key)}
+						</dt>
+						<dd class="nums">{kpi.value}</dd>
+					</div>
+				{/each}
+			</dl>
 
-		<!-- Mac Today KPI grid: tinted icon + caption + rounded value per card
-			 (MacTodayView.kpiGrid: Focus Time / Sessions / Streak / Tasks Completed) -->
-		<div class="kpis">
-			<div class="kpi">
-				<span class="k-icon" style="color: var(--mode-pomodoro)"><Icon name="clock" size={17} /></span>
-				<span class="k-head">{t('dash.kpi.focusTime')}</span>
-				<span class="k-value nums">{fmtMin(dashboard.stats.todayFocusSeconds)}</span>
+			<section>
+				<header class="section-head">
+					<h3><Icon name="statistics" size={16} /> {t('chart.last7')}</h3>
+					<span class="nums">
+						{stats.periodSessions}
+						{t(stats.periodSessions === 1 ? 'companion.stat.session' : 'companion.stat.sessions')}
+					</span>
+				</header>
+				<FocusChart {bars} height={120} highlightLast />
+				<footer class="section-foot">
+					<span><strong class="nums">{formatDuration(stats.periodFocusSeconds)}</strong> {t('chart.thisWeek')}</span>
+					{#if best}<span>{t('dash.bestDay')}: {best}</span>{/if}
+				</footer>
+			</section>
+
+			<div class="columns">
+				<section>
+					<header class="section-head">
+						<h3><Icon name="history" size={16} /> {t('sessions.recent')}</h3>
+						{#if dashboard.sessions.length > 0}<span>{t('sessions.last5')}</span>{/if}
+					</header>
+					{#if dashboard.sessions.length > 0}
+						<SessionList sessions={dashboard.sessions.slice(0, RECENT)} tasks={dashboard.tasks} />
+					{:else}
+						<p class="empty"><strong>{t('sessions.empty')}</strong>{t('sessions.empty.desc')}</p>
+					{/if}
+				</section>
+				<section>
+					<header class="section-head">
+						<h3><Icon name="play-circle" size={16} /> {t('dash.nextFocus.title')}</h3>
+					</header>
+					<NextFocus task={dashboard.nextTask} onstart={startNext} />
+				</section>
 			</div>
-			<div class="kpi">
-				<span class="k-icon" style="color: var(--mode-flowtime)"><Icon name="check-circle" size={17} /></span>
-				<span class="k-head">{t('dash.kpi.sessions')}</span>
-				<span class="k-value nums">{dashboard.stats.todaySessions}</span>
-			</div>
-			<div class="kpi">
-				<span class="k-icon" style="color: var(--streak)"><Icon name="flame" size={17} /></span>
-				<span class="k-head">{t('dash.kpi.streak')}</span>
-				<span class="k-value nums">{dashboard.stats.streak > 0 ? dashboard.stats.streak : '—'}</span>
-			</div>
-			<div class="kpi">
-				<span class="k-icon" style="color: var(--mode-timeblock)"><Icon name="checklist" size={17} /></span>
-				<span class="k-head">{t('dash.kpi.tasksCompleted')}</span>
-				<span class="k-value nums">{dashboard.tasksCompletedToday}</span>
-			</div>
+
+			<AiCard />
 		</div>
-
-		<!-- Focus score + patterns: flat secondary row -->
-		<div class="meta-row">
-			<span class="meta-score nums">{dashboard.stats.focusScore}</span>
-			<span class="meta-score-name">{t(QUALIFIER_KEYS[dashboard.stats.focusScoreQualifier])}</span>
-			<span class="meta-item"><span class="nums">{hourLabel(dashboard.stats.peakHour)}</span> {t('dash.peakHour')}</span>
-			<span class="meta-item"><span class="nums">{Math.round(dashboard.stats.completionRate * 100)}%</span> {t('dash.completion')}</span>
-			<span class="meta-item"><span class="nums">{fmtMin(dashboard.stats.longestSessionMs / 1000)}</span> {t('dash.longest')}</span>
-			<span class="meta-item"><span class="nums">{dashboard.unlockedCount}/6</span> {t('achievements.title')}</span>
-		</div>
-
-		<!-- Period picker (segmented, Mac style) -->
-		<div class="period">
-			<Segmented
-				compact
-				options={PERIODS.map((p) => ({
-					id: String(p.days),
-					label: p.days === 7 ? t(p.key) : `${p.days}D`,
-					disabled: dashboard.periodGated(p.days),
-					title: dashboard.periodGated(p.days) ? t('common.proLocked') : undefined
-				}))}
-				value={String(dashboard.period)}
-				onchange={(id) => dashboard.setPeriod(Number(id) as AnalyticsPeriod)}
-			/>
-		</div>
-
-		<Charts stats={dashboard.stats} periodDays={dashboard.period} />
-
-		<AiCard />
-
-		<Panels
-			achievements={dashboard.achievements}
-			sessions={dashboard.sessions}
-			tasks={dashboard.tasks}
-			nextTask={dashboard.nextTask}
-			onstart={startNext}
-			onopenplan={() => void openPlan()}
-		/>
-
 		<ReviewSheet />
-	{:else}
-		<div class="card empty">
-			<p>{t('dashboard.empty')}</p>
-		</div>
 	{/if}
 </section>
 
 <style>
-	/* Mac Today: content max 980, padding 24, section spacing 24 */
-	.dash {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-6);
-		max-width: var(--content-panel-max);
-		margin-inline: auto;
-		width: 100%;
+	.pane-body {
+		gap: var(--space-8);
 	}
 
-	/* ---- Header: long date + subtitle | streak/focus ---- */
 	.date-head {
 		display: flex;
-		align-items: flex-end;
+		align-items: flex-start;
 		justify-content: space-between;
-		gap: var(--space-4);
 		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
 	}
 
-	.date-title {
-		font-size: var(--text-xl);
-		font-weight: 700;
-		letter-spacing: var(--tracking-tight);
+	h2 {
+		font-size: 1.0625rem; /* 17 — Mac title3 */
+		font-weight: 650;
+		letter-spacing: -0.01em;
+	}
+
+	.sub {
+		margin-top: 2px;
+		font-size: var(--text-xs);
+		color: var(--muted);
+	}
+
+	.side {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--text-xs);
+		font-weight: 550;
+		color: var(--muted);
+	}
+
+	.sep {
+		width: 1px;
+		height: 14px;
+		margin: 0 var(--space-1);
+		background: var(--border-strong);
+	}
+
+	.kpis {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-4);
 		margin: 0;
 	}
 
-	.date-sub {
-		margin: var(--space-1) 0 0;
-		color: var(--muted);
-		font-size: var(--text-sm);
-	}
-
-	.date-side {
+	dt {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
-		color: var(--ink-secondary);
+		gap: 6px;
+		font-size: var(--text-xs);
+		font-weight: 550;
+		color: var(--muted);
+	}
+
+	dd {
+		margin: 2px 0 0;
+		font-size: 1.1875rem;
 		font-weight: 600;
-		font-size: var(--text-sm);
 	}
 
-	.side-sep {
-		width: 1px;
-		height: 18px;
-		background: var(--border);
-	}
-
-	.first-run {
+	.section-head,
+	.section-foot {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-3);
-		flex-wrap: wrap;
-		padding: var(--space-4) var(--space-5);
-		border: 1px solid var(--brand-soft);
-		border-radius: var(--radius-lg);
-		background: var(--brand-softer);
-	}
-
-	.fr-title {
-		font-weight: 650;
-		color: var(--ink);
-	}
-
-	.fr-cta {
-		color: var(--brand);
-		font-weight: 700;
-	}
-
-	/* ---- Flat KPI row ---- */
-	.kpis {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: var(--space-6);
-	}
-
-	.kpi {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		padding: var(--space-4);
-		background: var(--surface-alt);
-		border-radius: var(--radius-lg);
-	}
-
-	.k-icon {
-		display: inline-flex;
-		margin-bottom: var(--space-1);
-	}
-
-	.k-head {
 		font-size: var(--text-xs);
-		font-weight: 600;
 		color: var(--muted);
 	}
 
-	.k-value {
-		font-family: var(--font-rounded);
-		font-size: var(--text-xl);
-		font-weight: 650;
-		letter-spacing: var(--tracking-tight);
+	.section-head {
+		margin-bottom: var(--space-3);
+	}
+
+	.section-foot {
+		margin-top: var(--space-2);
+	}
+
+	.section-foot strong {
 		color: var(--ink);
-		font-variant-numeric: tabular-nums;
 	}
 
-	/* ---- Score + patterns: flat secondary row ---- */
-	.meta-row {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-5);
-		flex-wrap: wrap;
-		padding: var(--space-4) 0;
-		border-top: 1px solid var(--hairline);
-		border-bottom: 1px solid var(--hairline);
-	}
-
-	.meta-score {
-		font-family: var(--font-rounded);
-		font-size: var(--text-lg);
-		font-weight: 650;
-		color: var(--brand);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.meta-score-name {
-		color: var(--ink-secondary);
-		font-weight: 600;
-		font-size: var(--text-sm);
-		margin-right: var(--space-4);
-	}
-
-	.meta-item {
-		color: var(--muted);
-		font-size: var(--text-sm);
-	}
-
-	.meta-item .nums {
-		color: var(--ink-secondary);
-		font-weight: 650;
-	}
-
-	.period :global(.segmented) {
-		width: 200px;
-	}
-
-	.period :global(.segmented button) {
+	h3 {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: 4px;
+		gap: var(--space-2);
+		font-size: 0.875rem;
+		font-weight: 650;
+		letter-spacing: 0;
+		color: var(--ink);
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+		gap: var(--space-8) var(--space-10);
+		align-items: start;
 	}
 
 	.empty {
-		padding: var(--space-10);
-		text-align: center;
+		font-size: var(--text-sm);
 		color: var(--muted);
+	}
+
+	.empty strong {
+		display: block;
+		color: var(--ink);
+		font-weight: 600;
 	}
 
 	@media (max-width: 767px) {
 		.kpis {
-			grid-template-columns: repeat(2, 1fr);
-			gap: var(--space-4);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>
