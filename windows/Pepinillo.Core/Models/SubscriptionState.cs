@@ -30,4 +30,8 @@ public class SubscriptionStatus
     public string SourceStore { get; set; } = "MicrosoftStore";
 
     public System.DateTime? ExpirationDate { get; set; }
+
+    /// <summary>False when the server could not be asked, so this is a guess and not a plan.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsConfirmed { get; init; } = true;
 }

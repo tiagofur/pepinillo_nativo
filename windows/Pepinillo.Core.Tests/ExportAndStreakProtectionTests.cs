@@ -44,8 +44,8 @@ public class ExportAndStreakProtectionTests
             ElapsedSeconds = seconds,
             TargetDurationSeconds = 1500,
             IsCompleted = true,
-            StartedAt = dayUtc.Date.AddHours(12),
-            CompletedAt = dayUtc.Date.AddHours(12).AddSeconds(seconds)
+            StartedAt = dayUtc.AddHours(12),
+            CompletedAt = dayUtc.AddHours(12).AddSeconds(seconds)
         });
     }
 
@@ -128,7 +128,7 @@ public class ExportAndStreakProtectionTests
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
-        await SeedDayAsync(sessions, DateTime.UtcNow.Date);
+        await SeedDayAsync(sessions, LocalInstant.TodayUtc);
 
         var export = new ExportService();
         var entitlements = FreeEntitlements();
@@ -154,7 +154,7 @@ public class ExportAndStreakProtectionTests
     {
         await using var db = CreateDb();
         var sessions = new FocusSessionService(db);
-        var day = DateTime.UtcNow.Date;
+        var day = LocalInstant.TodayUtc;
         await SeedDayAsync(sessions, day);
 
         var export = new ExportService();
@@ -187,7 +187,7 @@ public class ExportAndStreakProtectionTests
         var sessions = new FocusSessionService(db, protection);
 
         // Mon 2026-08-03 is a Monday; build: Fri, Sat, (skip Sun), Mon
-        var monday = new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc);
+        var monday = LocalInstant.Utc(2026, 8, 3, 0, 0, 0);
         await SeedDayAsync(sessions, monday.AddDays(-3)); // Fri
         await SeedDayAsync(sessions, monday.AddDays(-2)); // Sat
         // Sunday missing
@@ -197,7 +197,7 @@ public class ExportAndStreakProtectionTests
 
         Assert.True(applied);
         Assert.Equal(4, current); // Fri+Sat+protected Sun+Mon
-        Assert.Equal(2, best); // raw best is Fri-Sat (or Mon alone) without protection
+        Assert.Equal(4, best); // The record includes protected days, as on iOS and macOS.
 
         var status = await protection.GetStatusAsync(monday);
         Assert.True(status.UsedThisWeek);
@@ -213,7 +213,7 @@ public class ExportAndStreakProtectionTests
         var protection = new StreakProtectionService(settings, entitlements);
         var sessions = new FocusSessionService(db, protection);
 
-        var monday = new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc);
+        var monday = LocalInstant.Utc(2026, 8, 3, 0, 0, 0);
         await SeedDayAsync(sessions, monday.AddDays(-3));
         await SeedDayAsync(sessions, monday.AddDays(-2));
         await SeedDayAsync(sessions, monday);
@@ -236,7 +236,7 @@ public class ExportAndStreakProtectionTests
 
         // Same ISO week (Mon 8/3–Sun 8/9): Mon, Wed, Fri active; Tue + Thu missing.
         // Walk from Fri: Fri → bridge Thu → Wed → Tue (second gap same week) stops.
-        var friday = new DateTime(2026, 8, 7, 0, 0, 0, DateTimeKind.Utc);
+        var friday = LocalInstant.Utc(2026, 8, 7, 0, 0, 0);
         await SeedDayAsync(sessions, friday.AddDays(-4)); // Mon 8/3
         await SeedDayAsync(sessions, friday.AddDays(-2)); // Wed 8/5
         await SeedDayAsync(sessions, friday); // Fri 8/7

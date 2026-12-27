@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,7 +8,6 @@ using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
 using Windows.Media.Core;
 using Windows.Media.Playback;
-using Windows.Storage;
 
 namespace Pepinillo.WinUI.Services;
 
@@ -22,6 +22,7 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
 
     private readonly List<SoundscapeTrack> _tracks;
     private readonly MediaPlayer _player;
+    private MediaPlayer? _chime;
     private readonly object _gate = new();
     private double _masterVolume = 0.7;
     private double _trackVolume = 1.0;
@@ -113,7 +114,9 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
 
     public void PlaySessionCompletionSound()
     {
-        // Optional short chime — not required for W3.
+        _chime ??= new MediaPlayer { Source = MediaSource.CreateFromUri(AssetUri("Sounds", "completion.wav")) };
+        _chime.PlaybackSession.Position = TimeSpan.Zero;
+        _chime.Play();
     }
 
     public async Task PlayAsync(string trackId, double volume, bool loop = true)
@@ -127,12 +130,14 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
         foreach (var t in _tracks)
             t.IsPlaying = false;
 
+        // Callers pass the master volume; multiplying it by itself made everything quiet.
         track.Volume = volume;
-        var target = Math.Clamp(volume * _masterVolume, 0, 1);
+        var target = Math.Clamp(volume, 0, 1);
 
         lock (_gate)
         {
-            _trackVolume = Math.Clamp(volume, 0, 1);
+            _masterVolume = target;
+            _trackVolume = 1;
             _playingTrackId = trackId;
             _isPaused = false;
             _statusMessage = null;
@@ -178,10 +183,9 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
     {
         CancelFade();
 
-        if (fade && IsPlayingOrPaused())
-        {
-            await FadeToAsync(0).ConfigureAwait(false);
-        }
+        // Something else started to play meanwhile: stopping now would cut it.
+        if (fade && IsPlayingOrPaused() && !await FadeToAsync(0).ConfigureAwait(false))
+            return;
 
         lock (_gate)
         {
@@ -216,8 +220,8 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
 
         CancelFade();
 
-        if (fade)
-            await FadeToAsync(0).ConfigureAwait(false);
+        if (fade && !await FadeToAsync(0).ConfigureAwait(false))
+            return;
 
         try { _player.Pause(); } catch { /* ignore */ }
 
@@ -282,6 +286,7 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
         try
         {
             _player.Dispose();
+            _chime?.Dispose();
         }
         catch
         {
@@ -296,27 +301,17 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
 
     private bool TrySetSource(string audioFileName)
     {
-        try
-        {
-            var uri = new Uri($"ms-appx:///Assets/Soundscapes/{audioFileName}");
-            _player.Source = MediaSource.CreateFromUri(uri);
-            return true;
-        }
-        catch
-        {
-            try
-            {
-                var file = StorageFile.GetFileFromApplicationUriAsync(
-                    new Uri($"ms-appx:///Assets/Soundscapes/{audioFileName}")).AsTask().GetAwaiter().GetResult();
-                _player.Source = MediaSource.CreateFromStorageFile(file);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        var uri = AssetUri("Soundscapes", audioFileName);
+        if (!File.Exists(uri.LocalPath))
+            return false;
+
+        _player.Source = MediaSource.CreateFromUri(uri);
+        return true;
     }
+
+    // A file path works with and without a package; ms-appx needs the package.
+    private static Uri AssetUri(string folder, string file) =>
+        new(Path.Combine(AppContext.BaseDirectory, "Assets", folder, file));
 
     private void CancelFade()
     {
@@ -332,7 +327,8 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
         _fadeCts = null;
     }
 
-    private async Task FadeToAsync(double targetVolume)
+    /// <summary>False when another command took over before the end.</summary>
+    private async Task<bool> FadeToAsync(double targetVolume)
     {
         targetVolume = Math.Clamp(targetVolume, 0, 1);
         var cts = new CancellationTokenSource();
@@ -358,10 +354,12 @@ public sealed class WindowsMediaPlayerService : IAudioPlayerService, IDisposable
                 try { _player.Volume = Math.Clamp(v, 0, 1); } catch { /* ignore */ }
                 await Task.Delay(stepMs, token).ConfigureAwait(false);
             }
+
+            return true;
         }
         catch (OperationCanceledException)
         {
-            // superseded by another fade/command
+            return false;
         }
     }
 }

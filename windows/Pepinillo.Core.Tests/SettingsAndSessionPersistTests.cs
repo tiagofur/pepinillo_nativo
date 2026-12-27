@@ -112,7 +112,7 @@ public class SettingsAndSessionPersistTests
         var service = new FocusSessionService(db);
         var taskId = Guid.NewGuid();
 
-        var started = DateTime.UtcNow.Date.AddHours(10);
+        var started = LocalInstant.TodayUtc.AddHours(10);
         var session = new FocusSession
         {
             Mode = FocusMode.Pomodoro,
@@ -145,7 +145,7 @@ public class SettingsAndSessionPersistTests
             Mode = FocusMode.Flowtime,
             ElapsedSeconds = 900,
             IsCompleted = true,
-            StartedAt = DateTime.UtcNow.Date.AddHours(8)
+            StartedAt = LocalInstant.TodayUtc.AddHours(8)
         };
         await service.SaveSessionAsync(session);
         await service.UpdateJournalAsync(session.Id, "Felt focused", 5);
@@ -157,11 +157,11 @@ public class SettingsAndSessionPersistTests
     }
 
     [Fact]
-    public async Task Analytics_Streaks_ShouldCountConsecutiveUtcDays()
+    public async Task Analytics_Streaks_ShouldCountConsecutiveLocalDays()
     {
         await using var db = CreateDb();
         var service = new FocusSessionService(db);
-        var today = new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc);
+        var today = LocalInstant.Utc(2026, 8, 3, 0, 0, 0);
 
         // Day -2, -1, today
         for (var i = 2; i >= 0; i--)
@@ -186,7 +186,7 @@ public class SettingsAndSessionPersistTests
     {
         await using var db = CreateDb();
         var service = new FocusSessionService(db);
-        var day = new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc);
+        var day = LocalInstant.Utc(2026, 8, 1, 0, 0, 0);
 
         await service.SaveSessionAsync(new FocusSession
         {
@@ -234,11 +234,11 @@ public class SettingsAndSessionPersistTests
     {
         var loc = new LocalizationService();
         loc.SetLanguage("es");
-        Assert.Equal("Configuración", loc.GetString("Settings.Title"));
+        Assert.Equal("Configuración", loc.GetString("Nav.Settings"));
         loc.SetLanguage("pt");
-        Assert.Equal("Configurações", loc.GetString("Settings.Title"));
+        Assert.Equal("Configurações", loc.GetString("Nav.Settings"));
         loc.SetLanguage("en");
-        Assert.Equal("Settings", loc.GetString("Settings.Title"));
+        Assert.Equal("Settings", loc.GetString("Nav.Settings"));
     }
 
     [Fact]
@@ -266,9 +266,9 @@ public class SettingsAndSessionPersistTests
         var loc = new LocalizationService();
         var critical = new[]
         {
-            "Settings.Title",
+            "Nav.Settings",
             "Focus.Title",
-            "Tasks.Title",
+            "Nav.PlanAll",
             "Analytics.Title",
             "Paywall.Title",
             "Onboarding.GetStarted",
@@ -300,12 +300,12 @@ public class SettingsAndSessionPersistTests
 
         loc.SetLanguage("es");
         var esTitle = loc.GetString("Onboarding.StepTitle0");
-        Assert.Equal("Bienvenido a Pepinillo", esTitle);
+        Assert.Equal("Te damos la bienvenida a Pepinillo", esTitle);
         Assert.NotEqual(enTitle, esTitle);
 
         loc.SetLanguage("pt");
         var ptTitle = loc.GetString("Onboarding.StepTitle0");
-        Assert.Equal("Bem-vindo ao Pepinillo", ptTitle);
+        Assert.Equal("Boas-vindas ao Pepinillo", ptTitle);
         Assert.NotEqual(enTitle, ptTitle);
     }
 

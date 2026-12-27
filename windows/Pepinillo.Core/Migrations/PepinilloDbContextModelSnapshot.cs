@@ -101,6 +101,9 @@ namespace Pepinillo.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("CompletedMinutes")
                         .HasColumnType("INTEGER");
 
@@ -143,11 +146,16 @@ namespace Pepinillo.Core.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DueDate");
 
                     b.HasIndex("ParentTaskId");
 
@@ -160,6 +168,13 @@ namespace Pepinillo.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AppearanceMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<bool>("AutoPlaySoundscapeOnFocus")
                         .HasColumnType("INTEGER");
 
@@ -169,8 +184,28 @@ namespace Pepinillo.Core.Migrations
                     b.Property<bool>("AutoStartFocusSessions")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("CelebrateStreakRecords")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<bool>("CompactMiniTimerAlwaysOnTop")
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("DailyReminderEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DailyReminderMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(540);
+
+                    b.Property<string>("DefaultSection")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Focus");
 
                     b.Property<string>("DeviceId")
                         .HasMaxLength(64)
@@ -194,11 +229,19 @@ namespace Pepinillo.Core.Migrations
                     b.Property<bool>("HasCompletedOnboarding")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("LaunchAtWindowsStartup")
+                    b.Property<bool>("KeepScreenOn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("LastCelebratedStreak")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastSyncAtUtc")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("LaunchAtWindowsStartup")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("LongBreakInterval")
                         .HasColumnType("INTEGER");
@@ -206,12 +249,12 @@ namespace Pepinillo.Core.Migrations
                     b.Property<int>("LongBreakMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("MiniTimerHeight")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("MiniTimerHotkey")
                         .IsRequired()
                         .HasColumnType("TEXT");
-
-                    b.Property<int?>("MiniTimerHeight")
-                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("MiniTimerWidth")
                         .HasColumnType("INTEGER");
@@ -224,6 +267,18 @@ namespace Pepinillo.Core.Migrations
 
                     b.Property<bool>("MinimizeToSystemTrayOnClose")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("OpenWindowHotkey")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Ctrl+Alt+P");
+
+                    b.Property<bool>("PlayCompletionSound")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("PlayPauseHotkey")
                         .IsRequired()
@@ -246,6 +301,13 @@ namespace Pepinillo.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("QuickCaptureHotkey")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Ctrl+Alt+T");
+
                     b.Property<string>("SelectedTheme")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -254,12 +316,24 @@ namespace Pepinillo.Core.Migrations
                     b.Property<int>("ShortBreakMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("ShowJournalAfterSession")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("SkipHotkey")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<double>("SoundscapesMasterVolume")
                         .HasColumnType("REAL");
+
+                    b.Property<string>("StopHotkey")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Ctrl+Alt+X");
 
                     b.Property<int>("StreakProtectionUsesThisWeek")
                         .HasColumnType("INTEGER");
@@ -273,7 +347,16 @@ namespace Pepinillo.Core.Migrations
                     b.Property<int>("TimeBlockingMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("UsageStatisticsEnabled")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("UseMicaBackdrop")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("WeeklyRecapEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ZenMode")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");

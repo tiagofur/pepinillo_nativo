@@ -8,6 +8,9 @@ namespace Pepinillo.Core.Services;
 /// </summary>
 public interface IEntitlementService
 {
+    /// <summary>The plan changed: what is locked has to be read again. May arrive on any thread.</summary>
+    event System.EventHandler? Changed;
+
     SubscriptionStatus? CachedStatus { get; }
 
     EntitlementTier CurrentTier { get; }

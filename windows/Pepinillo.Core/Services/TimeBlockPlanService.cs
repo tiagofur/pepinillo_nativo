@@ -73,6 +73,20 @@ public class TimeBlockPlanService : ITimeBlockPlanService
         return block;
     }
 
+    public async Task UpdateAsync(Guid id, DateTime startAtUtc, int durationMinutes, string? title, Guid? taskItemId)
+    {
+        var block = await _db.PlannedTimeBlocks.FindAsync(id);
+        if (block == null)
+            return;
+
+        block.StartAtUtc = NormalizeUtc(startAtUtc);
+        block.DurationMinutes = Math.Clamp(durationMinutes, 5, 12 * 60);
+        if (!string.IsNullOrWhiteSpace(title))
+            block.Title = title.Trim();
+        block.TaskItemId = taskItemId;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var existing = await _db.PlannedTimeBlocks.FindAsync(id);

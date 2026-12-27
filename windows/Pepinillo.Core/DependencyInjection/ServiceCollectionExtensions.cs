@@ -26,14 +26,14 @@ public static class ServiceCollectionExtensions
             optionsLifetime: ServiceLifetime.Singleton);
 
         services.AddSingleton<IAuthTokenStore, MemoryAuthTokenStore>();
-        services.AddSingleton<IFocusEngineService, FocusEngineService>();
+        services.AddSingleton<IFocusEngineService>(_ => new FocusEngineService());
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<IFocusAssistService, FocusAssistService>();
         services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
         services.AddSingleton<ISoundscapeSessionCoordinator, SoundscapeSessionCoordinator>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        services.AddSingleton(_ => new System.Net.Http.HttpClient());
+        services.AddSingleton(_ => new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) });
         services.AddSingleton<IBackendApiClient, BackendApiClient>();
         services.AddSingleton<IStoreCommerceService, StoreCommerceService>();
         services.AddSingleton<IEntitlementService, EntitlementService>();
@@ -45,10 +45,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ITimeBlockPlanService, TimeBlockPlanService>();
         services.AddSingleton<ISyncService, SyncService>();
         services.AddSingleton<IReflectService, ReflectService>();
+        services.AddSingleton<IFocusStatisticsService, FocusStatisticsService>();
         services.AddSingleton<IModeIntelligenceService, ModeIntelligenceService>();
 
         services.AddSingleton<FocusViewModel>();
-        services.AddTransient<TasksViewModel>();
+        services.AddSingleton<PlanViewModel>(sp => new PlanViewModel(
+            sp.GetRequiredService<ITaskService>(),
+            sp.GetRequiredService<ILocalizationService>(),
+            sp.GetRequiredService<IEntitlementService>()));
+        services.AddTransient<DashboardViewModel>();
+        services.AddTransient<StatisticsViewModel>();
         services.AddTransient<CalendarViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddTransient<AnalyticsViewModel>();

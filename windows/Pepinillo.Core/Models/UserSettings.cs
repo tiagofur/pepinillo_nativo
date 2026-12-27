@@ -53,10 +53,11 @@ public class UserSettings
     /// <summary>Last mini-timer height. Null = default 120.</summary>
     public int? MiniTimerHeight { get; set; }
 
-    // Global hotkeys (rebindable in Settings; see HotkeyChordParser)
-    public string PlayPauseHotkey { get; set; } = "Win+Shift+P";
-    public string SkipHotkey { get; set; } = "Win+Shift+S";
-    public string MiniTimerHotkey { get; set; } = "Win+Shift+M";
+    // Global hotkeys (rebindable in Settings; see HotkeyChordParser).
+    // Win+Shift+S, M and P belong to Windows itself.
+    public string PlayPauseHotkey { get; set; } = "Ctrl+Alt+F";
+    public string SkipHotkey { get; set; } = "Ctrl+Alt+S";
+    public string MiniTimerHotkey { get; set; } = "Ctrl+Alt+M";
 
     /// <summary>UI language preference: en, es, pt (BCP-47 short tags).</summary>
     public string PreferredLanguage { get; set; } = "en";
@@ -88,4 +89,34 @@ public class UserSettings
     /// Chosen during onboarding; applied on Focus when idle and entitled.
     /// </summary>
     public string PreferredFocusMode { get; set; } = "Pomodoro";
+
+    /// <summary>System, Light or Dark. Empty = derive it from <see cref="SelectedTheme"/> (rows from before the split).</summary>
+    public string AppearanceMode { get; set; } = string.Empty;
+
+    /// <summary>Section opened at launch: Focus, Plan or Dashboard.</summary>
+    public string DefaultSection { get; set; } = "Focus";
+
+    /// <summary>Focus stage without chips or stats.</summary>
+    public bool ZenMode { get; set; }
+
+    public bool KeepScreenOn { get; set; } = true;
+    public bool PlayCompletionSound { get; set; } = true;
+    public bool ShowJournalAfterSession { get; set; } = true;
+
+    public bool DailyReminderEnabled { get; set; }
+    /// <summary>Local time of the daily reminder, in minutes after midnight.</summary>
+    public int DailyReminderMinutes { get; set; } = 9 * 60;
+    /// <summary>Sundays at 18:00 local time.</summary>
+    public bool WeeklyRecapEnabled { get; set; }
+
+    public bool CelebrateStreakRecords { get; set; } = true;
+    /// <summary>Last streak length celebrated, so a record is announced once.</summary>
+    public int LastCelebratedStreak { get; set; }
+
+    /// <summary>Opt-in: records which app is in front while a session runs. Local only.</summary>
+    public bool UsageStatisticsEnabled { get; set; }
+
+    public string QuickCaptureHotkey { get; set; } = "Ctrl+Alt+T";
+    public string StopHotkey { get; set; } = "Ctrl+Alt+X";
+    public string OpenWindowHotkey { get; set; } = "Ctrl+Alt+P";
 }

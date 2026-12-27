@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
@@ -23,7 +24,7 @@ public class SettingsService : ISettingsService
         var settings = await _dbContext.UserSettings.FirstOrDefaultAsync(s => s.Id == 1);
         if (settings == null)
         {
-            settings = new UserSettings { Id = 1 };
+            settings = new UserSettings { Id = 1, PreferredLanguage = SystemLanguage() };
             _dbContext.UserSettings.Add(settings);
             await _dbContext.SaveChangesAsync();
         }
@@ -31,6 +32,15 @@ public class SettingsService : ISettingsService
         _cache = settings;
         return settings;
     }
+
+    /// <summary>First launch speaks the language of Windows when the app has it.</summary>
+    private static string SystemLanguage() =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+        {
+            "es" => "es",
+            "pt" => "pt",
+            _ => "en"
+        };
 
     public async Task SaveSettingsAsync(UserSettings settings)
     {
@@ -79,6 +89,21 @@ public class SettingsService : ISettingsService
             existing.StreakProtectionUsesThisWeek = settings.StreakProtectionUsesThisWeek;
             existing.HasCompletedOnboarding = settings.HasCompletedOnboarding;
             existing.PreferredFocusMode = settings.PreferredFocusMode;
+            existing.AppearanceMode = settings.AppearanceMode;
+            existing.DefaultSection = settings.DefaultSection;
+            existing.ZenMode = settings.ZenMode;
+            existing.KeepScreenOn = settings.KeepScreenOn;
+            existing.PlayCompletionSound = settings.PlayCompletionSound;
+            existing.ShowJournalAfterSession = settings.ShowJournalAfterSession;
+            existing.DailyReminderEnabled = settings.DailyReminderEnabled;
+            existing.DailyReminderMinutes = settings.DailyReminderMinutes;
+            existing.WeeklyRecapEnabled = settings.WeeklyRecapEnabled;
+            existing.CelebrateStreakRecords = settings.CelebrateStreakRecords;
+            existing.LastCelebratedStreak = settings.LastCelebratedStreak;
+            existing.UsageStatisticsEnabled = settings.UsageStatisticsEnabled;
+            existing.QuickCaptureHotkey = settings.QuickCaptureHotkey;
+            existing.StopHotkey = settings.StopHotkey;
+            existing.OpenWindowHotkey = settings.OpenWindowHotkey;
             _cache = existing;
         }
         else

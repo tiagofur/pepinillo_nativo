@@ -15,7 +15,7 @@ public partial class PaywallViewModel : ObservableObject
     private readonly ISettingsService? _settings;
 
     [ObservableProperty]
-    private string _currentTierLabel = "Current tier: Free";
+    private string _currentTierLabel = "Your plan: Free";
 
     [ObservableProperty]
     private string _statusMessage = string.Empty;
@@ -33,9 +33,6 @@ public partial class PaywallViewModel : ObservableObject
     private string _everywhereAnnualPrice = ProductCatalog.EverywhereAnnualPriceDisplay;
 
     [ObservableProperty]
-    private string _priceDisclaimer = ProductCatalog.PriceDisclaimer;
-
-    [ObservableProperty]
     private string _pepinilloPlusPurchaseType = ProductCatalog.PepinilloPlusPurchaseType;
 
     [ObservableProperty]
@@ -46,15 +43,7 @@ public partial class PaywallViewModel : ObservableObject
 
     [ObservableProperty]
     private string _freeBlurbLabel =
-        "Free includes Pomodoro, Stopwatch, 3 active tasks, and 7-day analytics. Upgrade for Flowtime, Time Blocking, unlimited tasks, premium themes, soundscapes, and cloud sync.";
-
-    [ObservableProperty]
-    private string _plusFeaturesLabel =
-        "Flowtime, Time Blocking, unlimited local tasks, premium themes (Forest, Ocean, Sunset), premium soundscapes, desktop power features.";
-
-    [ObservableProperty]
-    private string _everywhereFeaturesLabel =
-        "Cloud sync across platforms, AI reports, and cross-device entitlement.";
+        "The free plan includes Pomodoro, Stopwatch, 10 open tasks and 7 days of statistics.";
 
     [ObservableProperty]
     private string _subscriptionLabel = "Subscription";
@@ -75,7 +64,7 @@ public partial class PaywallViewModel : ObservableObject
     private string _manageStoreLabel = "Manage purchases in Microsoft Store";
 
     [ObservableProperty]
-    private string _notASubscriptionLabel = "One-time purchase — not a subscription";
+    private string _notASubscriptionLabel = "One-time purchase, for this Windows account";
 
     /// <summary>Inverse of <see cref="IsBusy"/> for XAML IsEnabled bindings.</summary>
     public bool CanInteract => !IsBusy;
@@ -111,7 +100,7 @@ public partial class PaywallViewModel : ObservableObject
         }
         catch
         {
-            CurrentTierLabel = T("Paywall.CurrentTierFree", "Current tier: Free");
+            CurrentTierLabel = T("Paywall.CurrentTierFree", "Your plan: Free");
             IsFreeTier = true;
         }
     }
@@ -150,12 +139,12 @@ public partial class PaywallViewModel : ObservableObject
             }
             else if (!string.IsNullOrWhiteSpace(_commerce.LastError))
             {
-                StatusMessage = _commerce.LastError!;
+                StatusMessage = T("Paywall.RestoreUnavailable",
+                    "Could not check your purchases. Check your connection and that you are signed in to Microsoft Store.");
             }
             else
             {
-                StatusMessage = T("Paywall.RestoreNone",
-                    "No active purchases found. You're on Free — upgrade anytime.");
+                StatusMessage = T("Paywall.RestoreNone", "No active purchases found. You are on the free plan.");
             }
         }
         catch (Exception ex)
@@ -205,13 +194,9 @@ public partial class PaywallViewModel : ObservableObject
 
     private void ApplyTierToUi(SubscriptionStatus status)
     {
-        var source = string.IsNullOrWhiteSpace(status.SourceStore)
-            ? "local"
-            : status.SourceStore;
         CurrentTierLabel = string.Format(
-            T("Paywall.CurrentTier", "Current tier: {0} · source: {1}"),
-            FormatTier(status.Tier),
-            source);
+            T("Paywall.CurrentTier", "Your plan: {0}"),
+            FormatTier(status.Tier));
         IsFreeTier = status.Tier == EntitlementTier.Free;
     }
 
@@ -253,18 +238,17 @@ public partial class PaywallViewModel : ObservableObject
             }
         }
 
-        TitleLabel = T("Paywall.Title", "Upgrade Pepinillo");
+        TitleLabel = T("Paywall.Title", "More room to focus");
         FreeBlurbLabel = T("Paywall.FreeBlurb", FreeBlurbLabel);
-        PlusFeaturesLabel = T("Paywall.PlusFeatures", PlusFeaturesLabel);
-        EverywhereFeaturesLabel = T("Paywall.EverywhereFeatures", EverywhereFeaturesLabel);
         SubscriptionLabel = T("Paywall.Subscription", "Subscription");
+        EverywhereMonthlyPrice = string.Format(T("Paywall.PerMonth", "{0}/month"), ProductCatalog.EverywhereMonthlyPriceDisplay);
+        EverywhereAnnualPrice = string.Format(T("Paywall.PerYear", "{0}/year"), ProductCatalog.EverywhereAnnualPriceDisplay);
         BuyPlusLabel = T("Paywall.BuyPlus", "Buy Pepinillo+");
-        SubscribeMonthlyLabel = T("Paywall.SubscribeMonthly", "Subscribe monthly");
-        SubscribeAnnualLabel = T("Paywall.SubscribeAnnual", "Subscribe annual");
+        SubscribeMonthlyLabel = T("Paywall.SubscribeMonthly", "Monthly");
+        SubscribeAnnualLabel = T("Paywall.SubscribeAnnual", "Yearly");
         RestoreLabel = T("Paywall.Restore", "Restore purchases");
         ManageStoreLabel = T("Paywall.ManageStore", "Manage purchases in Microsoft Store");
-        NotASubscriptionLabel = T("Paywall.NotASubscription",
-            "One-time purchase — not a subscription");
+        NotASubscriptionLabel = T("Paywall.NotASubscription", "One-time purchase, for this Windows account");
 
         // Prefer localized one-time badge over catalog English when available.
         PepinilloPlusPurchaseType = NotASubscriptionLabel;

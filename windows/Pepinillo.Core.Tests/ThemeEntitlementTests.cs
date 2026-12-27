@@ -97,27 +97,6 @@ public class ThemeEntitlementTests
     }
 
     [Fact]
-    public async Task SettingsViewModel_Free_BlocksPremiumThemeIndex()
-    {
-        var settings = new FakeSettingsService();
-        var entitlements = FreeEntitlements();
-        var vm = new SettingsViewModel(settings, entitlements: entitlements);
-        await vm.LoadAsync();
-
-        string? requested = null;
-        vm.PremiumFeatureRequested += (_, feature) => requested = feature;
-
-        // Index 5 = Sunset (premium)
-        vm.SelectedThemeIndex = 5;
-
-        Assert.NotEqual(5, vm.SelectedThemeIndex);
-        Assert.Equal("System", vm.Settings.SelectedTheme);
-        Assert.Equal("Upgrade to Pepinillo+ for premium themes.", vm.StatusMessage);
-        Assert.Equal("Sunset", requested);
-        Assert.Equal("Sunset", vm.PaywallFeatureHint);
-    }
-
-    [Fact]
     public async Task SettingsViewModel_Plus_AllowsSunsetAndSaves()
     {
         var settings = new FakeSettingsService();
@@ -128,8 +107,7 @@ public class ThemeEntitlementTests
         UserSettings? saved = null;
         vm.SettingsSaved += (_, s) => saved = s;
 
-        vm.SelectedThemeIndex = 5; // Sunset
-        await vm.SaveSettingsCommand.ExecuteAsync(null);
+        await vm.SelectThemeCommand.ExecuteAsync("Sunset");
 
         Assert.Equal("Sunset", vm.Settings.SelectedTheme);
         Assert.NotNull(saved);

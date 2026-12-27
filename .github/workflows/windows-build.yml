@@ -109,3 +109,31 @@ jobs:
           windows/Pepinillo.WinUI/AppPackages/**
         if-no-files-found: warn
         retention-days: 14
+
+  ui-tour:
+    name: UI tour (opens every section)
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET 9
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Run the app with sample data
+      shell: pwsh
+      run: |
+        Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+        ./windows/scripts/ui-tour.ps1
+
+    - name: Upload pictures
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: pepinillo-windows-ui-tour
+        path: windows/artifacts/ui-tour/**
+        if-no-files-found: warn
+        retention-days: 14

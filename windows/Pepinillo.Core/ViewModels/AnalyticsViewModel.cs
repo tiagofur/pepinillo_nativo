@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pepinillo.Core.Models;
 using Pepinillo.Core.Services;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.ViewModels;
 
@@ -149,7 +150,8 @@ public partial class AnalyticsViewModel : ObservableObject
         await ApplyLanguageAsync();
 
         var utcNow = DateTime.UtcNow;
-        var today = utcNow.Date;
+        var today = LocalDay.Of(utcNow);
+        var rangeEnd = LocalDay.StartUtc(today.AddDays(1));
 
         // Free: clamp analytics history to 7 days; Plus: unrestricted recent + wider window.
         var isPremium = _entitlements?.IsPremium == true;
@@ -157,14 +159,14 @@ public partial class AnalyticsViewModel : ObservableObject
         CanViewPeriodReviews = isPremium;
         ShowReviewPaywallTeaser = !isPremium;
         HistoryWindowDays = isPremium ? 30 : EntitlementService.FreeAnalyticsHistoryDays;
-        var rangeStart = today.AddDays(-(HistoryWindowDays - 1));
+        var rangeStart = LocalDay.StartUtc(today.AddDays(-(HistoryWindowDays - 1)));
 
         TodayFocusMinutes = await _sessionService.GetTodayFocusMinutesAsync(utcNow);
-        var rangeSeconds = await _sessionService.GetTotalFocusSecondsAsync(rangeStart, today.AddDays(1));
+        var rangeSeconds = await _sessionService.GetTotalFocusSecondsAsync(rangeStart, rangeEnd);
         SevenDayFocusHours = Math.Round(rangeSeconds / 3600.0, 1);
         WeeklyFocusHours = (int)Math.Floor(SevenDayFocusHours);
 
-        var (current, best, protectionApplied) = await _sessionService.GetStreaksAsync(today);
+        var (current, best, protectionApplied) = await _sessionService.GetStreaksAsync(utcNow);
         CurrentStreakDays = current;
         BestStreakDays = best;
         StreakProtectionApplied = protectionApplied;
@@ -173,9 +175,14 @@ public partial class AnalyticsViewModel : ObservableObject
         {
             var status = await _streakProtection.GetStatusAsync(utcNow);
             var appliedSuffix = T("Analytics.ProtectionApplied", " · Applied to current streak");
-            StreakProtectionCaption = protectionApplied
-                ? status.Caption + appliedSuffix
-                : status.Caption;
+            var caption = !status.IsPremium
+                ? T("Analytics.StreakProtectionUpgrade", "Pepinillo+ protects your streak one day a week")
+                : status.UsedThisWeek
+                    ? T("Analytics.StreakProtectionUsed", "This week's free day already protected your streak")
+                    : T("Analytics.StreakProtectionPremium", "You can miss one day this week without losing your streak");
+            StreakProtectionCaption = protectionApplied && !status.UsedThisWeek
+                ? caption + appliedSuffix
+                : caption;
         }
         else
         {
@@ -185,7 +192,7 @@ public partial class AnalyticsViewModel : ObservableObject
                     "Upgrade for streak protection (1 skip / week)");
         }
 
-        var breakdown = await _sessionService.GetModeBreakdownAsync(rangeStart, today.AddDays(1));
+        var breakdown = await _sessionService.GetModeBreakdownAsync(rangeStart, rangeEnd);
         ModeBreakdown = new ObservableCollection<ModeBreakdownItem>(breakdown);
 
         var recentLimit = isPremium ? 50 : 15;
@@ -193,7 +200,7 @@ public partial class AnalyticsViewModel : ObservableObject
         if (!isPremium)
         {
             var freeCutoff = today.AddDays(-(EntitlementService.FreeAnalyticsHistoryDays - 1));
-            recent = recent.FindAll(s => s.StartedAt.Date >= freeCutoff);
+            recent = recent.FindAll(s => LocalDay.Of(s.StartedAt) >= freeCutoff);
         }
 
         RecentSessions = new ObservableCollection<FocusSession>(recent);
@@ -202,6 +209,12 @@ public partial class AnalyticsViewModel : ObservableObject
         if (_reflectService != null)
         {
             var achievements = await _reflectService.GetAchievementsAsync(utcNow);
+            foreach (var achievement in achievements)
+            {
+                achievement.Title = T($"Achievement.{achievement.Id}", achievement.Title);
+                achievement.Description = T($"Achievement.{achievement.Id}.Hint", achievement.Description);
+            }
+
             Achievements = new ObservableCollection<AchievementProgress>(achievements);
 
             WeeklyReview = await _reflectService.GetWeeklyReviewAsync(utcNow, includeDetails: isPremium);
@@ -259,14 +272,15 @@ public partial class AnalyticsViewModel : ObservableObject
         }
 
         var utcNow = DateTime.UtcNow;
-        var today = utcNow.Date;
+        var today = LocalDay.Of(utcNow);
+        var rangeEnd = LocalDay.StartUtc(today.AddDays(1));
         // Premium: last 365 days of completed sessions.
-        var rangeStart = today.AddDays(-364);
-        var sessions = await _sessionService.GetSessionsInRangeAsync(rangeStart, today.AddDays(1)).ConfigureAwait(true);
+        var rangeStart = LocalDay.StartUtc(today.AddDays(-364));
+        var sessions = await _sessionService.GetSessionsInRangeAsync(rangeStart, rangeEnd).ConfigureAwait(true);
         // Oldest first for readable exports.
         sessions.Sort((a, b) => a.StartedAt.CompareTo(b.StartedAt));
 
-        var stamp = utcNow.ToString("yyyyMMdd");
+        var stamp = today.ToString("yyyyMMdd");
         if (format == "csv")
         {
             var csv = _exportService.BuildSessionsCsv(sessions);

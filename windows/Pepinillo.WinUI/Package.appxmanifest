@@ -19,8 +19,10 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap5 rescap">
+  IgnorableNamespaces="uap uap5 com desktop rescap">
 
   <Identity
     Name="Pepinillo.DeepWork"
@@ -59,8 +61,18 @@
           Square310x310Logo="Assets\Square310x310Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0F3D2E" />
       </uap:VisualElements>
-      <!-- Toast display via Windows App SDK AppNotificationManager (in-process NotificationInvoked for actions). -->
       <Extensions>
+        <!-- AppNotificationManager.Register needs this pair in a package: without it there are no notifications. -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="8B1F0A52-6C0E-4C1B-9D57-3E2A7C94B6D1" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Pepinillo.WinUI.exe" Arguments="----AppNotificationActivated:" DisplayName="Pepinillo">
+              <com:Class Id="8B1F0A52-6C0E-4C1B-9D57-3E2A7C94B6D1" DisplayName="Pepinillo" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
         <!-- TaskId must match WindowsStartupService.StartupTaskId -->
         <uap5:Extension Category="windows.startupTask">
           <uap5:StartupTask

@@ -82,7 +82,7 @@ public partial class OnboardingViewModel : ObservableObject
     {
         0 => T("Onboarding.StepTitle0", "Welcome to Pepinillo"),
         1 => T("Onboarding.StepTitle1", "Four ways to focus"),
-        2 => T("Onboarding.StepTitle2", "Desktop power"),
+        2 => T("Onboarding.StepTitle2", "At home on your desktop"),
         3 => T("Onboarding.StepTitle3", "Optional account"),
         4 => T("Onboarding.StepTitle4", "You're ready"),
         _ => T("Onboarding.StepTitle0", "Welcome to Pepinillo")
@@ -90,27 +90,18 @@ public partial class OnboardingViewModel : ObservableObject
 
     public string StepBody => CurrentStep switch
     {
-        0 => T("Onboarding.StepBody0",
-            "Deep Work OS for Windows — timers, tasks, analytics, and ambient soundscapes. Built for long sessions at your desk."),
-        1 => T("Onboarding.StepBody1",
-            "Pick a default mode. Pomodoro and Stopwatch are free. Flowtime and Time Blocking unlock with Pepinillo+."),
-        2 => T("Onboarding.StepBody2",
-            "Close to the tray, use global hotkeys, and keep a mini timer on top while you work in other apps."),
-        3 => T("Onboarding.StepBody3",
-            "Stay local forever, or sign in later for Everywhere cloud session sync. You can skip this for now."),
-        4 => T("Onboarding.StepBody4",
-            "Start a session from Focus. Open Settings anytime to replay this guide or tune durations and hotkeys."),
+        0 => T("Onboarding.StepBody0", "A timer, your tasks and your progress in one place, to work on one thing at a time."),
+        1 => T("Onboarding.StepBody1", "Pick the one you want to start with. You can switch any time."),
+        2 => T("Onboarding.StepBody2", "Pepinillo stays close while you work in other programs."),
+        3 => T("Onboarding.StepBody3", "Everything works without an account. Sign in later if you want to sync sessions."),
+        4 => T("Onboarding.StepBody4", "Choose a task, press Start and forget about the clock."),
         _ => string.Empty
     };
 
-    public string DesktopTrayLine => T("Onboarding.DesktopTray",
-        "System tray — minimize or close keeps Pepinillo running in the background.");
-    public string DesktopHotkeysLine => T("Onboarding.DesktopHotkeys",
-        "Hotkeys — Win+Shift+P play/pause · Win+Shift+S skip break · Win+Shift+M mini timer.");
-    public string DesktopMiniLine => T("Onboarding.DesktopMini",
-        "Mini timer — compact always-on-top overlay for multi-tasking.");
-    public string AccountTeaserLine => T("Onboarding.AccountTeaser",
-        "Account is optional. Free and paid local features work offline without signing in.");
+    public string DesktopTrayLine => T("Onboarding.DesktopTray", "Close the window and the timer keeps running next to the clock.");
+    public string DesktopHotkeysLine => T("Onboarding.DesktopHotkeys", "From any program: Ctrl+Alt+F starts or pauses, Ctrl+Alt+T captures a task.");
+    public string DesktopMiniLine => T("Onboarding.DesktopMini", "The mini timer (Ctrl+Alt+M) stays on top of your windows.");
+    public string AccountTeaserLine => T("Onboarding.AccountTeaser", "Your tasks and sessions are stored on this computer.");
     public string SkipLabel => T("Onboarding.Skip", "Skip");
     public string BackLabel => T("Onboarding.Back", "Back");
 
@@ -123,15 +114,15 @@ public partial class OnboardingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Applies preferred language from settings so step titles/bodies recompute.
+    /// Starts from the saved language and mode, so replaying the guide keeps both.
     /// </summary>
-    public async Task ApplyLanguageFromSettingsAsync()
+    public async Task ApplySettingsAsync()
     {
-        if (_localizer == null) return;
         try
         {
             var settings = await _settingsService.GetSettingsAsync();
-            _localizer.SetLanguage(settings.PreferredLanguage);
+            SelectMode(settings.PreferredFocusMode);
+            _localizer?.SetLanguage(settings.PreferredLanguage);
             NotifyLocalizedProperties();
         }
         catch

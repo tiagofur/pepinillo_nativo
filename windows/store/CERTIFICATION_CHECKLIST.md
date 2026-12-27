@@ -5,7 +5,7 @@ Use before submitting a package flight or public release. Mark items only after 
 ## 1. Launch & stability
 
 - [ ] Cold start completes without crash (first run + subsequent runs)
-- [ ] No unhandled exceptions on main navigation (Focus, Tasks, Analytics, Soundscapes, Settings, Account, Paywall)
+- [ ] No unhandled exceptions on main navigation (Focus, Plan, Dashboard, Statistics, Calendar, Settings, Account, Help, Paywall)
 - [ ] App survives minimize / restore / close-to-tray (if tray enabled)
 - [ ] Uninstall via Settings → Apps leaves no blocking error
 
@@ -14,7 +14,7 @@ Use before submitting a package flight or public release. Mark items only after 
 - [ ] Airplane mode / no network: Focus sessions start, pause, complete
 - [ ] Tasks CRUD works offline
 - [ ] Settings persist after restart offline
-- [ ] Analytics shows local data without backend
+- [ ] Dashboard and Statistics show local data without backend
 - [ ] No forced login wall for free features
 
 ## 3. Privacy & legal
@@ -59,7 +59,7 @@ Full Narrator + keyboard + scale smoke steps: [A11Y_SMOKE.md](./A11Y_SMOKE.md). 
 - [ ] Tasks accelerator: `Ctrl+N` focuses new task title field
 - [ ] High contrast theme: cards/timer use ThemeResource text; CTAs remain usable
 - [ ] Text scale 200% (or strong OS scaling): no critical clipped Start / Save / Buy CTAs
-- [ ] Meaningful `AutomationProperties.Name` on primary controls (Focus modes/Start/Pause/Stop/Skip/journal, Tasks filters/add/complete/delete, Paywall buy/subscribe/restore/manage, Settings toggles/hotkeys/Save, Analytics export/upgrade, Account auth/sync, Soundscapes play/stop/volume, Mini timer elapsed)
+- [ ] Meaningful `AutomationProperties.Name` on primary controls (Focus modes/Start/Pause/Stop/Skip/journal, Plan filters/add/complete/delete, Paywall buy/subscribe/restore/manage, Settings toggles/hotkeys/Save, Statistics range/Settings export, Account auth/sync, soundscape picker play/stop/volume, Mini timer elapsed)
 - [ ] Session timer: `AutomationProperties.LiveSetting=Polite` (occasional announcements OK)
 - [ ] Color is not the only indicator of session state (status text + icons also)
 - [ ] Settings caption documents accelerators: “Focus: Ctrl+Enter start/resume · Ctrl+Space pause when available. Tasks: Ctrl+N focus add field.”

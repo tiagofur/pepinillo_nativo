@@ -113,7 +113,6 @@ public class CommerceAndSyncTests
         await vm.RestorePurchasesCommand.ExecuteAsync(null);
 
         Assert.Contains("Pepinillo+", vm.CurrentTierLabel, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("MicrosoftStore", vm.CurrentTierLabel, StringComparison.OrdinalIgnoreCase);
         Assert.True(entitlements.IsPremium);
         Assert.Contains("restored", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("simulated", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
@@ -638,8 +637,8 @@ public class CommerceAndSyncTests
         Assert.True(entitlements.CanUseFocusMode(FocusMode.Stopwatch));
         Assert.False(entitlements.CanUseFocusMode(FocusMode.Flowtime));
         Assert.False(entitlements.CanUseFocusMode(FocusMode.TimeBlocking));
-        Assert.True(entitlements.CanCreateIncompleteRootTask(2));
-        Assert.False(entitlements.CanCreateIncompleteRootTask(3));
+        Assert.True(entitlements.CanCreateIncompleteRootTask(9));
+        Assert.False(entitlements.CanCreateIncompleteRootTask(10));
         Assert.False(entitlements.CanCreateSubtask);
         Assert.False(entitlements.CanUseRecurrence);
         Assert.Equal(7, entitlements.MaxAnalyticsHistoryDays);

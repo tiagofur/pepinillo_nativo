@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.Models;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.Services;
 
@@ -13,11 +14,8 @@ namespace Pepinillo.Core.Services;
 /// </summary>
 public class ReflectService : IReflectService
 {
-    /// <summary>
-    /// Early Bird uses UTC hour &lt; 7 for deterministic tests and cross-timezone stability.
-    /// Product copy may still say "before 7 AM"; Windows implements UTC intentionally.
-    /// </summary>
-    public const int EarlyBirdUtcHourExclusive = 7;
+    /// <summary>Early Bird counts sessions that started before 7 AM local time.</summary>
+    public const int EarlyBirdHourExclusive = 7;
 
     public const int WeeklyStreakTargetDays = 7;
     public const int PomodoroMasterTarget = 100;
@@ -36,7 +34,7 @@ public class ReflectService : IReflectService
 
     public async Task<IReadOnlyList<AchievementProgress>> GetAchievementsAsync(DateTime? utcNow = null)
     {
-        var today = (utcNow ?? DateTime.UtcNow).Date;
+        var now = utcNow ?? DateTime.UtcNow;
 
         // Completed with positive focus time — matches product "completed session" language.
         var completedQuery = _db.FocusSessions
@@ -48,11 +46,13 @@ public class ReflectService : IReflectService
             .Where(s => s.Mode == FocusMode.Flowtime)
             .SumAsync(s => (int?)s.ElapsedSeconds) ?? 0;
 
-        // Early Bird: started before 07:00 UTC (documented for determinism).
-        var earlyBirdCount = await completedQuery
-            .CountAsync(s => s.StartedAt.Hour < EarlyBirdUtcHourExclusive);
+        // Early Bird: started before 07:00 local time. Counted here because the
+        // hour depends on the local offset.
+        var starts = await completedQuery.Select(s => s.StartedAt).ToListAsync();
+        var earlyBirdCount = starts.Count(s =>
+            DateTime.SpecifyKind(s, DateTimeKind.Utc).ToLocalTime().Hour < EarlyBirdHourExclusive);
 
-        var (currentStreak, bestStreak, _) = await _sessions.GetStreaksAsync(today);
+        var (currentStreak, bestStreak, _) = await _sessions.GetStreaksAsync(now);
         var streakForBadge = Math.Max(currentStreak, bestStreak);
 
         return new List<AchievementProgress>
@@ -93,7 +93,7 @@ public class ReflectService : IReflectService
             Build(
                 id: "early_bird",
                 title: "Early Bird",
-                description: "Start 10 sessions before 07:00 UTC.",
+                description: "Start 10 sessions before 07:00.",
                 current: earlyBirdCount,
                 target: EarlyBirdTarget)
         };
@@ -102,10 +102,11 @@ public class ReflectService : IReflectService
     public async Task<PeriodReviewSummary> GetWeeklyReviewAsync(DateTime? utcNow = null, bool includeDetails = true)
     {
         var now = utcNow ?? DateTime.UtcNow;
-        var today = now.Date;
-        var thisWeekStart = GetUtcWeekStartMonday(today);
-        var thisWeekEnd = thisWeekStart.AddDays(7);
-        var prevWeekStart = thisWeekStart.AddDays(-7);
+        var today = LocalDay.Of(now);
+        var monday = LocalDay.WeekStart(today);
+        var thisWeekStart = LocalDay.StartUtc(monday);
+        var thisWeekEnd = LocalDay.StartUtc(monday.AddDays(7));
+        var prevWeekStart = LocalDay.StartUtc(monday.AddDays(-7));
 
         return await BuildPeriodReviewAsync(
             label: "This week",
@@ -114,7 +115,7 @@ public class ReflectService : IReflectService
             periodEndExclusive: thisWeekEnd,
             previousStart: prevWeekStart,
             previousEndExclusive: thisWeekStart,
-            utcToday: today,
+            utcNow: now,
             includeDetails: includeDetails,
             lockedTeaser: "Upgrade for Weekly Review — compare this week vs last week with trends.");
     }
@@ -122,10 +123,11 @@ public class ReflectService : IReflectService
     public async Task<PeriodReviewSummary> GetMonthlyReviewAsync(DateTime? utcNow = null, bool includeDetails = true)
     {
         var now = utcNow ?? DateTime.UtcNow;
-        var today = now.Date;
-        var thisMonthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var nextMonthStart = thisMonthStart.AddMonths(1);
-        var prevMonthStart = thisMonthStart.AddMonths(-1);
+        var today = LocalDay.Of(now);
+        var first = new DateTime(today.Year, today.Month, 1);
+        var thisMonthStart = LocalDay.StartUtc(first);
+        var nextMonthStart = LocalDay.StartUtc(first.AddMonths(1));
+        var prevMonthStart = LocalDay.StartUtc(first.AddMonths(-1));
 
         return await BuildPeriodReviewAsync(
             label: "This month",
@@ -134,20 +136,9 @@ public class ReflectService : IReflectService
             periodEndExclusive: nextMonthStart,
             previousStart: prevMonthStart,
             previousEndExclusive: thisMonthStart,
-            utcToday: today,
+            utcNow: now,
             includeDetails: includeDetails,
             lockedTeaser: "Upgrade for Monthly Review — see monthly focus hours, sessions, and top mode.");
-    }
-
-    /// <summary>
-    /// Monday-start ISO-like UTC week: Monday 00:00 through next Monday 00:00 exclusive.
-    /// </summary>
-    public static DateTime GetUtcWeekStartMonday(DateTime utcDate)
-    {
-        var date = utcDate.Date;
-        // Convert DayOfWeek so Monday = 0 … Sunday = 6.
-        var offset = ((int)date.DayOfWeek + 6) % 7;
-        return DateTime.SpecifyKind(date.AddDays(-offset), DateTimeKind.Utc);
     }
 
     private async Task<PeriodReviewSummary> BuildPeriodReviewAsync(
@@ -157,11 +148,11 @@ public class ReflectService : IReflectService
         DateTime periodEndExclusive,
         DateTime previousStart,
         DateTime previousEndExclusive,
-        DateTime utcToday,
+        DateTime utcNow,
         bool includeDetails,
         string lockedTeaser)
     {
-        var (currentStreak, _, _) = await _sessions.GetStreaksAsync(utcToday);
+        var (currentStreak, _, _) = await _sessions.GetStreaksAsync(utcNow);
 
         if (!includeDetails)
         {

@@ -12,15 +12,8 @@ namespace Pepinillo.WinUI.Services;
 /// </summary>
 public class WindowsStoreCommerceService : StoreCommerceService
 {
-    private const string StoreIdentityUnavailableMessage =
-        "Store identity unavailable (sideload/dev). Use free tier or Partner Center sandbox.";
-
-    private const string NetworkPurchaseMessage =
-        "Store network or server error. Check your connection and try again.";
-
-    private const string CancelledPurchaseMessage = "Purchase cancelled.";
-
-    public WindowsStoreCommerceService(IBackendApiClient backendClient) : base(backendClient)
+    public WindowsStoreCommerceService(IBackendApiClient backendClient, IPlanMemory memory)
+        : base(backendClient, memory)
     {
     }
 
@@ -29,67 +22,41 @@ public class WindowsStoreCommerceService : StoreCommerceService
         LastError = null;
         var backend = await TryGetBackendStatusAsync();
         var store = await ScanStoreLicensesAsync();
-        var merged = MergeStatuses(backend, store ?? CreateFreeStatus());
-        CacheStatus(merged);
-        return merged;
+        return Settle(backend, store);
     }
 
-    public override async Task<SubscriptionStatus> RestorePurchasesAsync()
-    {
-        LastError = null;
-        try
-        {
-            return await CheckStoreEntitlementsAsync();
-        }
-        catch (Exception ex)
-        {
-            LastError = $"Restore failed: {ex.Message}";
-            var free = CreateFreeStatus();
-            CacheStatus(free);
-            return free;
-        }
-    }
+    public override Task<CommerceResult> PurchasePepinilloPlusAsync() =>
+        RequestPurchaseAsync(ProductCatalog.PepinilloPlusStoreId);
 
-    public override async Task<CommerceResult> PurchasePepinilloPlusAsync()
-    {
-        return await RequestPurchaseAsync(
-            ProductCatalog.PepinilloPlusStoreId,
-            successMessage: "Purchase successful.");
-    }
-
-    public override async Task<CommerceResult> SubscribeEverywherePlusAsync(bool annual = false)
-    {
-        var storeId = annual
+    public override Task<CommerceResult> SubscribeEverywherePlusAsync(bool annual = false) =>
+        RequestPurchaseAsync(annual
             ? ProductCatalog.EverywhereAnnualStoreId
-            : ProductCatalog.EverywhereMonthlyStoreId;
-        return await RequestPurchaseAsync(
-            storeId,
-            successMessage: "Subscription successful.");
-    }
+            : ProductCatalog.EverywhereMonthlyStoreId);
 
-    private async Task<CommerceResult> RequestPurchaseAsync(string storeId, string successMessage)
+    private async Task<CommerceResult> RequestPurchaseAsync(string storeId)
     {
         LastError = null;
         try
         {
             var context = CreateStoreContext();
             var result = await context.RequestPurchaseAsync(storeId);
-            return await MapPurchaseStatusAsync(result, successMessage);
+            return await MapPurchaseStatusAsync(result);
         }
         catch (Exception ex)
         {
             // Missing package identity / unpackaged often surfaces as exceptions.
-            var message = LooksLikeIdentityFailure(ex)
-                ? StoreIdentityUnavailableMessage
-                : $"Purchase error: {ex.Message}";
-            LastError = message;
-            return CommerceResult.Fail(message);
+            AppData.Log(ex);
+            return Fail(LooksLikeIdentityFailure(ex) ? "Paywall.StoreIdentity" : "Paywall.PurchaseFailed");
         }
     }
 
-    private async Task<CommerceResult> MapPurchaseStatusAsync(
-        StorePurchaseResult result,
-        string successMessage)
+    private CommerceResult Fail(string key)
+    {
+        LastError = Loc.T(key);
+        return CommerceResult.Fail(LastError);
+    }
+
+    private async Task<CommerceResult> MapPurchaseStatusAsync(StorePurchaseResult result)
     {
         switch (result.Status)
         {
@@ -97,28 +64,17 @@ public class WindowsStoreCommerceService : StoreCommerceService
             case StorePurchaseStatus.AlreadyPurchased:
             {
                 var status = await CheckStoreEntitlementsAsync();
-                return CommerceResult.Ok(successMessage, status);
+                return CommerceResult.Ok(Loc.T("Paywall.Purchased"), status);
             }
             case StorePurchaseStatus.NotPurchased:
-            {
-                LastError = CancelledPurchaseMessage;
-                return CommerceResult.Fail(CancelledPurchaseMessage);
-            }
+                return Fail("Paywall.Cancelled");
             case StorePurchaseStatus.NetworkError:
             case StorePurchaseStatus.ServerError:
-            {
-                LastError = NetworkPurchaseMessage;
-                return CommerceResult.Fail(NetworkPurchaseMessage);
-            }
+                return Fail("Paywall.StoreNetwork");
             default:
-            {
-                var extended = result.ExtendedError?.Message;
-                var message = string.IsNullOrWhiteSpace(extended)
-                    ? $"Purchase failed ({result.Status})."
-                    : $"Purchase failed: {extended}";
-                LastError = message;
-                return CommerceResult.Fail(message);
-            }
+                if (result.ExtendedError is { } error)
+                    AppData.Log(error);
+                return Fail("Paywall.PurchaseFailed");
         }
     }
 
@@ -176,7 +132,7 @@ public class WindowsStoreCommerceService : StoreCommerceService
         {
             System.Diagnostics.Debug.WriteLine($"StoreContext entitlement check failed: {ex.Message}");
             if (LooksLikeIdentityFailure(ex))
-                LastError ??= StoreIdentityUnavailableMessage;
+                LastError ??= Loc.T("Paywall.StoreIdentity");
             return null;
         }
     }

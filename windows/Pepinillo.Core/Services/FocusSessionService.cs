@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Pepinillo.Core.Data;
 using Pepinillo.Core.Models;
+using Pepinillo.Core.Utilities;
 
 namespace Pepinillo.Core.Services;
 
@@ -85,9 +86,10 @@ public class FocusSessionService : IFocusSessionService
 
     public async Task<int> GetTodayFocusMinutesAsync(DateTime? utcNow = null)
     {
-        var now = utcNow ?? DateTime.UtcNow;
-        var today = now.Date;
-        var totalSeconds = await GetTotalFocusSecondsAsync(today, today.AddDays(1));
+        var today = LocalDay.Of(utcNow ?? DateTime.UtcNow);
+        var totalSeconds = await GetTotalFocusSecondsAsync(
+            LocalDay.StartUtc(today),
+            LocalDay.StartUtc(today.AddDays(1)));
         return totalSeconds / 60;
     }
 
@@ -102,26 +104,23 @@ public class FocusSessionService : IFocusSessionService
 
     public async Task<(int CurrentStreak, int BestStreak, bool ProtectionApplied)> GetStreaksAsync(DateTime? utcToday = null)
     {
-        // Normalize to UTC calendar dates so HashSet Contains is Kind-safe.
-        var today = DateTime.SpecifyKind((utcToday ?? DateTime.UtcNow).Date, DateTimeKind.Utc);
+        // Local calendar days, carried as Kind=Utc so HashSet lookups are Kind-safe.
+        var today = DateTime.SpecifyKind(LocalDay.Of(utcToday ?? DateTime.UtcNow), DateTimeKind.Utc);
 
-        // Days with any completed focus > 0 seconds (UTC calendar days).
-        var daySeconds = await _dbContext.FocusSessions
+        // Grouping happens here and not in SQL because the day depends on the local offset.
+        var starts = await _dbContext.FocusSessions
             .Where(s => s.IsCompleted && s.ElapsedSeconds > 0)
-            .GroupBy(s => s.StartedAt.Date)
-            .Select(g => new { Day = g.Key, Seconds = g.Sum(x => x.ElapsedSeconds) })
+            .Select(s => s.StartedAt)
             .ToListAsync();
 
-        var activeDays = daySeconds
-            .Where(d => d.Seconds > 0)
-            .Select(d => DateTime.SpecifyKind(d.Day.Date, DateTimeKind.Utc))
-            .OrderBy(d => d)
+        var activeDays = starts
+            .Select(s => DateTime.SpecifyKind(LocalDay.Of(s), DateTimeKind.Utc))
             .ToHashSet();
 
         if (activeDays.Count == 0)
             return (0, 0, false);
 
-        // Best streak: raw consecutive active days (no protection).
+        // Best streak: consecutive active days. A protected current streak can raise it below.
         var best = 0;
         var run = 0;
         DateTime? prev = null;
@@ -135,7 +134,7 @@ public class FocusSessionService : IFocusSessionService
             prev = day;
         }
 
-        // Current streak: consecutive days ending today or yesterday (UTC).
+        // Current streak: consecutive days ending today or yesterday (local).
         // Premium: at most one single-day gap per ISO week may be auto-bridged (streak protection).
         // Documented product rule: auto-consume on first gap of the week for premium users.
         var earliestFocus = activeDays.Min();
@@ -190,7 +189,7 @@ public class FocusSessionService : IFocusSessionService
             break;
         }
 
-        return (current, best, protectionApplied);
+        return (current, Math.Max(best, current), protectionApplied);
     }
 
     private static bool HasAnyActiveBefore(HashSet<DateTime> activeDays, DateTime day) =>

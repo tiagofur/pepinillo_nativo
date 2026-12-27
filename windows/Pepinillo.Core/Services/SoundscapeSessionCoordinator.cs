@@ -36,8 +36,8 @@ public sealed class SoundscapeSessionCoordinator : ISoundscapeSessionCoordinator
                 return;
             }
 
-            // Break: pause for clarity (not duck volume).
-            if (newState == SessionState.Break || isOnBreak && newState != SessionState.Running)
+            // Break or pause: silence for clarity (not duck volume).
+            if (newState is SessionState.Break or SessionState.Paused)
             {
                 if (_audio.IsPlaying || _startedByCoordinator)
                     await _audio.PauseAsync(fade: true).ConfigureAwait(false);

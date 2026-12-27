@@ -2,324 +2,134 @@
     x:Class="Pepinillo.WinUI.Views.FocusPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:models="using:Pepinillo.Core.Models"
-    mc:Ignorable="d">
+    xmlns:controls="using:Pepinillo.WinUI.Controls"
+    xmlns:ui="using:Pepinillo.WinUI"
+    SizeChanged="Page_SizeChanged">
 
-    <Page.KeyboardAccelerators>
-        <KeyboardAccelerator Modifiers="Control" Key="Enter" Invoked="StartAccelerator_Invoked"/>
-        <KeyboardAccelerator Modifiers="Control" Key="Space" Invoked="PauseAccelerator_Invoked"/>
-    </Page.KeyboardAccelerators>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
 
-    <ScrollViewer>
-        <Grid Padding="{StaticResource PepinilloPageMargin}" MaxWidth="720" HorizontalAlignment="Center">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+        <controls:AmbientBackground Grid.RowSpan="2"/>
 
-            <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,16">
-                <TextBlock Text="{x:Bind ViewModel.TitleLabel, Mode=OneWay}"
-                           Style="{ThemeResource TitleTextBlockStyle}"
-                           FontWeight="Bold"/>
-                <TextBlock Text="{x:Bind ViewModel.StatusLabel, Mode=OneWay}"
-                           Style="{ThemeResource BodyTextBlockStyle}"
-                           Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"/>
-                <TextBlock Text="{x:Bind ViewModel.ActiveTaskTitle, Mode=OneWay}"
-                           Style="{ThemeResource CaptionTextBlockStyle}"/>
-                <TextBlock Text="{x:Bind ViewModel.PaywallFeatureHint, Mode=OneWay}"
-                           Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{StaticResource PepinilloPaywallHintBrush}"/>
-                <TextBlock Text="{x:Bind ViewModel.SoundscapeChipLabel, Mode=OneWay}"
-                           Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Margin="0,4,0,0"/>
-            </StackPanel>
-
-            <StackPanel Grid.Row="1"
-                        Orientation="Horizontal"
-                        Spacing="{StaticResource PepinilloChipSpacing}"
-                        Margin="0,0,0,12">
-                <Button Content="Pomodoro"
-                        Click="Pomodoro_Click"
-                        BorderBrush="{StaticResource FocusModePomodoroBrush}"
-                        Background="{StaticResource FocusModePomodoroSubtleBrush}"
-                        CornerRadius="{StaticResource PepinilloChipCornerRadius}"
-                        BorderThickness="2"
-                        Padding="12,8"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Select Pomodoro mode"
-                        AutomationProperties.HelpText="Classic timed focus with breaks"/>
-                <Button Content="Stopwatch"
-                        Click="Stopwatch_Click"
-                        BorderBrush="{StaticResource FocusModeStopwatchBrush}"
-                        Background="{StaticResource FocusModeStopwatchSubtleBrush}"
-                        CornerRadius="{StaticResource PepinilloChipCornerRadius}"
-                        BorderThickness="2"
-                        Padding="12,8"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Select Stopwatch mode"
-                        AutomationProperties.HelpText="Count-up free focus"/>
-                <Button Content="Flowtime"
-                        Click="Flowtime_Click"
-                        BorderBrush="{StaticResource FocusModeFlowtimeBrush}"
-                        Background="{StaticResource FocusModeFlowtimeSubtleBrush}"
-                        CornerRadius="{StaticResource PepinilloChipCornerRadius}"
-                        BorderThickness="2"
-                        Padding="12,8"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Select Flowtime mode"
-                        AutomationProperties.HelpText="Soft target flow session"/>
-                <Button Content="Time Block"
-                        Click="TimeBlock_Click"
-                        BorderBrush="{StaticResource FocusModeTimeBlockBrush}"
-                        Background="{StaticResource FocusModeTimeBlockSubtleBrush}"
-                        CornerRadius="{StaticResource PepinilloChipCornerRadius}"
-                        BorderThickness="2"
-                        Padding="12,8"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Select Time Block mode"
-                        AutomationProperties.HelpText="Fixed block without auto-break"/>
-            </StackPanel>
-
-            <!-- Mode Intelligence: paid suggestion banner -->
-            <Border Grid.Row="2"
-                    Visibility="{x:Bind ViewModel.ShowModeSuggestion, Mode=OneWay}"
-                    Background="{StaticResource ModeIntelligenceBannerBrush}"
-                    BorderBrush="{StaticResource ModeIntelligenceAccentBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource PepinilloCardCornerRadius}"
-                    Padding="{StaticResource PepinilloCardPaddingCompact}"
-                    Margin="0,0,0,16"
-                    AutomationProperties.Name="Mode Intelligence suggestion">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
-                    <FontIcon Grid.Column="0"
-                              Glyph="&#xE945;"
-                              FontSize="18"
-                              Foreground="{StaticResource ModeIntelligenceAccentBrush}"
-                              VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock FontWeight="SemiBold"
-                                   Style="{ThemeResource BodyTextBlockStyle}">
-                            <Run Text="Try "/><Run Text="{x:Bind ViewModel.SuggestedModeLabel, Mode=OneWay}"/>
-                        </TextBlock>
-                        <TextBlock Text="{x:Bind ViewModel.SuggestionReason, Mode=OneWay}"
-                                   Style="{ThemeResource CaptionTextBlockStyle}"
-                                   TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </StackPanel>
-                    <Button Grid.Column="2"
-                            Content="Apply"
-                            Style="{ThemeResource AccentButtonStyle}"
-                            Command="{x:Bind ViewModel.ApplySuggestionCommand}"
-                            MinWidth="80"
-                            VerticalAlignment="Center"
-                            IsTabStop="True"
-                            AutomationProperties.Name="Apply mode suggestion"/>
-                    <Button Grid.Column="3"
-                            Content="Dismiss"
-                            Command="{x:Bind ViewModel.DismissSuggestionCommand}"
-                            MinWidth="80"
-                            VerticalAlignment="Center"
-                            IsTabStop="True"
-                            AutomationProperties.Name="Dismiss mode suggestion"/>
-                </Grid>
-            </Border>
-
-            <!-- Mode Intelligence: free locked teaser → paywall -->
-            <Border Grid.Row="2"
-                    Visibility="{x:Bind ViewModel.ShowModeSuggestionLocked, Mode=OneWay}"
-                    Background="{StaticResource ModeIntelligenceLockedBrush}"
-                    BorderBrush="{StaticResource PepinilloPremiumBadgeBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource PepinilloCardCornerRadius}"
-                    Padding="{StaticResource PepinilloCardPaddingCompact}"
-                    Margin="0,0,0,16"
-                    AutomationProperties.Name="Mode Intelligence upgrade teaser">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <FontIcon Grid.Column="0"
-                              Glyph="&#xE72E;"
-                              FontSize="18"
-                              Foreground="{StaticResource PepinilloPremiumBadgeBrush}"
-                              VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Mode Intelligence"
-                                   FontWeight="SemiBold"
-                                   Style="{ThemeResource BodyTextBlockStyle}"
-                                   Foreground="{StaticResource PepinilloPremiumBadgeBrush}"/>
-                        <TextBlock Text="{x:Bind ViewModel.SuggestionReason, Mode=OneWay}"
-                                   Style="{ThemeResource CaptionTextBlockStyle}"
-                                   TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </StackPanel>
-                    <Button Grid.Column="2"
-                            Content="Upgrade"
-                            Style="{ThemeResource AccentButtonStyle}"
-                            Command="{x:Bind ViewModel.UpgradeModeIntelligenceCommand}"
-                            MinWidth="96"
-                            VerticalAlignment="Center"
-                            IsTabStop="True"
-                            AutomationProperties.Name="Upgrade for Mode Intelligence"/>
-                </Grid>
-            </Border>
-
-            <Border Grid.Row="3"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="{StaticResource PepinilloTimerCardCornerRadius}"
-                    Padding="32"
-                    Margin="0,0,0,24"
-                    HorizontalAlignment="Center"
-                    MinWidth="320"
-                    AutomationProperties.Name="Focus timer card">
-                <StackPanel Spacing="16" HorizontalAlignment="Center">
-                    <TextBlock Text="{x:Bind ViewModel.FormattedTime, Mode=OneWay}"
-                               FontSize="{StaticResource PepinilloTimerFontSize}"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               FontFamily="Segoe UI Variable Display"
-                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                               AutomationProperties.Name="Session timer"
-                               AutomationProperties.LiveSetting="Polite"/>
-                    <ProgressBar Value="{x:Bind ViewModel.ProgressRatio, Mode=OneWay}"
-                                 Maximum="1"
-                                 Height="8"
-                                 Width="240"
-                                 Foreground="{StaticResource PepinilloThemeAccentBrush}"
-                                 AutomationProperties.Name="Session progress"/>
-                    <TextBlock Text="{x:Bind ViewModel.LastCompletedMessage, Mode=OneWay}"
-                               Style="{ThemeResource CaptionTextBlockStyle}"
-                               HorizontalAlignment="Center"
-                               Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"/>
+        <Grid x:Name="Header" Padding="36,16,24,0" MinHeight="56">
+            <TextBlock x:Name="PageHeading" Text="{x:Bind ui:Loc.T('Nav.Focus')}" Style="{StaticResource PageTitle}" VerticalAlignment="Center"/>
+            <Border x:Name="Modes" Style="{StaticResource SegmentTrack}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <RadioButton x:Name="PomodoroSegment" Style="{StaticResource Segment}" GroupName="FocusMode" Tag="Pomodoro" Click="Mode_Click" Content="{x:Bind ui:Loc.T('Focus.ModePomodoro')}"/>
+                    <RadioButton x:Name="FlowtimeSegment" Style="{StaticResource Segment}" GroupName="FocusMode" Tag="Flowtime" Click="Mode_Click" Content="{x:Bind ui:Loc.T('Focus.ModeFlowtime')}"/>
+                    <RadioButton x:Name="TimeBlockSegment" Style="{StaticResource Segment}" GroupName="FocusMode" Tag="TimeBlocking" Click="Mode_Click" Content="{x:Bind ui:Loc.T('Focus.ModeTimeBlocking')}"/>
+                    <RadioButton x:Name="StopwatchSegment" Style="{StaticResource Segment}" GroupName="FocusMode" Tag="Stopwatch" Click="Mode_Click" Content="{x:Bind ui:Loc.T('Focus.ModeStopwatch')}"/>
                 </StackPanel>
             </Border>
-
-            <StackPanel Grid.Row="4"
-                        Orientation="Horizontal"
-                        Spacing="12"
-                        HorizontalAlignment="Center"
-                        Margin="0,0,0,24">
-                <Button x:Name="StartButton"
-                        Content="{x:Bind ViewModel.StartLabel, Mode=OneWay}"
-                        Style="{ThemeResource AccentButtonStyle}"
-                        Command="{x:Bind ViewModel.StartSessionCommand}"
-                        IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}"
-                        MinWidth="140"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Start or resume focus session"
-                        AutomationProperties.HelpText="Keyboard: Ctrl+Enter"/>
-                <Button x:Name="PauseButton"
-                        Content="{x:Bind ViewModel.PauseLabel, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.PauseSessionCommand}"
-                        IsEnabled="{x:Bind ViewModel.CanPause, Mode=OneWay}"
-                        MinWidth="100"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Pause focus session"
-                        AutomationProperties.HelpText="Keyboard: Ctrl+Space"/>
-                <Button Content="{x:Bind ViewModel.StopLabel, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.StopSessionCommand}"
-                        MinWidth="100"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Stop focus session"/>
-                <Button Content="{x:Bind ViewModel.SkipLabel, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.SkipBreakCommand}"
-                        IsEnabled="{x:Bind ViewModel.CanSkip, Mode=OneWay}"
-                        MinWidth="100"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Skip break"/>
-                <Button Content="Mini timer"
-                        Click="MiniTimer_Click"
-                        ToolTipService.ToolTip="Toggle compact mini timer (Win+Shift+M)"
-                        MinWidth="100"
-                        IsTabStop="True"
-                        AutomationProperties.Name="Toggle mini timer window"
-                        AutomationProperties.HelpText="Also Win+Shift+M global hotkey"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="4">
+                <Button Style="{StaticResource IconButton}" Click="MiniTimer_Click"
+                        ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.MiniTimer')}"
+                        AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.MiniTimer')}">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="16"/>
+                </Button>
+                <Button x:Name="ZenButton" Style="{StaticResource IconButton}" Click="Zen_Click"
+                        ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.Zen')}"
+                        AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.Zen')}">
+                    <FontIcon x:Name="ZenIcon" Glyph="&#xE740;" FontSize="16"/>
+                </Button>
             </StackPanel>
-
-            <Border Grid.Row="5"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="{StaticResource PepinilloCardCornerRadius}"
-                    Padding="{StaticResource PepinilloCardPaddingCompact}"
-                    Margin="0,0,0,16">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="{x:Bind ViewModel.LinkTaskLabel, Mode=OneWay}"
-                               Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <ComboBox x:Name="TaskCombo"
-                                  Grid.Column="0"
-                                  HorizontalAlignment="Stretch"
-                                  PlaceholderText="Free focus"
-                                  ItemsSource="{x:Bind ViewModel.AvailableTasks, Mode=OneWay}"
-                                  SelectionChanged="TaskCombo_SelectionChanged"
-                                  IsTabStop="True"
-                                  AutomationProperties.Name="Link focus session to task"
-                                  AutomationProperties.HelpText="Optional task linked to this session">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="models:TaskItem">
-                                    <TextBlock Text="{x:Bind Title}"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="1"
-                                Content="Clear"
-                                Command="{x:Bind ViewModel.ClearLinkedTaskCommand}"
-                                IsTabStop="True"
-                                AutomationProperties.Name="Clear linked task"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Post-session journal (panel always in tree; status text indicates when empty) -->
-            <Border Grid.Row="6"
-                    x:Name="JournalPanel"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="{StaticResource PepinilloCardCornerRadius}"
-                    Padding="{StaticResource PepinilloCardPaddingCompact}"
-                    AutomationProperties.Name="Post-session journal">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="{x:Bind ViewModel.JournalTitleLabel, Mode=OneWay}"
-                               Style="{ThemeResource SubtitleTextBlockStyle}"
-                               FontWeight="SemiBold"/>
-                    <TextBlock Text="{x:Bind ViewModel.LastCompletedMessage, Mode=OneWay}"
-                               Style="{ThemeResource CaptionTextBlockStyle}"/>
-                    <TextBox Header="What went well / notes"
-                             Text="{x:Bind ViewModel.JournalNoteDraft, Mode=TwoWay}"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             MinHeight="80"
-                             IsTabStop="True"
-                             AutomationProperties.Name="Session journal notes"/>
-                    <NumberBox Header="Energy rating (1-5, optional)"
-                               Value="{x:Bind ViewModel.JournalEnergyRating, Mode=TwoWay}"
-                               Minimum="0"
-                               Maximum="5"
-                               SmallChange="1"
-                               SpinButtonPlacementMode="Compact"
-                               Width="160"
-                               HorizontalAlignment="Left"
-                               IsTabStop="True"
-                               AutomationProperties.Name="Session energy rating 1 to 5"/>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Save journal"
-                                Style="{ThemeResource AccentButtonStyle}"
-                                Command="{x:Bind ViewModel.SaveJournalCommand}"
-                                IsEnabled="{x:Bind ViewModel.ShowJournalPanel, Mode=OneWay}"
-                                IsTabStop="True"
-                                AutomationProperties.Name="Save session journal"/>
-                        <Button Content="Dismiss"
-                                Command="{x:Bind ViewModel.DismissJournalCommand}"
-                                IsEnabled="{x:Bind ViewModel.ShowJournalPanel, Mode=OneWay}"
-                                IsTabStop="True"
-                                AutomationProperties.Name="Dismiss session journal"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
         </Grid>
-    </ScrollViewer>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid MinHeight="{x:Bind StageHeight, Mode=OneWay}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20" Padding="24,12,24,28">
+
+                    <Grid x:Name="Stage" Width="340" Height="340" HorizontalAlignment="Center"
+                          Background="Transparent" Tapped="Ring_Tapped">
+                        <controls:FocusRing x:Name="Ring"/>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                            <FontIcon x:Name="ModeIcon" FontSize="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="TimeText" Style="{StaticResource Figure}" FontSize="76" HorizontalAlignment="Center"
+                                       Text="{x:Bind ViewModel.FormattedTime, Mode=OneWay}"/>
+                            <StackPanel x:Name="CycleDots" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" MinHeight="8"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock x:Name="PhaseText" HorizontalAlignment="Center"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               AutomationProperties.LiveSetting="Polite"/>
+
+                    <StackPanel x:Name="Chips" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button x:Name="TaskChip" Style="{StaticResource ChipButton}" Click="TaskChip_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon x:Name="TaskChipIcon" Glyph="&#xE710;" FontSize="12"/>
+                                <TextBlock x:Name="TaskChipText" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="CompleteTaskButton" Style="{StaticResource ChipButton}" Padding="12,0"
+                                Command="{x:Bind ViewModel.CompleteLinkedTaskCommand}"
+                                ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.CompleteTask')}"
+                                AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.CompleteTask')}">
+                            <FontIcon Glyph="&#xE73E;" FontSize="12"/>
+                        </Button>
+                        <Button x:Name="SoundChip" Style="{StaticResource ChipButton}" Click="SoundChip_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE767;" FontSize="12"/>
+                                <TextBlock x:Name="SoundChipText"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                        <Button x:Name="LessButton" Style="{StaticResource RoundButton}" Click="Less_Click"
+                                AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.Less')}"
+                                ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.Less')}">
+                            <FontIcon Glyph="&#xE738;" FontSize="14"/>
+                        </Button>
+                        <Button x:Name="StopButton" Style="{StaticResource RoundButton}" Click="Stop_Click"
+                                AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.Stop')}"
+                                ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.StopTip')}">
+                            <FontIcon Glyph="&#xE71A;" FontSize="16"/>
+                        </Button>
+                        <Button x:Name="PrimaryButton" Style="{StaticResource PhaseButton}"
+                                Command="{x:Bind ViewModel.PrimaryActionCommand}"
+                                AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                                ToolTipService.ToolTip="Ctrl+Enter">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon x:Name="PrimaryIcon" Glyph="&#xE768;" FontSize="16"/>
+                                <TextBlock Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SkipButton" Style="{StaticResource RoundButton}" Click="Skip_Click">
+                            <FontIcon x:Name="SkipIcon" Glyph="&#xE893;" FontSize="16"/>
+                        </Button>
+                        <Button x:Name="MoreButton" Style="{StaticResource RoundButton}" Click="More_Click"
+                                AutomationProperties.Name="{x:Bind ui:Loc.T('Focus.More')}"
+                                ToolTipService.ToolTip="{x:Bind ui:Loc.T('Focus.More')}">
+                            <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="Stats" Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center">
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"><Run Text="{x:Bind ViewModel.TodaySessions, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="  "/><Run Text="{x:Bind ui:Loc.T('Focus.StatSessions')}"/></TextBlock>
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"><Run Text="{x:Bind ViewModel.TodayMinutes, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="  "/><Run Text="{x:Bind ui:Loc.T('Focus.StatMinutes')}"/></TextBlock>
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"><Run Text="{x:Bind ViewModel.StreakDays, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/><Run Text="  "/><Run Text="{x:Bind ui:Loc.T('Focus.StatStreak')}"/></TextBlock>
+                    </StackPanel>
+
+                    <StackPanel x:Name="Suggestion" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                        <HyperlinkButton Click="Suggestion_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xEA80;" FontSize="14"/>
+                                <TextBlock Text="{x:Bind ViewModel.SuggestionReason, Mode=OneWay}"/>
+                            </StackPanel>
+                        </HyperlinkButton>
+                        <Button Style="{StaticResource IconButton}" Width="28" Height="28"
+                                Command="{x:Bind ViewModel.DismissSuggestionCommand}"
+                                AutomationProperties.Name="{x:Bind ui:Loc.T('Common.Dismiss')}">
+                            <FontIcon Glyph="&#xE711;" FontSize="10"/>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Page>

@@ -12,6 +12,7 @@ public partial class AuthViewModel : ObservableObject
     private readonly ISyncService _sync;
     private readonly ISettingsService _settings;
     private readonly ILocalizationService? _localizer;
+    private readonly IEntitlementService? _entitlements;
 
     [ObservableProperty]
     private string _email = string.Empty;
@@ -86,12 +87,14 @@ public partial class AuthViewModel : ObservableObject
         IBackendApiClient backend,
         ISyncService sync,
         ISettingsService settings,
-        ILocalizationService? localizer = null)
+        ILocalizationService? localizer = null,
+        IEntitlementService? entitlements = null)
     {
         _backend = backend;
         _sync = sync;
         _settings = settings;
         _localizer = localizer;
+        _entitlements = entitlements;
     }
 
     public async Task InitializeAsync()
@@ -136,9 +139,7 @@ public partial class AuthViewModel : ObservableObject
             UpdateAccountModeLabel();
             StatusMessage = ok
                 ? T("Account.SignedInSuccess", "Signed in successfully.")
-                : (_backend.LastError
-                    ?? T("Account.LoginFailed",
-                        "Login failed (check credentials or network)."));
+                : Failure(T("Account.LoginFailed", "Login failed (check credentials or network)."));
             if (ok)
             {
                 Password = string.Empty;
@@ -177,9 +178,8 @@ public partial class AuthViewModel : ObservableObject
 
             if (!ok)
             {
-                StatusMessage = _backend.LastError
-                    ?? T("Account.RegistrationFailed",
-                        "Registration failed (network or email already used).");
+                StatusMessage = Failure(T("Account.RegistrationFailed",
+                    "Registration failed (network or email already used)."));
             }
             else if (IsAuthenticated)
             {
@@ -219,6 +219,7 @@ public partial class AuthViewModel : ObservableObject
                 "Signed out. Local data always works offline.");
             SyncStatus = string.Empty;
             LastError = string.Empty;
+            await RefreshPlanAsync();
         }
         catch (Exception ex)
         {
@@ -240,9 +241,7 @@ public partial class AuthViewModel : ObservableObject
         try
         {
             var result = await _sync.SyncNowAsync();
-            SyncStatus = result.Message;
-            if (!string.IsNullOrEmpty(result.Message))
-                StatusMessage = result.Message;
+            SyncStatus = Describe(result);
             LastError = result.Success
                 ? string.Empty
                 : (_backend.LastError ?? result.Message);
@@ -254,12 +253,48 @@ public partial class AuthViewModel : ObservableObject
             SyncStatus = string.Format(
                 T("Account.SyncFailed", "Sync failed: {0}"),
                 ex.Message);
-            StatusMessage = SyncStatus;
             LastError = ex.Message;
         }
         finally
         {
+            // The account decides the plan, whether or not the sessions could travel.
+            await RefreshPlanAsync();
             IsBusy = false;
+        }
+    }
+
+    // The client keeps its errors in English for the log; the screen says what to do.
+    private string Failure(string rejected) => _backend.LastStatusCode == null
+        ? T("Account.NoConnection", "Could not reach the server. Check your connection and try again.")
+        : rejected;
+
+    private string Describe(SyncResult result)
+    {
+        if (!result.WasAuthenticated || (result.RequiresEverywhere && !result.Success))
+            return T("Account.CloudSyncNeedsEverywhere", "Cloud sync needs Everywhere. Local data always works.");
+        if (!result.Success)
+            return T("Account.SyncUnavailable", "Could not sync. Your sessions are safe on this computer; try again later.");
+        if (result.SessionsPushed == 0 && result.SessionsPulled == 0)
+            return T("Account.SyncUpToDate", "Everything is up to date.");
+
+        return string.Format(
+            T("Account.SyncDone", "Synced. Sessions sent: {0}, received: {1}."),
+            result.SessionsPushed,
+            result.SessionsPulled);
+    }
+
+    private async Task RefreshPlanAsync()
+    {
+        if (_entitlements == null)
+            return;
+
+        try
+        {
+            await _entitlements.RefreshAsync();
+        }
+        catch
+        {
+            // Keeps the plan it had.
         }
     }
 

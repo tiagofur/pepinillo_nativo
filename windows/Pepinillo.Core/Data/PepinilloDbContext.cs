@@ -35,6 +35,7 @@ public class PepinilloDbContext : DbContext
             entity.Property(e => e.Title).IsRequired();
             entity.Property(e => e.EnergyLevel).HasMaxLength(32);
             entity.Property(e => e.RecurrenceRule).HasMaxLength(128);
+            entity.HasIndex(e => e.DueDate);
             entity.HasMany(e => e.SubTasks)
                   .WithOne()
                   .HasForeignKey(e => e.ParentTaskId)
@@ -49,6 +50,19 @@ public class PepinilloDbContext : DbContext
             entity.Property(e => e.PreferredSoundscapeId).HasMaxLength(64);
             entity.Property(e => e.DeviceId).HasMaxLength(64);
             entity.Property(e => e.PreferredFocusMode).HasMaxLength(32);
+            entity.Property(e => e.AppearanceMode).HasMaxLength(16);
+            entity.Property(e => e.DefaultSection).HasMaxLength(16);
+            // Column defaults for rows created before these settings existed.
+            entity.Property(e => e.KeepScreenOn).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(e => e.PlayCompletionSound).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(e => e.ShowJournalAfterSession).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(e => e.CelebrateStreakRecords).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(e => e.DailyReminderMinutes).HasDefaultValue(9 * 60).HasSentinel(9 * 60);
+            entity.Property(e => e.DefaultSection).HasDefaultValue("Focus");
+            entity.Property(e => e.AppearanceMode).HasDefaultValue(string.Empty);
+            entity.Property(e => e.QuickCaptureHotkey).HasMaxLength(64).HasDefaultValue("Ctrl+Alt+T");
+            entity.Property(e => e.StopHotkey).HasMaxLength(64).HasDefaultValue("Ctrl+Alt+X");
+            entity.Property(e => e.OpenWindowHotkey).HasMaxLength(64).HasDefaultValue("Ctrl+Alt+P");
         });
 
         modelBuilder.Entity<PlannedTimeBlock>(entity =>

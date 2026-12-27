@@ -18,7 +18,7 @@ Contexto Limpio**.
 | **macOS (`PepinilloMac`)** | Swift 6, SwiftUI + AppKit (NSStatusItem, Notch panel, Quick Capture) | Activa |
 | **Android / Wear OS** | Kotlin, Jetpack Compose, Hilt, Room v15, Glance, Tiles | Activa |
 | **Backend** | Go 1.24 (Fiber v2 + GORM), PostgreSQL 16, Redis 7, sidecar Python `ml_service` | Activa |
-| **Windows Desktop** | C# / WinUI 3 / Windows App SDK | Experimento en pausa |
+| **Windows Desktop** | C# / WinUI 3 / Windows App SDK | Reanudado, sin publicar |
 | **Web (`web/`)** | Svelte 5 + SvelteKit 2 + IndexedDB (`idb`) | Activa (PWA + landing, epic #809) |
 
 - **Fuente de verdad de producto**: [`docs/prd-v2.md`](docs/prd-v2.md) y

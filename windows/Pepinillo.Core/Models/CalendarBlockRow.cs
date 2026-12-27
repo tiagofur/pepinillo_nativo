@@ -28,4 +28,7 @@ public sealed class CalendarBlockRow
     public bool HasTask => TaskItemId.HasValue && !string.IsNullOrWhiteSpace(TaskTitle);
 
     public string DurationLabel { get; set; } = string.Empty;
+
+    /// <summary>Local start as minutes after midnight, for the timeline.</summary>
+    public int StartMinuteOfDay { get; init; }
 }
