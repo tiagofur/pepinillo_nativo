@@ -32,7 +32,11 @@ public sealed class ServerFocusSessionDto
     public string Mode { get; set; } = "pomodoro";
 
     [JsonPropertyName("phase")]
-    public string Phase { get; set; } = "focus";
+    public string Phase { get; set; } = "work";
+
+    /// <summary>Other apps also sync rests. They are not focus time.</summary>
+    [JsonIgnore]
+    public bool IsBreak => Phase is "short_break" or "long_break" or "break" or "check_in";
 
     [JsonPropertyName("durationSeconds")]
     public int DurationSeconds { get; set; }

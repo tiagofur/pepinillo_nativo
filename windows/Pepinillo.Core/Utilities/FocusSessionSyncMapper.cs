@@ -17,7 +17,12 @@ public static class FocusSessionSyncMapper
             StartedAt = EnsureUtc(session.StartedAt),
             EndedAt = session.CompletedAt.HasValue ? EnsureUtc(session.CompletedAt.Value) : null,
             Mode = FocusModeSyncMapper.ToServer(session.Mode),
-            Phase = "focus",
+            Phase = session.Mode switch
+            {
+                FocusMode.Flowtime => "flow",
+                FocusMode.Stopwatch => "freeform",
+                _ => "work"
+            },
             DurationSeconds = session.TargetDurationSeconds,
             ElapsedSeconds = session.ElapsedSeconds,
             WasCompleted = session.IsCompleted,

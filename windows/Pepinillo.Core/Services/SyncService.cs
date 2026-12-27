@@ -83,7 +83,7 @@ public class SyncService : ISyncService
                 result.SessionsPushed = unsynced.Count;
 
                 // Server may return sessions updated since lastSyncAt — merge them.
-                foreach (var dto in push.Sessions)
+                foreach (var dto in push.Sessions.Where(d => !d.IsBreak))
                 {
                     var local = FocusSessionSyncMapper.ToLocal(dto);
                     if (await _sessions.UpsertFromRemoteAsync(local))
@@ -105,7 +105,7 @@ public class SyncService : ISyncService
             }
             else if (pull.Success)
             {
-                foreach (var dto in pull.Sessions)
+                foreach (var dto in pull.Sessions.Where(d => !d.IsBreak))
                 {
                     var local = FocusSessionSyncMapper.ToLocal(dto);
                     if (await _sessions.UpsertFromRemoteAsync(local))

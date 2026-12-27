@@ -20,7 +20,8 @@ public class BackendApiClient : IBackendApiClient
     private readonly HttpClient _httpClient;
     private readonly IAuthTokenStore _tokenStore;
     private readonly ISettingsService? _settings;
-    private const string BaseUrl = "https://api.pepinillo.app/v1";
+    /// <summary>Ends in a slash and the paths do not start with one: otherwise <c>/api/v1</c> is lost.</summary>
+    public const string BaseUrl = "https://api.ppn.creapolis.dev/api/v1/";
     private string? _memoryDeviceId;
 
     public bool IsAuthenticated => !string.IsNullOrEmpty(AuthToken);
@@ -63,7 +64,7 @@ public class BackendApiClient : IBackendApiClient
         {
             await EnsureDeviceIdHeaderAsync();
             var payload = new { email, password };
-            var response = await _httpClient.PostAsJsonAsync("/auth/login", payload, JsonOptions);
+            var response = await _httpClient.PostAsJsonAsync("auth/login", payload, JsonOptions);
             RecordStatus(response);
             if (!response.IsSuccessStatusCode)
             {
@@ -90,7 +91,7 @@ public class BackendApiClient : IBackendApiClient
         {
             await EnsureDeviceIdHeaderAsync();
             var payload = new { email, password, name };
-            var response = await _httpClient.PostAsJsonAsync("/auth/register", payload, JsonOptions);
+            var response = await _httpClient.PostAsJsonAsync("auth/register", payload, JsonOptions);
             RecordStatus(response);
             if (!response.IsSuccessStatusCode)
             {
@@ -135,7 +136,7 @@ public class BackendApiClient : IBackendApiClient
         {
             await EnsureDeviceIdHeaderAsync();
             var payload = new { refreshToken = RefreshToken };
-            var response = await _httpClient.PostAsJsonAsync("/auth/refresh", payload, JsonOptions);
+            var response = await _httpClient.PostAsJsonAsync("auth/refresh", payload, JsonOptions);
             RecordStatus(response);
             if (!response.IsSuccessStatusCode)
             {
@@ -186,7 +187,7 @@ public class BackendApiClient : IBackendApiClient
         {
             await EnsureDeviceIdHeaderAsync();
             var body = BuildSessionSyncRequest(sessions, lastSyncAt);
-            var response = await _httpClient.PostAsJsonAsync("/sync/sessions", body, JsonOptions);
+            var response = await _httpClient.PostAsJsonAsync("sync/sessions", body, JsonOptions);
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 var refreshed = await RefreshAsync();
@@ -201,11 +202,11 @@ public class BackendApiClient : IBackendApiClient
                     };
                 }
 
-                response = await _httpClient.PostAsJsonAsync("/sync/sessions", body, JsonOptions);
+                response = await _httpClient.PostAsJsonAsync("sync/sessions", body, JsonOptions);
             }
 
             RecordStatus(response);
-            if (response.StatusCode == HttpStatusCode.Forbidden)
+            if (response.StatusCode is HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
             {
                 LastError = "Everywhere subscription required for cloud sync.";
                 return new SessionSyncClientResult
@@ -213,7 +214,7 @@ public class BackendApiClient : IBackendApiClient
                     Success = false,
                     RequiresEverywhere = true,
                     ErrorMessage = LastError,
-                    StatusCode = 403
+                    StatusCode = (int)response.StatusCode
                 };
             }
 
@@ -264,7 +265,7 @@ public class BackendApiClient : IBackendApiClient
         try
         {
             await EnsureDeviceIdHeaderAsync();
-            var path = $"/sync/full?limit={Math.Clamp(limit, 1, 100)}";
+            var path = $"sync/full?limit={Math.Clamp(limit, 1, 100)}";
             if (!string.IsNullOrWhiteSpace(sessionCursor))
                 path += $"&sessionCursor={Uri.EscapeDataString(sessionCursor)}";
 
@@ -276,7 +277,7 @@ public class BackendApiClient : IBackendApiClient
             }
 
             RecordStatus(response);
-            if (response.StatusCode == HttpStatusCode.Forbidden)
+            if (response.StatusCode is HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
             {
                 LastError = "Everywhere subscription required for cloud sync.";
                 return new FullSyncClientResult
@@ -284,7 +285,7 @@ public class BackendApiClient : IBackendApiClient
                     Success = false,
                     RequiresEverywhere = true,
                     ErrorMessage = LastError,
-                    StatusCode = 403
+                    StatusCode = (int)response.StatusCode
                 };
             }
 
@@ -329,18 +330,19 @@ public class BackendApiClient : IBackendApiClient
         try
         {
             await EnsureDeviceIdHeaderAsync();
-            var response = await _httpClient.GetAsync("/user/subscription");
+            var response = await _httpClient.GetAsync("users/me");
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 if (await RefreshAsync())
-                    response = await _httpClient.GetAsync("/user/subscription");
+                    response = await _httpClient.GetAsync("users/me");
             }
 
             RecordStatus(response);
             if (response.IsSuccessStatusCode)
             {
-                var status = await response.Content.ReadFromJsonAsync<SubscriptionStatus>(JsonOptions);
-                return status ?? new SubscriptionStatus { Tier = EntitlementTier.Free };
+                var account = await response.Content.ReadFromJsonAsync<AccountPlanDto>(JsonOptions);
+                if (account != null)
+                    return account.ToStatus(DateTimeOffset.UtcNow);
             }
 
             LastError = await BuildErrorMessageAsync(response, "Subscription status failed");
