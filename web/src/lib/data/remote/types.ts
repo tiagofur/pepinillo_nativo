@@ -80,6 +80,8 @@ export type RemoteFocusSession = {
 	elapsedSeconds: number;
 	pauseCount: number;
 	totalPauseSeconds: number;
+	interruptions?: number;
+	satisfactionRating?: number;
 	wasCompleted: boolean;
 	journalNote?: string;
 	createdAt?: string;

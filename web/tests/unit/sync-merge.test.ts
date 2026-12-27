@@ -72,6 +72,13 @@ describe('mergeTasks (LWW)', () => {
 });
 
 describe('mergeSessions (LWW)', () => {
+	it('keeps the task and the rating that the server copy lacks', () => {
+		const at = '2026-08-04T10:00:00Z';
+		const mine = makeSession({ updatedAt: at, taskId: 't1', satisfactionRating: 4 });
+		const [kept] = mergeSessions([mine], [makeSession({ updatedAt: at, taskId: null, journal: 'server' })]);
+		expect(kept).toMatchObject({ taskId: 't1', satisfactionRating: 4, journal: 'server' });
+	});
+
 	it('keeps newest session by id', () => {
 		const local = [makeSession({ id: 'x', updatedAt: '2026-08-05T10:00:00.000Z' })];
 		const remote = [makeSession({ id: 'x', updatedAt: '2026-08-05T12:00:00.000Z', journal: 'from phone' })];

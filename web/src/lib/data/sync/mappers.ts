@@ -126,8 +126,10 @@ export function sessionToRemote(session: FocusSession): RemoteFocusSession | nul
 		phase: 'work',
 		durationSeconds: durationSec,
 		elapsedSeconds: elapsedSec,
-		pauseCount: 0,
-		totalPauseSeconds: 0,
+		pauseCount: session.pauseCount ?? 0,
+		totalPauseSeconds: Math.round((session.totalPauseMs ?? 0) / 1000),
+		interruptions: session.interruptions ?? 0,
+		satisfactionRating: session.satisfactionRating ?? 0,
 		wasCompleted: session.status === 'completed',
 		journalNote: session.journal || '',
 		createdAt: session.createdAt,
@@ -201,6 +203,10 @@ export function remoteToTask(rt: RemoteTask, order = 0): Task {
 	};
 }
 
+function isRating(value: number | undefined): value is 1 | 2 | 3 | 4 | 5 {
+	return value != null && value >= 1 && value <= 5;
+}
+
 /**
  * Reverse-map a backend focus session to the local FocusSession shape.
  * Backend only stores terminal sessions (completed/skipped); running state is
@@ -222,7 +228,12 @@ export function remoteToSession(rs: RemoteFocusSession): FocusSession {
 		journal: rs.journalNote ?? '',
 		completedAt: rs.endedAt ?? null,
 		createdAt: rs.createdAt ?? rs.startedAt,
-		updatedAt: rs.updatedAt
+		updatedAt: rs.updatedAt,
+		// 0 on the wire means that nobody filled it in.
+		...(isRating(rs.satisfactionRating) ? { satisfactionRating: rs.satisfactionRating } : {}),
+		...(rs.pauseCount ? { pauseCount: rs.pauseCount } : {}),
+		...(rs.totalPauseSeconds ? { totalPauseMs: rs.totalPauseSeconds * 1000 } : {}),
+		...(rs.interruptions ? { interruptions: rs.interruptions } : {})
 	};
 }
 
