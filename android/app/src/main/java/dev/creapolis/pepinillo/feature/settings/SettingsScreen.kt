@@ -96,7 +96,6 @@ import dev.creapolis.pepinillo.ui.theme.AppTheme
 import dev.creapolis.pepinillo.ui.theme.MotionScheme
 import dev.creapolis.pepinillo.ui.theme.PepinilloShapeTokens
 import dev.creapolis.pepinillo.ui.theme.PepinilloTheme
-import dev.creapolis.pepinillo.ui.theme.ThemeMode
 
 private const val PRIVACY_POLICY_URL = "https://creapolis.dev/privacy-policy/"
 private const val TERMS_OF_USE_URL = "https://creapolis.dev/terms-of-use/"
@@ -576,22 +575,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        val modeLabel = when (mode) {
-                            ThemeMode.System -> stringResource(R.string.theme_mode_system)
-                            ThemeMode.Light -> stringResource(R.string.theme_mode_light)
-                            ThemeMode.Dark -> stringResource(R.string.theme_mode_dark)
-                        }
-                        OptionPill(
-                            label = modeLabel,
-                            isSelected = uiState.themeMode == mode,
-                            onClick = { viewModel.setThemeMode(mode) },
-                        )
-                    }
-                }
+                ThemeModeSelector(selected = uiState.themeMode, onSelect = viewModel::setThemeMode)
             }
         }
 
