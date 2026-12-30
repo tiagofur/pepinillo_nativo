@@ -208,9 +208,12 @@ struct AppView: View {
         // Celebration overlay
         .overlay {
             if let milestone = store.pendingCelebration {
-                CelebrationView(milestone: milestone) {
-                    store.send(.celebrationDismissed)
-                }
+                CelebrationView(
+                    milestone: milestone,
+                    reminderTimeText: store.celebrationOffersReminder ? store.settings.dailyReminderTimeText : nil,
+                    onRemindMe: { store.send(.celebrationReminderAccepted) },
+                    onDismiss: { store.send(.celebrationDismissed) }
+                )
                 .transition(.opacity)
                 .zIndex(100)
             }
