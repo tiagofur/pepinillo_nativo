@@ -43,6 +43,11 @@ struct SettingsFeature {
         var dailyReminderEnabled: Bool = false
         var dailyReminderHour: Int = 9
         var dailyReminderMinute: Int = 0
+        var dailyReminderTimeText: String {
+            let components = DateComponents(hour: dailyReminderHour, minute: dailyReminderMinute)
+            return (Calendar.current.date(from: components) ?? .now)
+                .formatted(date: .omitted, time: .shortened)
+        }
         var weeklyRecapEnabled: Bool = false
         var showNotificationDeniedAlert: Bool = false
 

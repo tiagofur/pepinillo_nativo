@@ -30,6 +30,7 @@ import dev.creapolis.pepinillo.domain.timer.phaseLabelRes
 import dev.creapolis.pepinillo.util.InAppReviewManager
 import dev.creapolis.pepinillo.domain.timer.progress
 import dev.creapolis.pepinillo.feature.tasks.model.Task
+import dev.creapolis.pepinillo.service.DailyReminderScheduler
 import dev.creapolis.pepinillo.service.FocusTimerService
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -202,6 +203,10 @@ class FocusViewModel @Inject constructor(
     // streak day / session count / personal best; one at a time).
     private val _milestoneCelebration = MutableStateFlow<Milestone?>(null)
     val milestoneCelebration: StateFlow<Milestone?> = _milestoneCelebration.asStateFlow()
+    // Reminder time offered with the first-session celebration, or null. Whoever
+    // skipped it in onboarding has just seen what the app does for them.
+    private val _reminderOffer = MutableStateFlow<ReminderOffer?>(null)
+    val reminderOffer: StateFlow<ReminderOffer?> = _reminderOffer.asStateFlow()
     // Shared across FocusViewModel instances (nav destination + PiP) — see SoundscapeSelection.
     private val _selectedSoundscape = soundscapeSelection.selected
     private val _soundscapeVolume = soundscapeSelection.volume
@@ -829,12 +834,21 @@ class FocusViewModel @Inject constructor(
             is Milestone.StreakDay -> Unit // daily granularity self-latches
         }
 
+        _reminderOffer.value = reminderOfferFor(milestone, prefs)
         _milestoneCelebration.value = milestone
         viewModelScope.launch { feedbackManager.onMilestoneCelebration() }
     }
 
     fun consumeMilestoneCelebration() {
         _milestoneCelebration.value = null
+        _reminderOffer.value = null
+    }
+
+    /** Accepts the offer; the screen calls it once notifications are allowed. */
+    fun enableDailyReminder() = viewModelScope.launch {
+        prefsRepo.updateDailyReminderEnabled(true)
+        val prefs = prefsRepo.preferences.first()
+        DailyReminderScheduler.schedule(context, prefs.dailyReminderHour, prefs.dailyReminderMinute)
     }
 
     /**
