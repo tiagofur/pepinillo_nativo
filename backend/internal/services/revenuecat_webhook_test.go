@@ -109,3 +109,31 @@ func TestHandlePurchaseEvent_NewerGrantApplies(t *testing.T) {
 	require.NoError(t, svc.handlePurchaseEvent(context.Background(), "user-1", event))
 	users.AssertCalled(t, "UpdateSubscription", mock.Anything, "user-1", "everywhere_annual", mock.Anything)
 }
+
+type recordingBehaviorLogger struct {
+	calls int
+}
+
+func (l *recordingBehaviorLogger) LogEvent(_ context.Context, _, _ string, _ map[string]any) error {
+	l.calls++
+	return nil
+}
+
+func TestProcessWebhookEvent_UnknownUUIDDoesNotLogToBehaviorTable(t *testing.T) {
+	users := &MockUserRepository{}
+	behavior := &recordingBehaviorLogger{}
+	svc := NewRevenueCatService(users, RevenueCatConfig{}, behavior)
+
+	unknownID := "9af0ea29-c137-4631-a761-20377329d5ed"
+	users.On("ClaimWebhookEvent", mock.Anything, "revenuecat:evt-test-1", "revenuecat").Return(true, nil)
+	users.On("GetByID", mock.Anything, unknownID).Return(nil, nil)
+
+	payload := &RevenueCatWebhookPayload{}
+	payload.Event.ID = "evt-test-1"
+	payload.Event.AppUserID = unknownID
+	payload.Event.Type = "TEST"
+
+	err := svc.ProcessWebhookEvent(context.Background(), payload)
+	require.ErrorIs(t, err, ErrUserNotFound)
+	require.Zero(t, behavior.calls, "must not write unknown user_id to user_behavior_log (FK users.id)")
+}

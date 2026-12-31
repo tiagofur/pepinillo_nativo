@@ -165,9 +165,8 @@ func (s *RevenueCatService) ProcessWebhookEvent(ctx context.Context, payload *Re
 		return err
 	}
 	if user == nil {
-		s.logRevenueCatEvent(ctx, appUserID, "webhook_user_not_found", map[string]any{
-			"event_type": eventType,
-		})
+		// user_behavior_log.user_id has a foreign key to users(id), so skip
+		// logging when the user does not exist (e.g. RevenueCat TEST events).
 		return ErrUserNotFound
 	}
 
@@ -240,9 +239,6 @@ func (s *RevenueCatService) handlePurchaseEvent(ctx context.Context, userID stri
 		return err
 	}
 	if user == nil {
-		s.logRevenueCatEvent(ctx, userID, "webhook_user_not_found", map[string]any{
-			"event_type": event.Type,
-		})
 		return ErrUserNotFound
 	}
 
@@ -283,9 +279,6 @@ func (s *RevenueCatService) handleCancellationEvent(ctx context.Context, userID 
 		return err
 	}
 	if user == nil {
-		s.logRevenueCatEvent(ctx, userID, "webhook_user_not_found", map[string]any{
-			"event_type": event.Type,
-		})
 		return ErrUserNotFound
 	}
 
@@ -432,9 +425,6 @@ func (s *RevenueCatService) handleNonRenewingPurchaseEvent(ctx context.Context, 
 		return err
 	}
 	if user == nil {
-		s.logRevenueCatEvent(ctx, userID, "webhook_user_not_found", map[string]any{
-			"event_type": event.Type,
-		})
 		return ErrUserNotFound
 	}
 
