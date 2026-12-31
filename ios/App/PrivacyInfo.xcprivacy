@@ -64,20 +64,6 @@
 			</array>
 		</dict>
 
-		<!-- Photos or videos: optional profile photo upload -->
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-
 		<!-- Purchase history: RevenueCat entitlement state linked after account identification -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
