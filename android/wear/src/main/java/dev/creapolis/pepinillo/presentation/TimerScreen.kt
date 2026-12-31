@@ -82,6 +82,7 @@ import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.data.WearStatsState
@@ -102,6 +103,7 @@ fun TimerScreen(
     isSyncStale: Boolean = false,
     isPro: Boolean = false,
     isAmbient: Boolean = false,
+    isActive: Boolean = true,
     onStartMode: (String) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -137,70 +139,85 @@ fun TimerScreen(
                     ambientDisplayTime = state.displayTime
                 }
             }
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = ambientDisplayTime,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Light,
-                    color = Color.White.copy(alpha = 0.4f),
-                    textAlign = TextAlign.Center,
-                )
+            ScreenScaffold(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = ambientDisplayTime,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Light,
+                        color = Color.White.copy(alpha = 0.4f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
 
-        state.status == "Running" || state.status == "Paused" -> TimerActiveLayout(
-            isAmbient = isAmbient,
-            state = state,
-            waitingLabel = waitingLabel,
-            modeColor = modeColor,
-            onPause = {
-                WearHaptics.onControlTap(haptics)
-                onPause()
-            },
-            onResume = {
-                WearHaptics.onControlTap(haptics)
-                onResume()
-            },
-            onStop = {
-                WearHaptics.onControlTap(haptics)
-                onStop()
-            },
-            onSkip = {
-                WearHaptics.onControlTap(haptics)
-                onSkip()
-            },
-        )
+        state.status == "Running" || state.status == "Paused" -> ScreenScaffold(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            TimerActiveLayout(
+                isAmbient = isAmbient,
+                state = state,
+                waitingLabel = waitingLabel,
+                modeColor = modeColor,
+                onPause = {
+                    WearHaptics.onControlTap(haptics)
+                    onPause()
+                },
+                onResume = {
+                    WearHaptics.onControlTap(haptics)
+                    onResume()
+                },
+                onStop = {
+                    WearHaptics.onControlTap(haptics)
+                    onStop()
+                },
+                onSkip = {
+                    WearHaptics.onControlTap(haptics)
+                    onSkip()
+                },
+            )
+        }
 
-        state.status == "WaitingForNext" -> WaitingForNextLayout(
-            state = state,
-            waitingLabel = waitingLabel,
-            modeColor = modeColor,
-            onCompleteLinkedTask = {
-                WearHaptics.onControlTap(haptics)
-                onCompleteLinkedTask()
-            },
-            onResume = {
-                WearHaptics.onControlTap(haptics)
-                onResume()
-            },
-            onStop = {
-                WearHaptics.onControlTap(haptics)
-                onStop()
-            },
-        )
+        state.status == "WaitingForNext" -> ScreenScaffold(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            WaitingForNextLayout(
+                state = state,
+                waitingLabel = waitingLabel,
+                modeColor = modeColor,
+                onCompleteLinkedTask = {
+                    WearHaptics.onControlTap(haptics)
+                    onCompleteLinkedTask()
+                },
+                onResume = {
+                    WearHaptics.onControlTap(haptics)
+                    onResume()
+                },
+                onStop = {
+                    WearHaptics.onControlTap(haptics)
+                    onStop()
+                },
+            )
+        }
 
-        state.status == "Disconnected" -> DisconnectedLayout(
-            pendingCommandCount = pendingCommandCount,
-        )
+        state.status == "Disconnected" -> ScreenScaffold(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            DisconnectedLayout(
+                pendingCommandCount = pendingCommandCount,
+            )
+        }
 
         else -> IdleLayout(
             stats = stats,
             linkedTaskName = state.linkedTaskName,
             waitingLabel = waitingLabel,
             isPro = isPro,
+            isActive = isActive,
             onStartMode = { mode ->
                 WearHaptics.onModeSelect(haptics)
                 onStartMode(mode)
@@ -703,30 +720,36 @@ private fun IdleLayout(
     linkedTaskName: String? = null,
     waitingLabel: String? = null,
     isPro: Boolean = false,
+    isActive: Boolean = true,
     onStartMode: (String) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    LaunchedEffect(isActive) {
+        if (isActive) focusRequester.requestFocus()
     }
 
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .onRotaryScrollEvent { event ->
-                coroutineScope.launch {
-                    listState.scrollBy(event.verticalScrollPixels)
+    ScreenScaffold(
+        scrollState = listState,
+        modifier = Modifier.fillMaxSize(),
+    ) { contentPadding ->
+        ScalingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier
+                .fillMaxSize()
+                .onRotaryScrollEvent { event ->
+                    coroutineScope.launch {
+                        listState.scrollBy(event.verticalScrollPixels)
+                    }
+                    true
                 }
-                true
-            }
-            .focusRequester(focusRequester)
-            .focusable(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+                .focusRequester(focusRequester)
+                .focusable(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         // Today's stats (compact row)
         if (stats.totalMinutes > 0 || stats.sessions > 0 || stats.streak > 0) {
             item {
@@ -833,6 +856,7 @@ private fun IdleLayout(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
         }
     }
 }
