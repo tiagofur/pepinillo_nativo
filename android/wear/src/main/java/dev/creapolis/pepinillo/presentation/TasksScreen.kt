@@ -51,6 +51,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.data.WearTask
@@ -78,19 +79,24 @@ fun TasksScreen(
         if (isActive) focusRequester.requestFocus()
     }
 
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .onRotaryScrollEvent { event ->
-                coroutineScope.launch {
-                    listState.scrollBy(event.verticalScrollPixels)
+    ScreenScaffold(
+        scrollState = listState,
+        modifier = Modifier.fillMaxSize(),
+    ) { contentPadding ->
+        ScalingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier
+                .fillMaxSize()
+                .onRotaryScrollEvent { event ->
+                    coroutineScope.launch {
+                        listState.scrollBy(event.verticalScrollPixels)
+                    }
+                    true
                 }
-                true
-            }
-            .focusRequester(focusRequester)
-            .focusable(),
-    ) {
+                .focusRequester(focusRequester)
+                .focusable(),
+        ) {
         // Header
         item {
             ListHeader {
@@ -243,6 +249,7 @@ fun TasksScreen(
                     )
                 }
             }
+        }
         }
     }
 

@@ -33,6 +33,7 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import dev.creapolis.pepinillo.R
 import dev.creapolis.pepinillo.data.WearStatsState
@@ -54,10 +55,13 @@ fun StatsScreen(
         if (isActive) focusRequester.requestFocus()
     }
 
-    if (!isPro) {
-        // Tease value: show today's focus time + sessions (free), gate history/streak behind Pro.
+    ScreenScaffold(
+        scrollState = listState,
+        modifier = Modifier.fillMaxSize(),
+    ) { contentPadding ->
         ScalingLazyColumn(
             state = listState,
+            contentPadding = contentPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .onRotaryScrollEvent { event ->
@@ -77,11 +81,13 @@ fun StatsScreen(
                     )
                 }
             }
+
             // P2(e): free tier shows the sync status row too — without it the page
             // looks up-to-date while the data may be hours old / offline-queued.
             if (!syncStatusLabel.isNullOrBlank()) {
                 item { SyncStatusRow(syncStatusLabel, isSyncStale) }
             }
+
             item {
                 StatRow(
                     emoji = "⏱",
@@ -96,94 +102,56 @@ fun StatsScreen(
                     value = "${state.sessions}",
                 )
             }
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-            item {
-                ListHeader {
-                    Text(
-                        text = stringResource(R.string.stats_unlock_history),
-                        color = MaterialTheme.colorScheme.primary,
+
+            if (!isPro) {
+                // Tease value: show today's focus time + sessions (free), gate history/streak behind Pro.
+                item { Spacer(modifier = Modifier.height(8.dp)) }
+                item {
+                    ListHeader {
+                        Text(
+                            text = stringResource(R.string.stats_unlock_history),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.stats_unlock_desc),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            } else {
+                item {
+                    StatRow(
+                        emoji = "🔥",
+                        label = stringResource(R.string.streak),
+                        value = pluralStringResource(R.plurals.days, state.streak, state.streak),
+                    )
+                }
+                item {
+                    StatRow(
+                        emoji = "📋",
+                        label = stringResource(R.string.completed_tasks),
+                        value = "${state.completedTasks}",
                     )
                 }
             }
-            item {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.stats_unlock_desc),
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-        }
-        return
-    }
-
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .onRotaryScrollEvent { event ->
-                coroutineScope.launch {
-                    listState.scrollBy(event.verticalScrollPixels)
-                }
-                true
-            }
-            .focusRequester(focusRequester)
-            .focusable(),
-    ) {
-        item {
-            ListHeader {
-                Text(
-                    text = stringResource(R.string.today),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-
-        if (!syncStatusLabel.isNullOrBlank()) {
-            item { SyncStatusRow(syncStatusLabel, isSyncStale) }
-        }
-
-        item {
-            StatRow(
-                emoji = "⏱",
-                label = stringResource(R.string.focus_time),
-                value = formatMinutes(state.totalMinutes),
-            )
-        }
-        item {
-            StatRow(
-                emoji = "✅",
-                label = stringResource(R.string.sessions),
-                value = "${state.sessions}",
-            )
-        }
-        item {
-            StatRow(
-                emoji = "🔥",
-                label = stringResource(R.string.streak),
-                value = pluralStringResource(R.plurals.days, state.streak, state.streak),
-            )
-        }
-        item {
-            StatRow(
-                emoji = "📋",
-                label = stringResource(R.string.completed_tasks),
-                value = "${state.completedTasks}",
-            )
         }
     }
 }

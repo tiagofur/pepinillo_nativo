@@ -27,7 +27,6 @@ import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.TimeText
 import dev.creapolis.pepinillo.data.WearDataFetcher
 import dev.creapolis.pepinillo.data.WearDataStore
@@ -169,64 +168,61 @@ private fun WearApp(viewModel: WearViewModel, isAmbient: Boolean = false) {
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
             ) { page ->
-                // ScreenScaffold provides the per-page scroll indicator and vignette.
-                // It replaces the old Scaffold(vignette, pageIndicator) pattern from M2.
-                ScreenScaffold(
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    when (page) {
-                        0 -> StatsScreen(
-                            state = stats,
-                            syncStatusLabel = syncStatus.label,
-                            isSyncStale = syncStatus.isStale,
-                            isPro = isPro,
-                            isActive = page == pagerState.settledPage,
-                        )
-                        1 -> TimerScreen(
-                            state = timerState,
-                            stats = stats,
-                            pendingCommandCount = pendingCommandCount,
-                            syncStatusLabel = syncStatus.label,
-                            isSyncStale = syncStatus.isStale,
-                            isPro = isPro,
-                            isAmbient = isAmbient,
-                            onStartMode = viewModel::startTimer,
-                            onPause = viewModel::pauseTimer,
-                            onResume = viewModel::resumeTimer,
-                            onStop = viewModel::stopTimer,
-                            onSkip = viewModel::skipPhase,
-                            onCompleteLinkedTask = viewModel::completeLinkedTask,
-                        )
-                        2 -> TasksScreen(
-                            tasks = tasks,
-                            timerState = timerState,
-                            syncStatusLabel = syncStatus.label,
-                            isSyncStale = syncStatus.isStale,
-                            onCompleteTask = viewModel::completeTask,
-                            onToggleTaskLink = viewModel::toggleTaskLink,
-                            isActive = page == pagerState.settledPage,
-                        )
-                        // P2(f): cheap support surface — the diagnostics screen existed but
-                        // was unreachable from the 3-page pager.
-                        else -> DiagnosticsScreen(
-                            timerState = timerState,
-                            tasks = tasks,
-                            stats = stats,
-                            pendingCommandCount = pendingCommandCount,
-                            syncStatusLabel = syncStatus.label,
-                            isSyncStale = syncStatus.isStale,
-                            diagnostics = diagnostics,
-                            isActive = page == pagerState.settledPage,
-                            isLoggedIn = isLoggedIn,
-                            metricsOptIn = metricsOptIn,
-                            metricsOptInError = metricsOptInError,
-                            onToggleMetricsOptIn = { enabled ->
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    messageSender.sendSetMetricsOptIn(enabled)
-                                }
-                            },
-                        )
-                    }
+                // Each page owns its own ScreenScaffold so scrollable pages bind their
+                // ScalingLazyListState to render ScrollIndicator and coordinate TimeText.
+                when (page) {
+                    0 -> StatsScreen(
+                        state = stats,
+                        syncStatusLabel = syncStatus.label,
+                        isSyncStale = syncStatus.isStale,
+                        isPro = isPro,
+                        isActive = page == pagerState.settledPage,
+                    )
+                    1 -> TimerScreen(
+                        state = timerState,
+                        stats = stats,
+                        pendingCommandCount = pendingCommandCount,
+                        syncStatusLabel = syncStatus.label,
+                        isSyncStale = syncStatus.isStale,
+                        isPro = isPro,
+                        isAmbient = isAmbient,
+                        isActive = page == pagerState.settledPage,
+                        onStartMode = viewModel::startTimer,
+                        onPause = viewModel::pauseTimer,
+                        onResume = viewModel::resumeTimer,
+                        onStop = viewModel::stopTimer,
+                        onSkip = viewModel::skipPhase,
+                        onCompleteLinkedTask = viewModel::completeLinkedTask,
+                    )
+                    2 -> TasksScreen(
+                        tasks = tasks,
+                        timerState = timerState,
+                        syncStatusLabel = syncStatus.label,
+                        isSyncStale = syncStatus.isStale,
+                        onCompleteTask = viewModel::completeTask,
+                        onToggleTaskLink = viewModel::toggleTaskLink,
+                        isActive = page == pagerState.settledPage,
+                    )
+                    // P2(f): cheap support surface — the diagnostics screen existed but
+                    // was unreachable from the 3-page pager.
+                    else -> DiagnosticsScreen(
+                        timerState = timerState,
+                        tasks = tasks,
+                        stats = stats,
+                        pendingCommandCount = pendingCommandCount,
+                        syncStatusLabel = syncStatus.label,
+                        isSyncStale = syncStatus.isStale,
+                        diagnostics = diagnostics,
+                        isActive = page == pagerState.settledPage,
+                        isLoggedIn = isLoggedIn,
+                        metricsOptIn = metricsOptIn,
+                        metricsOptInError = metricsOptInError,
+                        onToggleMetricsOptIn = { enabled ->
+                            coroutineScope.launch(Dispatchers.IO) {
+                                messageSender.sendSetMetricsOptIn(enabled)
+                            }
+                        },
+                    )
                 }
             }
         }

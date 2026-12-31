@@ -28,8 +28,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "dev.creapolis.pepinillo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10033
-        versionName = "3.2.1"
+        versionCode = 10034
+        versionName = "3.2.2"
     }
 
     if (hasReleaseSigning) {
