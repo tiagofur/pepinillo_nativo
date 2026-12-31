@@ -58,6 +58,7 @@ App Store Connect answers are maintained manually and apply at the app level, in
 | Name | Yes | No | App Functionality | Optional account/profile flow |
 | Email Address | Yes | No | App Functionality | Optional account auth/recovery/profile flow |
 | User ID | Yes | No | App Functionality | Pepinillo backend account and identified RevenueCat customer |
+| Device ID | Yes | No | App Functionality | Client-generated sync ID in the live sync connection URL, kept in the server access log until it rotates |
 | Purchase History | Yes | No | App Functionality | RevenueCat entitlement and product state |
 | Product Interaction | Yes | No | App Functionality | Synced focus-session and task-completion activity |
 | Other User Content | Yes | No | App Functionality | Synced task titles, descriptions, subtasks, and imported reminder content |
@@ -73,7 +74,7 @@ App Store Connect answers are maintained manually and apply at the app level, in
 - [ ] **Payment Info** is not selected: Apple handles payment credentials; Purchase History covers the product/entitlement state received by RevenueCat.
 - [ ] **Contacts** is not selected: Reminders are read on device; any imported text later sent through sync is covered by Other User Content.
 - [ ] **Calendar data** does not add a collected-data type: EventKit creates/removes focus events on device and the app does not send calendar records to Pepinillo or Sentry.
-- [ ] **Device ID** is not selected for the client-generated sync ID while it remains request-scoped and unretained. This does not cover the source IP: verify **Other Data Types** is selected for the short-lived authentication rate-limit key.
+- [ ] **Other Data Types** is selected for the source IP used as the short-lived authentication rate-limit key. **Device ID** does not cover it.
 - [ ] **Analytics** is not selected as a purpose for focus history: current productivity analytics are user-facing app functionality.
 - [ ] **Diagnostics** match the submitted archive: since 1.4.0 (18) release archives take `SENTRY_DSN` from the local `ios/Config/Secrets.xcconfig`, so select the three Sentry diagnostic types. The repository itself leaves it empty: check `SENTRY_DSN` in the archive's `Info.plist`, and remove the three types only if it is empty.
 - [ ] **CloudKit behavior** is explained in the privacy policy: private iCloud sync includes tasks, sessions, settings, analytics, and cached account/profile fields. Those profile fields are already covered by Name, Email Address, and User ID; the app does not send the private CloudKit database to Pepinillo's backend.

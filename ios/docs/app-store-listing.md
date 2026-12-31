@@ -323,6 +323,7 @@ Start with **Yes, we collect data from this app**. Use the following answers for
 | Contact Info | Name | Optional account registration, Sign in with Apple, or profile editing | Yes | No | App Functionality |
 | Contact Info | Email Address | Optional account authentication, verification, recovery, or profile editing | Yes | No | App Functionality |
 | Identifiers | User ID | Pepinillo account ID; also passed to RevenueCat when an authenticated account is identified | Yes | No | App Functionality |
+| Identifiers | Device ID | Client-generated sync device ID sent in the live sync connection URL while signed in; the reverse proxy's access log keeps that URL until the log rotates | Yes | No | App Functionality |
 | Purchases | Purchase History | Store product and entitlement state processed by RevenueCat; linked after Pepinillo account identification | Yes | No | App Functionality |
 | Usage Data | Product Interaction | Task-completion and focus-session activity retained for account/backend sync | Yes | No | App Functionality |
 | User Content | Other User Content | Task titles, descriptions, subtasks, and imported reminder content retained for account/backend sync | Yes | No | App Functionality |
@@ -335,6 +336,8 @@ Do not select Analytics as a purpose for the focus history above. The current im
 
 Apple instructs developers who retain IP addresses to choose a data type based on how the address is used. Pepinillo uses the source IP temporarily as a security rate-limit key—not for location, technical diagnostics, or as its persistent client-generated device ID—so **Other Data Types** is the conservative fit. It is marked linked because the raw network identifier is not de-identified before its short in-memory retention, and App Functionality covers security and fraud prevention.
 
+**Device ID** is declared because `WebSocketClient` puts the ID in the connection URL (`?deviceId=`) and `backend/Caddyfile` enables the access log, so the ID outlives the request. The backend uses it only to avoid echoing a change to the device that made it. The database binding (`users.sync_device_id`) reads the `X-Device-ID` header, which the Apple apps do not send. The same log also records the source IP, already covered by Other Data Types. Reassess if the ID leaves the URL or the log stops recording it.
+
 ### On-device, Apple-service, and request-scoped data
 
 These integrations do not add a collected-data type under the current implementation:
@@ -346,7 +349,6 @@ These integrations do not add a collected-data type under the current implementa
 | Apple Calendar | The app creates and removes focus events through EventKit. It does not send calendar records to Pepinillo or Sentry. | No collected-data type is added for the current on-device behavior. |
 | Apple CloudKit | When enabled, tasks, sessions, settings, analytics, and cached account/profile fields leave the device for the user's private iCloud database. Cached profile data is already represented by Name, Email Address, and User ID. The current app does not send that private CloudKit content to Pepinillo's backend. | Apple says developers are not responsible for data collected by Apple. The same account, profile, task, and session categories are already disclosed above because first-party account/backend paths can retain them. |
 | Payment information | Apple handles payment credentials; Pepinillo and RevenueCat receive product/entitlement history, not card or bank details. | Select Purchase History, not Payment Info. |
-| Client-generated sync device ID | Used to exclude the originating live sync connection and not retained by the current backend after servicing that request. This is separate from the source IP retained by the auth rate limiter. | Do not select Device ID for this request-scoped identifier. Declare the retained IP separately as Other Data Types, as shown above. Reassess if backend or SDK retention changes. |
 | Local-only mode | Tasks, sessions, and settings remain on the device while the user stays local-only. | This does not remove the other declarations because Apple requires disclosure of collection that occurs for optional account/sync users. |
 
 ### Privacy manifest versus App Store Connect
