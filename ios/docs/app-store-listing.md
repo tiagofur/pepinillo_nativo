@@ -10,8 +10,8 @@ Everything you need to fill out App Store Connect. Copy and paste each field.
 
 | Field | Value |
 |-------|-------|
-| **Platform** | iOS, watchOS |
-| **Name** | Pepinillo |
+| **Platform** | iOS, iPadOS, watchOS, macOS |
+| **Name** | See each language below |
 | **Bundle ID** | com.pepinillo.app |
 | **SKU** | pepinillo-ios-1 |
 | **Primary Language** | English (U.S.) |
@@ -20,96 +20,97 @@ Everything you need to fill out App Store Connect. Copy and paste each field.
 | **Content Rights** | Does not contain third-party content |
 | **Age Rating** | 4+ (answer "No" to all questions) |
 | **Privacy Policy URL** | https://creapolis.dev/privacy-policy/ |
-| **Support URL** | https://creapolis.dev/terms-of-use/ |
+| **Support URL** | https://creapolis.dev/en/contact |
+| **Marketing URL** | https://pepinillo.app |
 
 ---
+
+## Store Listing
+
+> Rewritten 2026-12-30, not yet published. Name and subtitle are shared by iOS and macOS; keywords are set per platform. Everything except the promotional text ships with a new app version.
+>
+> Claims checked against the code. Keep these limits when editing: iCloud and account sync cover iPhone and iPad only (`PepinilloMacApp` uses a local store); calendar, subtasks, repeating tasks and Apple Health need Pepinillo+; dates are only recognized at the end of a task title, without times.
 
 ## English (U.S.) Listing
 
 ### Name (max 30 characters)
 ```
-Pepinillo — Deep Work Timer
+Pepinillo: Pomodoro & Focus
 ```
 
 ### Subtitle (max 30 characters)
 ```
-Focus, Flow & Get Things Done
+ADHD Task Timer for Deep Work
 ```
 
 ### Promotional Text (max 170 characters)
 *Can be changed anytime without a new version.*
 ```
-Master your focus with Pomodoro, Flowtime & Time Blocks. Track productivity, build streaks, and do your best work on iPhone, iPad & Apple Watch.
+No time? Pick one task, give it a few minutes and finish it. Pomodoro, tasks and stats in one app. Free to start, with no ads and no account needed.
 ```
 
 ### Description (max 4000 characters)
+*Same text for iOS and macOS.*
 ```
-Pepinillo is the deep work companion designed to help you focus, stay productive, and build lasting habits — all with a beautiful, native Apple experience.
+You have things to do but don't know where to start. Pepinillo puts your tasks and your timer together, so you can pick one, focus and finish it.
 
-Whether you're a student, developer, designer, writer, or anyone who needs to get into the zone, Pepinillo gives you the tools to own your time.
+It's more than a Pomodoro timer: plan your day, work at your own pace and see where your time went.
 
-FOUR FOCUS MODES FOR EVERY STYLE
+START IN SECONDS
+• Write a task and tap it to focus on it
+• Type "Send proposal on Monday" and it's planned for Monday
+• Get a suggestion for the kind of task that fits the time of day
+• No account needed
 
-• Pomodoro — The classic 25/5 technique. Stay sharp with structured work and break intervals.
-• Flowtime — Start working and Pepinillo suggests breaks when you need them. Perfect for creative flow.
-• Time Block — Dedicate a set block of time to a single task with optional midpoint check-ins.
-• Stopwatch — Freeform timing for when you just need to track how long you worked.
+CHOOSE HOW YOU FOCUS
+• Pomodoro: 25 minutes of work and a break, or the times you prefer
+• Stopwatch: see how long things really take
+• Flow: work without interruptions and get a suggested break when you stop (Pepinillo+)
+• Blocks: set aside a fixed time for a single task (Pepinillo+)
 
-POWERFUL TASK MANAGEMENT
+FIND TIME IN YOUR DAY (PEPINILLO+)
+Connect your calendar and Pepinillo shows today's free gaps. Pick one, pick a task and start a block that fits right in.
 
-Create tasks, add subtasks, set priorities, and link them directly to your focus sessions. Import tasks from Apple Reminders so everything lives in one place. Tag tasks as Deep Work or Shallow Work to understand where your time really goes.
+ALWAYS IN SIGHT
+• Dynamic Island and Lock Screen
+• Widgets and Control Center
+• Apple Watch, to start and pause from your wrist
+• Siri and Shortcuts
+• On Mac: a menu bar timer and quick capture with Control + Option + T
 
-ANALYTICS THAT MATTER
+SEE YOUR PROGRESS
+Check your week, keep your streak and unlock achievements. Pepinillo+ adds longer periods and weekly and monthly reviews.
 
-See your daily, weekly, and yearly focus stats at a glance. Discover your peak productivity hours, best days, and how your time is distributed across modes. Track your streak and unlock achievements as you build consistency.
+SOUNDS TO HELP YOU CONCENTRATE
+Rain, forest, café and white noise are free. Ocean, fireplace, binaural and lo-fi come with Pepinillo+.
 
-Weekly Review gives you a complete picture: total focus time, sessions completed, dominant mode, and detailed breakdowns — so you always know if you're improving.
+WHAT'S FREE
+• Pomodoro and Stopwatch
+• Up to 10 active tasks
+• This week's stats, streak and achievements
+• 4 sounds and the small timer widget
+• No ads
 
-SOUNDSCAPES TO STAY IN THE ZONE
+PEPINILLO+ (ONE-TIME PURCHASE)
+Unlimited tasks, subtasks, repeating tasks, Flow, Blocks, calendar gaps, more stats, every sound, theme and widget, Apple Health logging from iPhone, and iCloud sync between iPhone and iPad.
 
-Choose from 8 ambient soundscapes — Rain, Forest, Café, White Noise, Ocean, Fireplace, Binaural Beats, and Lo-fi — designed to help you concentrate and block distractions.
+EVERYWHERE/AI+ (MONTHLY OR ANNUAL SUBSCRIPTION)
+Everything in Pepinillo+, plus sync and recovery with your Pepinillo account on iPhone and iPad. It renews automatically unless you cancel at least 24 hours before the period ends. You can cancel in your Apple account settings.
 
-BEAUTIFULLY INTEGRATED WITH APPLE
+Pick one task. Give it 25 minutes. Start today.
 
-• Live Activities & Dynamic Island — See your timer on your Lock Screen and in the Dynamic Island without opening the app.
-• Home Screen & Lock Screen Widgets — Glance at your daily progress, active timer, or streak.
-• Apple Watch — Full focus session control on your wrist with complications for quick access.
-• Siri Shortcuts — "Hey Siri, start a Pomodoro" — control your sessions hands-free.
-• Apple Health — Log Mindful Minutes automatically.
-• Control Center — Quick-start a session from iOS 18 Control Center.
-
-DESIGNED FOR YOUR BRAIN
-
-ADHD-friendly guided breaks suggest activities like stretching, walking, or breathing exercises. Session journaling lets you reflect on each work session. Four beautiful themes (Classic, Forest, Ocean, Sunset) let you make it yours.
-
-FLEXIBLE PREMIUM UPGRADE
-
-Pepinillo is free with Pomodoro and Stopwatch modes included. Unlock more with two tiers:
-
-• **Pepinillo+** — One-time purchase. Full local premium: Flowtime, Time Block, premium soundscapes, advanced analytics, AI-powered Weekly Reports, streak protection, all widgets, and full Apple Watch companion.
-• **Everywhere/AI+** — Monthly or annual subscription. Everything in Pepinillo+ plus Pepinillo account sync and account-based recovery on iPhone and iPad.
-• No ads. No tracking. Pepinillo works without an account. If you sign in or enable sync, the data needed for those features is sent to the relevant service providers.
-
-Start focusing better today. Your best work is waiting.
-```
-
-### Keywords (max 100 characters, comma-separated)
-```
-pomodoro,focus,timer,deep work,productivity,flowtime,time block,tasks,adhd,concentration
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://creapolis.dev/privacy-policy/
 ```
 
-### What's New (for version 1.0)
+### Keywords, iOS (max 100 characters)
 ```
-Welcome to Pepinillo! Your new deep work companion is here.
+flow,calendar,time,blocking,study,tracker,planner,todo,stopwatch,productivity,habit,routine,sounds
+```
 
-• 4 focus modes: Pomodoro, Flowtime, Time Block & Stopwatch
-• Task management with subtasks and priorities
-• Detailed analytics with weekly reviews and AI-powered insights
-• Streak tracking with streak protection
-• 8 ambient soundscapes
-• Live Activities, widgets & Apple Watch support
-• Siri shortcuts and Apple Health integration
-• 4 beautiful themes
+### Keywords, macOS (max 100 characters)
+```
+menubar,flow,calendar,time,blocking,study,tracker,planner,todo,stopwatch,productivity,shortcuts
 ```
 
 ---
@@ -118,88 +119,194 @@ Welcome to Pepinillo! Your new deep work companion is here.
 
 ### Name (max 30 characters)
 ```
-Pepinillo — Timer de Enfoque
+Pepinillo: Pomodoro y Enfoque
 ```
 
 ### Subtitle (max 30 characters)
 ```
-Enfócate, Fluye y Produce Más
+Temporizador, Tareas y Bloques
 ```
 
 ### Promotional Text (max 170 characters)
+*Can be changed anytime without a new version.*
 ```
-Domina tu enfoque con Pomodoro, Tiempo Fluido y Bloques de Tiempo. Mide tu productividad, crea rachas y haz tu mejor trabajo en iPhone, iPad y Apple Watch.
+¿Sin tiempo? Elige una tarea, dale unos minutos y termínala. Pomodoro, tareas y estadísticas en una sola app. Gratis para empezar, sin anuncios y sin crear cuenta.
 ```
 
 ### Description (max 4000 characters)
+*Same text for iOS and macOS.*
 ```
-Pepinillo es tu compañero de trabajo profundo, diseñado para ayudarte a enfocarte, ser más productivo y construir hábitos duraderos — todo con una experiencia nativa de Apple.
+Tienes pendientes, pero no sabes por dónde empezar. Pepinillo junta tus tareas y tu temporizador para que elijas una, te enfoques y la termines.
 
-Ya seas estudiante, desarrollador, diseñador, escritor o cualquier persona que necesite entrar en la zona, Pepinillo te da las herramientas para ser dueño de tu tiempo.
+Es más que un pomodoro: planificas el día, trabajas a tu ritmo y ves en qué se fue tu tiempo.
 
-CUATRO MODOS DE ENFOQUE PARA CADA ESTILO
+EMPIEZA EN SEGUNDOS
+• Escribe una tarea y tócala para enfocarte en ella
+• Escribe «Enviar propuesta el lunes» y queda planeada para el lunes
+• Recibe una sugerencia de qué tipo de tarea hacer según la hora
+• No necesitas crear una cuenta
 
-• Pomodoro — La técnica clásica 25/5. Mantente afilado con intervalos estructurados de trabajo y descanso.
-• Tiempo Fluido — Empieza a trabajar y Pepinillo te sugiere descansos cuando los necesites. Perfecto para el flujo creativo.
-• Bloque de Tiempo — Dedica un bloque fijo a una sola tarea con revisiones opcionales a mitad de camino.
-• Cronómetro — Tiempo libre para cuando solo necesitas registrar cuánto trabajaste.
+ELIGE CÓMO ENFOCARTE
+• Pomodoro: 25 minutos de trabajo y un descanso, o los tiempos que prefieras
+• Cronómetro: mide cuánto tardas de verdad
+• Flow: trabaja sin cortes y recibe una sugerencia de descanso al parar (Pepinillo+)
+• Bloques: reserva un tiempo fijo para una sola tarea (Pepinillo+)
 
-GESTIÓN DE TAREAS PODEROSA
+ENCUENTRA TIEMPO EN TU DÍA (PEPINILLO+)
+Conecta tu calendario y Pepinillo te muestra los huecos libres de hoy. Elige uno, elige una tarea y empieza un bloque que cabe justo ahí.
 
-Crea tareas, agrega subtareas, establece prioridades y vincúlalas directamente a tus sesiones de enfoque. Importa tareas desde Recordatorios de Apple para que todo viva en un solo lugar. Etiqueta tareas como Trabajo Profundo o Superficial para entender a dónde va realmente tu tiempo.
+SIEMPRE A LA VISTA
+• Isla Dinámica y pantalla de bloqueo
+• Widgets y Centro de Control
+• Apple Watch para iniciar y pausar desde la muñeca
+• Siri y Atajos
+• En Mac: temporizador en la barra de menús y captura rápida con Control + Opción + T
 
-ANALÍTICAS QUE IMPORTAN
+MIRA TU AVANCE
+Consulta tu semana, mantén tu racha y desbloquea logros. Con Pepinillo+ también ves periodos más largos y revisiones semanales y mensuales.
 
-Ve tus estadísticas de enfoque diarias, semanales y anuales de un vistazo. Descubre tus horas pico de productividad, tus mejores días y cómo se distribuye tu tiempo entre modos. Construye tu racha y desbloquea logros mientras ganas consistencia.
+SONIDOS PARA CONCENTRARTE
+Lluvia, bosque, cafetería y ruido blanco, gratis. Océano, chimenea, binaural y lo-fi con Pepinillo+.
 
-La Revisión Semanal te da el panorama completo: tiempo total de enfoque, sesiones completadas, modo dominante y desgloses detallados — para que siempre sepas si estás mejorando.
+QUÉ ES GRATIS
+• Pomodoro y Cronómetro
+• Hasta 10 tareas activas
+• Estadísticas de la semana, racha y logros
+• 4 sonidos y widget pequeño del temporizador
+• Sin anuncios
 
-PAISAJES SONOROS PARA MANTENERTE EN LA ZONA
+PEPINILLO+ (UN SOLO PAGO)
+Tareas ilimitadas, subtareas, tareas que se repiten, Flow, Bloques, huecos del calendario, más estadísticas, todos los sonidos, temas y widgets, registro en Salud desde el iPhone y sincronización por iCloud entre iPhone y iPad.
 
-Elige entre 8 paisajes sonoros ambientales — Lluvia, Bosque, Café, Ruido Blanco, Océano, Chimenea, Beats Binaurales y Lo-fi — diseñados para ayudarte a concentrarte y bloquear distracciones.
+EVERYWHERE/AI+ (SUSCRIPCIÓN MENSUAL O ANUAL)
+Todo lo de Pepinillo+, más sincronización y recuperación con tu cuenta de Pepinillo en iPhone y iPad. Se renueva automáticamente salvo que la canceles al menos 24 horas antes de que termine el periodo. Puedes cancelarla en los ajustes de tu cuenta de Apple.
 
-INTEGRACIÓN NATIVA CON APPLE
+Elige una tarea. Dale 25 minutos. Empieza hoy.
 
-• Actividades en Vivo y Dynamic Island — Ve tu timer en la pantalla de bloqueo y en el Dynamic Island sin abrir la app.
-• Widgets de Pantalla de Inicio y Bloqueo — Un vistazo rápido a tu progreso diario, timer activo o racha.
-• Apple Watch — Control completo de sesiones de enfoque desde tu muñeca con complicaciones.
-• Atajos de Siri — "Oye Siri, inicia un Pomodoro" — controla tus sesiones sin manos.
-• Apple Health — Registra Minutos de Atención Plena automáticamente.
-• Centro de Control — Inicia una sesión rápida desde el Centro de Control de iOS 18.
-
-DISEÑADO PARA TU CEREBRO
-
-Descansos guiados amigables con TDAH que sugieren actividades como estirarse, caminar o ejercicios de respiración. El diario de sesiones te permite reflexionar sobre cada sesión de trabajo. Cuatro temas hermosos (Clásico, Bosque, Océano, Atardecer) para hacerlo tuyo.
-
-MEJORA PREMIUM FLEXIBLE
-
-Pepinillo es gratis con los modos Pomodoro y Cronómetro incluidos. Desbloquea más con dos niveles:
-
-• **Pepinillo+** — Compra única. Premium local completo: Tiempo Fluido, Bloque de Tiempo, paisajes sonoros premium, analíticas avanzadas, Informes Semanales con IA, protección de rachas, todos los widgets y compañero Apple Watch completo.
-• **Everywhere/AI+** — Suscripción mensual o anual. Todo lo de Pepinillo+ más sincronización y recuperación con tu cuenta de Pepinillo en iPhone y iPad.
-• Sin anuncios. Sin rastreo. Pepinillo funciona sin una cuenta. Si inicias sesión o activas la sincronización, los datos necesarios para esas funciones se envían a los proveedores correspondientes.
-
-Empieza a enfocarte mejor hoy. Tu mejor trabajo te está esperando.
-```
-
-### Keywords (max 100 characters, comma-separated)
-```
-pomodoro,enfoque,timer,trabajo profundo,productividad,tareas,tdah,concentración,hábitos,temporizador
+Términos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://creapolis.dev/privacy-policy/
 ```
 
-### What's New (for version 1.0)
+### Keywords, iOS (max 100 characters)
 ```
-¡Bienvenido a Pepinillo! Tu nuevo compañero de trabajo profundo está aquí.
+estudio,tdah,calendario,tiempo,timer,concentracion,horas,productividad,flow,cronometro,habitos,foco
+```
 
-• 4 modos de enfoque: Pomodoro, Tiempo Fluido, Bloque de Tiempo y Cronómetro
-• Gestión de tareas con subtareas y prioridades
-• Analíticas detalladas con revisiones semanales e informes potenciados por IA
-• Seguimiento de rachas con protección de racha
-• 8 paisajes sonoros ambientales
-• Actividades en Vivo, widgets y soporte para Apple Watch
-• Atajos de Siri e integración con Apple Health
-• 4 temas hermosos
+### Keywords, macOS (max 100 characters)
 ```
+barra,menu,calendario,tiempo,timer,concentracion,estudio,tdah,productividad,flow,cronometro,atajos
+```
+
+---
+
+## Portuguese (Brazil) Listing
+
+### Name (max 30 characters)
+```
+Pepinillo: Pomodoro e Foco
+```
+
+### Subtitle (max 30 characters)
+```
+Timer TDAH, Tarefas e Blocos
+```
+
+### Promotional Text (max 170 characters)
+*Can be changed anytime without a new version.*
+```
+Sem tempo? Escolha uma tarefa, dedique alguns minutos e termine. Pomodoro, tarefas e estatísticas em um só app. Grátis para começar, sem anúncios e sem criar conta.
+```
+
+### Description (max 4000 characters)
+*Same text for iOS and macOS.*
+```
+Você tem coisas para fazer, mas não sabe por onde começar. O Pepinillo junta suas tarefas e seu timer para você escolher uma, focar e terminar.
+
+É mais que um pomodoro: planeje o dia, trabalhe no seu ritmo e veja para onde foi o seu tempo.
+
+COMECE EM SEGUNDOS
+• Escreva uma tarefa e toque nela para focar
+• Escreva «Enviar proposta na segunda» e ela fica planejada para segunda
+• Receba uma sugestão do tipo de tarefa que combina com o horário
+• Não precisa criar conta
+
+ESCOLHA COMO FOCAR
+• Pomodoro: 25 minutos de trabalho e uma pausa, ou os tempos que preferir
+• Cronômetro: veja quanto você demora de verdade
+• Flow: trabalhe sem interrupções e receba uma sugestão de pausa ao parar (Pepinillo+)
+• Blocos: reserve um tempo fixo para uma única tarefa (Pepinillo+)
+
+ENCONTRE TEMPO NO SEU DIA (PEPINILLO+)
+Conecte seu calendário e o Pepinillo mostra os espaços livres de hoje. Escolha um, escolha uma tarefa e comece um bloco que cabe certinho ali.
+
+SEMPRE À VISTA
+• Dynamic Island e tela bloqueada
+• Widgets e Central de Controle
+• Apple Watch para iniciar e pausar pelo pulso
+• Siri e Atalhos
+• No Mac: timer na barra de menus e captura rápida com Control + Option + T
+
+VEJA SEU PROGRESSO
+Confira sua semana, mantenha sua sequência e desbloqueie conquistas. Com o Pepinillo+ você também vê períodos mais longos e revisões semanais e mensais.
+
+SONS PARA SE CONCENTRAR
+Chuva, floresta, cafeteria e ruído branco, grátis. Oceano, lareira, binaural e lo-fi com o Pepinillo+.
+
+O QUE É GRÁTIS
+• Pomodoro e Cronômetro
+• Até 10 tarefas ativas
+• Estatísticas da semana, sequência e conquistas
+• 4 sons e o widget pequeno do timer
+• Sem anúncios
+
+PEPINILLO+ (PAGAMENTO ÚNICO)
+Tarefas ilimitadas, subtarefas, tarefas que se repetem, Flow, Blocos, espaços livres do calendário, mais estatísticas, todos os sons, temas e widgets, registro no app Saúde pelo iPhone e sincronização pelo iCloud entre iPhone e iPad.
+
+EVERYWHERE/AI+ (ASSINATURA MENSAL OU ANUAL)
+Tudo do Pepinillo+, mais sincronização e recuperação com sua conta do Pepinillo no iPhone e no iPad. A renovação é automática, a menos que você cancele pelo menos 24 horas antes do fim do período. Você pode cancelar nos ajustes da sua conta Apple.
+
+Escolha uma tarefa. Dedique 25 minutos. Comece hoje.
+
+Termos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidade: https://creapolis.dev/privacy-policy/
+```
+
+### Keywords, iOS (max 100 characters)
+```
+estudo,estudar,tempo,concentracao,produtividade,cronometro,calendario,flow,horas,habitos,rotina,sons
+```
+
+### Keywords, macOS (max 100 characters)
+```
+barra,menu,atalhos,estudo,tempo,concentracao,produtividade,cronometro,calendario,flow,horas,rotina
+```
+
+---
+
+## Screenshot Script
+
+iPhone uses all eight. iPad uses 1, 2, 3, 6, 7 and 8, in that order. The first three show in search results, so they carry the message. One idea per image, large caption, real screens.
+
+| # | Screen | Spanish | English | Portuguese | Note |
+|---|---|---|---|---|---|
+| 1 | Timer running with a linked task | Más que un pomodoro | More than a Pomodoro | Mais que um pomodoro | Free |
+| 2 | Plan, Today: free gaps card | Encuentra los huecos de tu día | Find the gaps in your day | Encontre espaços no seu dia | Pepinillo+ label |
+| 3 | Plan, Today: suggested task type | Te sugiere por dónde empezar | Know where to start | Saiba por onde começar | Free |
+| 4 | Quick add with a date at the end | Escribe mañana y se agenda | Type tomorrow, it's planned | Escreva amanhã e pronto | Free |
+| 5 | Lock Screen with the Live Activity | Siempre a la vista | Always in sight | Sempre à vista | Free |
+| 6 | Focus: four modes | 4 formas de enfocarte | 4 ways to focus | 4 formas de focar | Pepinillo+ label on Flow and Blocks |
+| 7 | Dashboard: this week | Mira en qué se fue tu semana | See where your week went | Veja para onde foi sua semana | Free |
+| 8 | iPhone, Mac and Apple Watch | iPhone, iPad, Mac y Apple Watch | iPhone, iPad, Mac & Apple Watch | iPhone, iPad, Mac e Apple Watch | Mac shows a different screen: it does not sync |
+
+On Mac:
+
+| # | Screen | Spanish | English | Portuguese | Note |
+|---|---|---|---|---|---|
+| 1 | Timer running with a linked task | Más que un pomodoro | More than a Pomodoro | Mais que um pomodoro | Free |
+| 2 | Plan, Today: free gaps | Encuentra los huecos de tu día | Find the gaps in your day | Encontre espaços no seu dia | Pepinillo+ label |
+| 3 | Quick capture (Control + Option + T) | Anota sin perder el hilo | Capture without losing focus | Anote sem perder o foco | Free |
+| 4 | Focus: four modes | 4 formas de enfocarte | 4 ways to focus | 4 formas de focar | Pepinillo+ label on Flow and Blocks |
+| 5 | Dashboard: this week | Mira en qué se fue tu semana | See where your week went | Veja para onde foi sua semana | Free |
 
 ---
 
@@ -216,6 +323,7 @@ Start with **Yes, we collect data from this app**. Use the following answers for
 | Contact Info | Name | Optional account registration, Sign in with Apple, or profile editing | Yes | No | App Functionality |
 | Contact Info | Email Address | Optional account authentication, verification, recovery, or profile editing | Yes | No | App Functionality |
 | Identifiers | User ID | Pepinillo account ID; also passed to RevenueCat when an authenticated account is identified | Yes | No | App Functionality |
+| Identifiers | Device ID | Client-generated sync device ID sent in the live sync connection URL while signed in; the reverse proxy's access log keeps that URL until the log rotates | Yes | No | App Functionality |
 | Purchases | Purchase History | Store product and entitlement state processed by RevenueCat; linked after Pepinillo account identification | Yes | No | App Functionality |
 | Usage Data | Product Interaction | Task-completion and focus-session activity retained for account/backend sync | Yes | No | App Functionality |
 | User Content | Other User Content | Task titles, descriptions, subtasks, and imported reminder content retained for account/backend sync | Yes | No | App Functionality |
@@ -228,6 +336,8 @@ Do not select Analytics as a purpose for the focus history above. The current im
 
 Apple instructs developers who retain IP addresses to choose a data type based on how the address is used. Pepinillo uses the source IP temporarily as a security rate-limit key—not for location, technical diagnostics, or as its persistent client-generated device ID—so **Other Data Types** is the conservative fit. It is marked linked because the raw network identifier is not de-identified before its short in-memory retention, and App Functionality covers security and fraud prevention.
 
+**Device ID** is declared because `WebSocketClient` puts the ID in the connection URL (`?deviceId=`) and `backend/Caddyfile` enables the access log, so the ID outlives the request. The backend uses it only to avoid echoing a change to the device that made it. The database binding (`users.sync_device_id`) reads the `X-Device-ID` header, which the Apple apps do not send. The same log also records the source IP, already covered by Other Data Types. Reassess if the ID leaves the URL or the log stops recording it.
+
 ### On-device, Apple-service, and request-scoped data
 
 These integrations do not add a collected-data type under the current implementation:
@@ -239,7 +349,6 @@ These integrations do not add a collected-data type under the current implementa
 | Apple Calendar | The app creates and removes focus events through EventKit. It does not send calendar records to Pepinillo or Sentry. | No collected-data type is added for the current on-device behavior. |
 | Apple CloudKit | When enabled, tasks, sessions, settings, analytics, and cached account/profile fields leave the device for the user's private iCloud database. Cached profile data is already represented by Name, Email Address, and User ID. The current app does not send that private CloudKit content to Pepinillo's backend. | Apple says developers are not responsible for data collected by Apple. The same account, profile, task, and session categories are already disclosed above because first-party account/backend paths can retain them. |
 | Payment information | Apple handles payment credentials; Pepinillo and RevenueCat receive product/entitlement history, not card or bank details. | Select Purchase History, not Payment Info. |
-| Client-generated sync device ID | Used to exclude the originating live sync connection and not retained by the current backend after servicing that request. This is separate from the source IP retained by the auth rate limiter. | Do not select Device ID for this request-scoped identifier. Declare the retained IP separately as Other Data Types, as shown above. Reassess if backend or SDK retention changes. |
 | Local-only mode | Tasks, sessions, and settings remain on the device while the user stays local-only. | This does not remove the other declarations because Apple requires disclosure of collection that occurs for optional account/sync users. |
 
 ### Privacy manifest versus App Store Connect

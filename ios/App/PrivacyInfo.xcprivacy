@@ -64,10 +64,10 @@
 			</array>
 		</dict>
 
-		<!-- Photos or videos: optional profile photo upload -->
+		<!-- Device ID: client-generated sync ID sent by the live connection and kept in the server's access log -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

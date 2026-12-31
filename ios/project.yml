@@ -27,8 +27,8 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "1.4.0"
-    CURRENT_PROJECT_VERSION: "18"
+    MARKETING_VERSION: "1.4.1"
+    CURRENT_PROJECT_VERSION: "19"
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
     ENABLE_BITCODE: "NO"

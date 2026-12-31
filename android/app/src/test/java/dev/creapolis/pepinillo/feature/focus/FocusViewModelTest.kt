@@ -20,6 +20,7 @@ import dev.creapolis.pepinillo.platform.feedback.FeedbackManager
 import dev.creapolis.pepinillo.wear.WearDataLayerHelper
 import dev.creapolis.pepinillo.widget.TimerWidgetTaskSync
 import dev.creapolis.pepinillo.widget.WidgetTaskStateManager
+import dev.creapolis.pepinillo.service.DailyReminderScheduler
 import dev.creapolis.pepinillo.service.FocusTimerService
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -1010,6 +1011,23 @@ class FocusViewModelTest {
         assertEquals(TimerStatus.Running, engine.state.value.status)
         assertNull(engine.state.value.linkedTaskId)
         assertTrue(viewModel.taskPrompt.value!!.isCompleted)
+    }
+
+    @Test
+    fun `accepting the reminder offer turns it on and schedules it`() = runTest {
+        mockkObject(DailyReminderScheduler)
+        try {
+            every { DailyReminderScheduler.schedule(any(), any(), any()) } just runs
+            prefsFlow.value = UserPreferences(dailyReminderHour = 8, dailyReminderMinute = 30)
+
+            viewModel.enableDailyReminder()
+            testScope.runCurrent()
+
+            coVerify { prefsRepo.updateDailyReminderEnabled(true) }
+            verify { DailyReminderScheduler.schedule(any(), 8, 30) }
+        } finally {
+            unmockkObject(DailyReminderScheduler)
+        }
     }
 
     @Test

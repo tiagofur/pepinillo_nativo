@@ -106,6 +106,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.creapolis.pepinillo.R
@@ -223,6 +224,9 @@ fun FocusScreen(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* granted or denied — session already started, nothing to do */ }
+    val reminderPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) viewModel.enableDailyReminder() }
 
     val keepScreenActive = uiState.keepScreenOn && (uiState.isRunning || uiState.isPaused)
     val activity = context as? Activity ?: context.findActivity()
@@ -678,9 +682,26 @@ fun FocusScreen(
         // Milestone celebration overlay (#776 Batch D) — full-screen, one
         // celebration at a time; consumes the record banner's slot.
         milestoneCelebration?.let { milestone ->
+            val reminderOffer by viewModel.reminderOffer.collectAsState()
+            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            // Once blocked for good the system shows no prompt, so there is no offer.
+            val canOffer = !needsPermission || activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } == true
             MilestoneCelebrationOverlay(
                 milestone = milestone,
                 onDismiss = { viewModel.consumeMilestoneCelebration() },
+                reminderTimeText = reminderOffer?.takeIf { canOffer }?.timeText(context),
+                onRemindMe = {
+                    viewModel.consumeMilestoneCelebration()
+                    if (needsPermission) {
+                        reminderPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.enableDailyReminder()
+                    }
+                },
             )
         }
 

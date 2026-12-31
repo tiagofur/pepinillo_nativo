@@ -88,6 +88,9 @@ struct AppFeature {
 
         // Celebration overlay
         var pendingCelebration: CelebrationMilestone? = nil
+        /// The first-session celebration also offers the daily reminder: whoever
+        /// skipped it in onboarding has just seen what the app does for them.
+        var celebrationOffersReminder: Bool = false
         /// Pending ghost-resume offer (Sprint-5 T2): adopt spec plus the abandon
         /// snapshot (persisted only if the user discards the offer). Set once at
         /// launch; nil when no ghost qualified.
@@ -242,6 +245,8 @@ struct AppFeature {
         // Celebrations
         case celebrationTriggered(CelebrationMilestone)
         case celebrationDismissed
+        case celebrationReminderOffered
+        case celebrationReminderAccepted
 
         // Notification permission
         case requestNotificationPermission
@@ -940,10 +945,31 @@ struct AppFeature {
 
             case .celebrationTriggered(let milestone):
                 state.pendingCelebration = milestone
+                state.celebrationOffersReminder = false
+                guard milestone == .firstSession, !state.settings.dailyReminderEnabled else { return .none }
+                return .run { [notificationClient] send in
+                    // With notifications blocked the button could not keep its promise.
+                    guard await notificationClient.authorizationStatus() != .denied else { return }
+                    await send(.celebrationReminderOffered)
+                }
+
+            case .celebrationReminderOffered:
+                state.celebrationOffersReminder = state.pendingCelebration == .firstSession
                 return .none
+
+            case .celebrationReminderAccepted:
+                state.pendingCelebration = nil
+                state.celebrationOffersReminder = false
+                return .run { [notificationClient] send in
+                    guard await Self.ensureNotificationAuthorized(
+                        notificationClient: notificationClient
+                    ) else { return }
+                    await send(.onboardingDailyReminderAuthorized)
+                }
 
             case .celebrationDismissed:
                 state.pendingCelebration = nil
+                state.celebrationOffersReminder = false
                 return .none
 
             // MARK: - Upgrade (from Account tab)

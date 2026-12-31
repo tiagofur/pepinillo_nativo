@@ -68,6 +68,9 @@ struct CelebrationView: View {
     /// completion sound there (parity with phase-complete). Caller passes the
     /// user's sound preference; iOS keeps the default (haptic only).
     var playSound: Bool = false
+    /// Formatted reminder time; when set, the card also offers the daily reminder.
+    var reminderTimeText: String?
+    var onRemindMe: () -> Void = {}
     let onDismiss: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -118,45 +121,66 @@ struct CelebrationView: View {
 
             // Milestone card
             VStack(spacing: 16) {
-                Text(milestone.emoji)
-                    .font(.system(size: 64))
-                    .scaleEffect(showContent ? 1 : 0.3)
-                    .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.6), value: showContent)
+                VStack(spacing: 16) {
+                    Text(milestone.emoji)
+                        .font(.system(size: 64))
+                        .scaleEffect(showContent ? 1 : 0.3)
+                        .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.6), value: showContent)
 
-                Text(milestone.title)
-                    .font(.title)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.white)
-                    .shadow(radius: 2)
-                    .opacity(showContent ? 1 : 0)
-                    .offset(y: showContent ? 0 : 20)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.4).delay(0.15), value: showContent)
+                    Text(milestone.title)
+                        .font(.title)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.white)
+                        .shadow(radius: 2)
+                        .opacity(showContent ? 1 : 0)
+                        .offset(y: showContent ? 0 : 20)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.4).delay(0.15), value: showContent)
 
-                Text(milestone.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-                    .opacity(showContent ? 1 : 0)
-                    .offset(y: showContent ? 0 : 20)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.4).delay(0.25), value: showContent)
-
-                Button {
-                    onDismiss()
-                } label: {
-                    Text(String(localized: "Keep Going!"))
-                        .font(.headline)
+                    Text(milestone.subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
-                        .padding(.vertical, 12)
-                        .background(.white, in: Capsule())
-                        .foregroundStyle(.black)
+                        .opacity(showContent ? 1 : 0)
+                        .offset(y: showContent ? 0 : 20)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.4).delay(0.25), value: showContent)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(milestone.title). \(milestone.subtitle)")
+
+                VStack(spacing: 8) {
+                    if let reminderTimeText {
+                        Button(action: onRemindMe) {
+                            Text(String(localized: "Remind me daily at \(reminderTimeText)"))
+                                .font(.headline)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 32)
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 44)
+                                .background(.white, in: Capsule())
+                                .foregroundStyle(.black)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 24)
+                    }
+
+                    Button(action: onDismiss) {
+                        Text(String(localized: "Keep Going!"))
+                            .font(.headline)
+                            .padding(.horizontal, 32)
+                            .padding(.vertical, 12)
+                            .frame(minHeight: 44)
+                            .background(reminderTimeText == nil ? Color.white : Color(white: 0.22), in: Capsule())
+                            .foregroundStyle(reminderTimeText == nil ? .black : .white)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
                 .opacity(showContent ? 1 : 0)
                 .scaleEffect(showContent ? 1 : 0.8)
                 .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.7).delay(0.35), value: showContent)
                 }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(milestone.title). \(milestone.subtitle)")
             }
             .onAppear {
                 showContent = true

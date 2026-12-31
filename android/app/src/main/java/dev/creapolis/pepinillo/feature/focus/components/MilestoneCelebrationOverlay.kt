@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -38,6 +39,9 @@ import dev.creapolis.pepinillo.domain.celebration.Milestone
 fun MilestoneCelebrationOverlay(
     milestone: Milestone,
     onDismiss: () -> Unit,
+    /** Formatted reminder time; when set, the card also offers the daily reminder. */
+    reminderTimeText: String? = null,
+    onRemindMe: () -> Unit = {},
 ) {
     val pop = remember { Animatable(0.6f) }
     // Issue #1065 (S4): the inline spring duplicated effectsSpring and ignored
@@ -94,8 +98,20 @@ fun MilestoneCelebrationOverlay(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(20.dp))
-                Button(onClick = onDismiss) {
-                    Text(text = stringResource(R.string.celebration_keep_going))
+                if (reminderTimeText == null) {
+                    Button(onClick = onDismiss) {
+                        Text(text = stringResource(R.string.celebration_keep_going))
+                    }
+                } else {
+                    Button(onClick = onRemindMe) {
+                        Text(
+                            text = stringResource(R.string.onboarding_reminder_enable, reminderTimeText),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text(text = stringResource(R.string.celebration_keep_going))
+                    }
                 }
             }
         }

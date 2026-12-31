@@ -1526,6 +1526,84 @@ struct AppFeatureIntegrationTests {
         #expect(store.state.settings.showNotificationDeniedAlert == false)
     }
 
+    // MARK: - Daily reminder offer after the first session
+
+    private func celebrationStore(
+        reminderEnabled: Bool = false,
+        status: @escaping @Sendable () -> UNAuthorizationStatus,
+        request: @escaping @Sendable () async -> Bool = { false },
+        scheduled: LockIsolated<Int> = LockIsolated(0)
+    ) -> TestStoreOf<AppFeature> {
+        var state = AppFeature.State()
+        state.tasks.hasLoadedData = true
+        state.settings.dailyReminderEnabled = reminderEnabled
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.persistenceClient.fetchPreferences = { UserPreferencesDTO() }
+            $0.persistenceClient.savePreferences = { _ in }
+            $0.persistenceClient.fetchDailyStats = { _ in nil }
+            $0.persistenceClient.fetchDailyStatsRange = { _, _ in [] }
+            $0.persistenceClient.fetchSessions = { _, _ in [] }
+            $0.notificationClient.authorizationStatus = { status() }
+            $0.notificationClient.requestAuthorization = { await request() }
+            $0.notificationClient.scheduleDailyReminders = { scheduled.setValue($0.count) }
+        }
+        store.exhaustivity = .off
+        return store
+    }
+
+    @Test("The first session offers the daily reminder, and accepting schedules it")
+    func firstSessionOffersReminder() async {
+        let scheduled = LockIsolated(0)
+        let store = celebrationStore(status: { .authorized }, scheduled: scheduled)
+
+        await store.send(.celebrationTriggered(.firstSession))
+        await store.receive(\.celebrationReminderOffered)
+        #expect(store.state.celebrationOffersReminder)
+
+        await store.send(.celebrationReminderAccepted)
+        await store.receive(\.settings.dailyReminderToggled)
+        await store.finish()
+
+        #expect(store.state.pendingCelebration == nil)
+        #expect(store.state.settings.dailyReminderEnabled)
+        #expect(scheduled.value > 0)
+    }
+
+    @Test("No reminder offer when it is already on, blocked, or for another milestone")
+    func reminderNotOffered() async {
+        let cases: [(Bool, UNAuthorizationStatus, CelebrationMilestone)] = [
+            (true, .authorized, .firstSession),
+            (false, .denied, .firstSession),
+            (false, .authorized, .streakDay(7)),
+        ]
+        for (enabled, status, milestone) in cases {
+            let store = celebrationStore(reminderEnabled: enabled, status: { status })
+            await store.send(.celebrationTriggered(milestone))
+            await store.finish()
+            #expect(store.state.pendingCelebration == milestone)
+            #expect(!store.state.celebrationOffersReminder)
+        }
+    }
+
+    @Test("Declining the system prompt leaves the reminder off, without an alert")
+    func reminderOfferPermissionDeclined() async {
+        let status = LockIsolated(UNAuthorizationStatus.notDetermined)
+        let store = celebrationStore(
+            status: { status.value },
+            request: { status.setValue(.denied); return false }
+        )
+        await store.send(.celebrationTriggered(.firstSession))
+        await store.receive(\.celebrationReminderOffered)
+        await store.send(.celebrationReminderAccepted)
+        await store.finish()
+
+        #expect(store.state.pendingCelebration == nil)
+        #expect(!store.state.settings.dailyReminderEnabled)
+        #expect(!store.state.settings.showNotificationDeniedAlert)
+    }
+
     // MARK: - #1138: shared onboarding script
 
     @Test("The onboarding task lands in Today, saved and linked to Focus (#1138)")

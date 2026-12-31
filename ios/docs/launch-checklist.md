@@ -5,7 +5,7 @@ This guide ensures you have everything ready for a successful submission to Appl
 ## 1. Technical Readiness (Xcode)
 
 - [x] **Bundle ID**: `com.pepinillo.app` is set in `project.yml`.
-- [x] **Version**: Marketing Version is `1.4.0` (Build `18`) — keep in sync with `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `ios/project.yml`.
+- [x] **Version**: Marketing Version is `1.4.1` (Build `19`) — keep in sync with `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `ios/project.yml`.
 - [x] **Signing**: `DEVELOPMENT_TEAM` is set to `T5SKULSP2M` in `Config/Shared.xcconfig`.
 - [x] **Push Notifications**: Dynamic environment switching (Dev/Staging/Production) is configured.
 - [x] **Privacy Info**: `PrivacyInfo.xcprivacy` is included in the project. This file is build metadata, not proof that the live App Store Connect answers are current.
@@ -58,7 +58,7 @@ App Store Connect answers are maintained manually and apply at the app level, in
 | Name | Yes | No | App Functionality | Optional account/profile flow |
 | Email Address | Yes | No | App Functionality | Optional account auth/recovery/profile flow |
 | User ID | Yes | No | App Functionality | Pepinillo backend account and identified RevenueCat customer |
-| Photos or Videos | Yes | No | App Functionality | Optional authenticated profile photo upload |
+| Device ID | Yes | No | App Functionality | Client-generated sync ID in the live sync connection URL, kept in the server access log until it rotates |
 | Purchase History | Yes | No | App Functionality | RevenueCat entitlement and product state |
 | Product Interaction | Yes | No | App Functionality | Synced focus-session and task-completion activity |
 | Other User Content | Yes | No | App Functionality | Synced task titles, descriptions, subtasks, and imported reminder content |
@@ -70,13 +70,14 @@ App Store Connect answers are maintained manually and apply at the app level, in
 ### Confirmed exclusions under current behavior
 
 - [ ] **Health** is not selected: Pepinillo only writes Mindful Minutes through HealthKit, requests no HealthKit read types, and does not send HealthKit data to Pepinillo or Sentry servers.
+- [ ] **Photos or Videos** is not selected: since 1.4.0 (18) the app no longer uploads profile photos; it can only remove an existing one.
 - [ ] **Payment Info** is not selected: Apple handles payment credentials; Purchase History covers the product/entitlement state received by RevenueCat.
 - [ ] **Contacts** is not selected: Reminders are read on device; any imported text later sent through sync is covered by Other User Content.
 - [ ] **Calendar data** does not add a collected-data type: EventKit creates/removes focus events on device and the app does not send calendar records to Pepinillo or Sentry.
-- [ ] **Device ID** is not selected for the client-generated sync ID while it remains request-scoped and unretained. This does not cover the source IP: verify **Other Data Types** is selected for the short-lived authentication rate-limit key.
+- [ ] **Other Data Types** is selected for the source IP used as the short-lived authentication rate-limit key. **Device ID** does not cover it.
 - [ ] **Analytics** is not selected as a purpose for focus history: current productivity analytics are user-facing app functionality.
 - [ ] **Diagnostics** match the submitted archive: since 1.4.0 (18) release archives take `SENTRY_DSN` from the local `ios/Config/Secrets.xcconfig`, so select the three Sentry diagnostic types. The repository itself leaves it empty: check `SENTRY_DSN` in the archive's `Info.plist`, and remove the three types only if it is empty.
-- [ ] **CloudKit behavior** is explained in the privacy policy: private iCloud sync includes tasks, sessions, settings, analytics, and cached account/profile fields. Those profile fields are already covered by Name, Email Address, User ID, and Photos or Videos; the app does not send the private CloudKit database to Pepinillo's backend.
+- [ ] **CloudKit behavior** is explained in the privacy policy: private iCloud sync includes tasks, sessions, settings, analytics, and cached account/profile fields. Those profile fields are already covered by Name, Email Address, and User ID; the app does not send the private CloudKit database to Pepinillo's backend.
 
 See [app-store-listing.md](app-store-listing.md#app-privacy-data-collection-declaration) for the audited inventory, behavior conditions, and official Apple references. This checklist covers the Apple submission only; Google Play remains outside this slice of [#618](https://github.com/tiagofur/pepinillo_nativo/issues/618).
 
